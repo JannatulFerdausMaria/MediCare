@@ -1,0 +1,14 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using MediCare.Entities;
+
+namespace MediCare.DataAccess.Interface;
+
+public interface INotificationTemplateRepository
+{
+    Task<NotificationTemplate?> GetByIdAsync(int notificationTemplateId);
+    Task<IEnumerable<NotificationTemplate>> GetAllAsync();
+    Task AddAsync(NotificationTemplate entity);
+    Task UpdateAsync(NotificationTemplate entity);
+    Task DeleteAsync(int notificationTemplateId);
+}
