@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/Business/">
+    <Project Path="MediCare.Facade/MediCare.Facade.csproj" />
+  </Folder>
+  <Folder Name="/Library/">
+    <Project Path="MediCare.DataAccess/MediCare.DataAccess.csproj" />
+    <Project Path="MediCare.Entities/MediCare.Entities.csproj" />
+    <Project Path="MediCare.Framework/MediCare.Framework.csproj" />
+  </Folder>
+  <Folder Name="/Presentation/">
+    <Project Path="MediCare.Web.UI/MediCare.Web.UI.csproj" />
+  </Folder>
+  <Folder Name="/Service/">
+    <Project Path="MediCare.Web.Service/MediCare.Web.Service.csproj" />
+  </Folder>
+</Solution>

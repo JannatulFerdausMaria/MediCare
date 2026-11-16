@@ -1,0 +1,14 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using MediCare.Entities;
+
+namespace MediCare.DataAccess.Interface;
+
+public interface IScheduleExceptionRepository
+{
+    Task<ScheduleException?> GetByIdAsync(int scheduleExceptionId);
+    Task<IEnumerable<ScheduleException>> GetAllAsync();
+    Task AddAsync(ScheduleException entity);
+    Task UpdateAsync(ScheduleException entity);
+    Task DeleteAsync(int scheduleExceptionId);
+}
