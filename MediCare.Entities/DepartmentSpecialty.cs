@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 namespace MediCare.Entities;
 
 /// <summary>
@@ -8,4 +11,11 @@ public class DepartmentSpecialty
 {
     public int DepartmentId { get; set; }
     public int SpecialtyId { get; set; }
+
+    // Navigation properties (relationships follow MediCareDB foreign keys)
+    [ForeignKey(nameof(DepartmentId))]
+    public virtual Department Department { get; set; } = null!;
+
+    [ForeignKey(nameof(SpecialtyId))]
+    public virtual Specialty Specialty { get; set; } = null!;
 }

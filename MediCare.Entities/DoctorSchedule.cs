@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 namespace MediCare.Entities;
 
 /// <summary>
@@ -6,6 +9,7 @@ namespace MediCare.Entities;
 /// </summary>
 public class DoctorSchedule
 {
+    [Key]
     public int DoctorScheduleId { get; set; }
     public int DoctorBranchDepartmentId { get; set; }
     public byte DayOfWeek { get; set; }
@@ -17,4 +21,8 @@ public class DoctorSchedule
     public DateTime? EffectiveTo { get; set; }
     public bool IsActive { get; set; }
     public DateTime CreatedAt { get; set; }
+
+    // Navigation properties (relationships follow MediCareDB foreign keys)
+    [ForeignKey(nameof(DoctorBranchDepartmentId))]
+    public virtual DoctorBranchDepartment DoctorBranchDepartment { get; set; } = null!;
 }
