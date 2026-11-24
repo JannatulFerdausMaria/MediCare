@@ -1,11 +1,21 @@
 ﻿
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+
 using Microsoft.EntityFrameworkCore;
 using MediCare.Entities;
 
 namespace MediCare.DataAccess
 {
     // This class represents the application database and manages Entity Framework Core operations.
-    public class ApplicationDbContext : DbContext
+    public class ApplicationDbContext : IdentityDbContext<
+    ApplicationUser,
+    Role,
+    string,
+    UserClaim,
+    UserRole,
+    UserLogin,
+    RoleClaim,
+    UserToken>
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
             : base(options)
@@ -14,15 +24,12 @@ namespace MediCare.DataAccess
 
         // User and Role Management
         public DbSet<ApplicationUser> ApplicationUsers { get; set; }
-        public DbSet<Role> Roles { get; set; }
+
         public DbSet<Permission> Permissions { get; set; }
-        public DbSet<UserRole> UserRoles { get; set; }
+
         public DbSet<RolePermission> RolePermissions { get; set; }
         public DbSet<UserBranch> UserBranches { get; set; }
-        public DbSet<UserClaim> UserClaims { get; set; }
-        public DbSet<UserLogin> UserLogins { get; set; }
-        public DbSet<UserToken> UserTokens { get; set; }
-        public DbSet<RoleClaim> RoleClaims { get; set; }
+
 
         // Branch and Department
         public DbSet<Branch> Branches { get; set; }
@@ -41,6 +48,7 @@ namespace MediCare.DataAccess
         public DbSet<DoctorSchedule> DoctorSchedules { get; set; }
         public DbSet<ScheduleException> ScheduleExceptions { get; set; }
         public DbSet<ScheduleSlot> ScheduleSlots { get; set; }
+
 
         // Patient Management
         public DbSet<Patient> Patients { get; set; }
@@ -162,7 +170,7 @@ namespace MediCare.DataAccess
             // ==========================================
             // PART 2: FOREIGN KEY RELATIONSHIPS
             // Connects related entities using their actual navigation properties and foreign key fields.
-            // WithMany() is used because these entity classes do not define inverse collection navigation properties.
+            // Identity relationships explicitly use the corresponding navigation collections.
             // ==========================================
 
             // AI Interaction Log
@@ -189,11 +197,30 @@ namespace MediCare.DataAccess
             modelBuilder.Entity<BranchService>().HasOne(e => e.Branch).WithMany().HasForeignKey(e => e.BranchId).OnDelete(DeleteBehavior.NoAction);
             modelBuilder.Entity<BranchWorkingHour>().HasOne(e => e.Branch).WithMany().HasForeignKey(e => e.BranchId).OnDelete(DeleteBehavior.NoAction);
 
-            // Clinical Note
-            modelBuilder.Entity<ClinicalNote>().HasOne(e => e.ApprovedByUser).WithMany().HasForeignKey(e => e.ApprovedByUserId).OnDelete(DeleteBehavior.NoAction);
-            modelBuilder.Entity<ClinicalNote>().HasOne(e => e.AuthorUser).WithMany().HasForeignKey(e => e.AuthorUserId).OnDelete(DeleteBehavior.NoAction);
-            modelBuilder.Entity<ClinicalNote>().HasOne(e => e.Consultation).WithMany().HasForeignKey(e => e.ConsultationId).OnDelete(DeleteBehavior.NoAction);
-            modelBuilder.Entity<ClinicalNote>().HasOne(e => e.PreviousVersion).WithMany().HasForeignKey(e => e.PreviousVersionId).OnDelete(DeleteBehavior.NoAction);
+            // ClinicalNote relationships
+            modelBuilder.Entity<ClinicalNote>()
+                .HasOne(e => e.ApprovedByUser)
+                .WithMany(u => u.ApprovedByClinicalNotes)
+                .HasForeignKey(e => e.ApprovedByUserId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.Entity<ClinicalNote>()
+                .HasOne(e => e.AuthorUser)
+                .WithMany(u => u.AuthorClinicalNotes)
+                .HasForeignKey(e => e.AuthorUserId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.Entity<ClinicalNote>()
+                .HasOne(e => e.Consultation)
+                .WithMany()
+                .HasForeignKey(e => e.ConsultationId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.Entity<ClinicalNote>()
+                .HasOne(e => e.PreviousVersion)
+                .WithMany(e => e.ClinicalNotes)
+                .HasForeignKey(e => e.PreviousVersionId)
+                .OnDelete(DeleteBehavior.NoAction);
 
             // Consultation
             modelBuilder.Entity<Consultation>().HasOne(e => e.Appointment).WithMany().HasForeignKey(e => e.AppointmentId).OnDelete(DeleteBehavior.NoAction);
@@ -242,7 +269,7 @@ namespace MediCare.DataAccess
             modelBuilder.Entity<NotificationDelivery>().HasOne(e => e.Notification).WithMany().HasForeignKey(e => e.NotificationId).OnDelete(DeleteBehavior.NoAction);
 
             // Patient
-            modelBuilder.Entity<Patient>().HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<Patient>().HasOne(e => e.User).WithMany(u => u.Patients).HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.NoAction);
 
             // Payment
             modelBuilder.Entity<Payment>().HasOne(e => e.Invoice).WithMany().HasForeignKey(e => e.InvoiceId).OnDelete(DeleteBehavior.NoAction);
@@ -261,18 +288,22 @@ namespace MediCare.DataAccess
             // Referral
             modelBuilder.Entity<Referral>().HasOne(e => e.Consultation).WithMany().HasForeignKey(e => e.ConsultationId).OnDelete(DeleteBehavior.NoAction);
             modelBuilder.Entity<Referral>().HasOne(e => e.FromDoctorBranchDepartment).WithMany().HasForeignKey(e => e.FromDoctorBranchDepartmentId).OnDelete(DeleteBehavior.NoAction);
-            modelBuilder.Entity<Referral>().HasOne(e => e.FromDoctor).WithMany().HasForeignKey(e => e.FromDoctorId).OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<Referral>().HasOne(e => e.FromDoctor).WithMany(d => d.FromReferrals).HasForeignKey(e => e.FromDoctorId).OnDelete(DeleteBehavior.NoAction);
             modelBuilder.Entity<Referral>().HasOne(e => e.Patient).WithMany().HasForeignKey(e => e.PatientId).OnDelete(DeleteBehavior.NoAction);
             modelBuilder.Entity<Referral>().HasOne(e => e.ToDoctorBranchDepartment).WithMany().HasForeignKey(e => e.ToDoctorBranchDepartmentId).OnDelete(DeleteBehavior.NoAction);
-            modelBuilder.Entity<Referral>().HasOne(e => e.ToDoctor).WithMany().HasForeignKey(e => e.ToDoctorId).OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<Referral>().HasOne(e => e.ToDoctor).WithMany(d => d.ToReferrals).HasForeignKey(e => e.ToDoctorId).OnDelete(DeleteBehavior.NoAction);
 
             // Refund
-            modelBuilder.Entity<Refund>().HasOne(e => e.ApprovedByUser).WithMany().HasForeignKey(e => e.ApprovedByUserId).OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<Refund>().HasOne(e => e.ApprovedByUser).WithMany(u => u.ApprovedByRefunds).HasForeignKey(e => e.ApprovedByUserId).OnDelete(DeleteBehavior.NoAction);
             modelBuilder.Entity<Refund>().HasOne(e => e.Payment).WithMany().HasForeignKey(e => e.PaymentId).OnDelete(DeleteBehavior.NoAction);
-            modelBuilder.Entity<Refund>().HasOne(e => e.RequestedByUser).WithMany().HasForeignKey(e => e.RequestedByUserId).OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<Refund>().HasOne(e => e.RequestedByUser).WithMany(u => u.RequestedByRefunds).HasForeignKey(e => e.RequestedByUserId).OnDelete(DeleteBehavior.NoAction);
 
             // Role and Permission
-            modelBuilder.Entity<RoleClaim>().HasOne(e => e.Role).WithMany().HasForeignKey(e => e.RoleId).OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<RoleClaim>()
+                .HasOne(e => e.Role)
+                .WithMany(r => r.RoleClaims)
+                .HasForeignKey(e => e.RoleId)
+                .OnDelete(DeleteBehavior.NoAction);
             modelBuilder.Entity<RolePermission>().HasOne(e => e.Permission).WithMany().HasForeignKey(e => e.PermissionId).OnDelete(DeleteBehavior.NoAction);
             modelBuilder.Entity<RolePermission>().HasOne(e => e.Role).WithMany().HasForeignKey(e => e.RoleId).OnDelete(DeleteBehavior.NoAction);
 
@@ -285,16 +316,36 @@ namespace MediCare.DataAccess
             modelBuilder.Entity<SystemSetting>().HasOne(e => e.UpdatedByUser).WithMany().HasForeignKey(e => e.UpdatedByUserId).OnDelete(DeleteBehavior.NoAction);
 
             // User Branch
-            modelBuilder.Entity<UserBranch>().HasOne(e => e.AssignedByUser).WithMany().HasForeignKey(e => e.AssignedByUserId).OnDelete(DeleteBehavior.NoAction);
+           modelBuilder.Entity<UserBranch>().HasOne(e => e.AssignedByUser).WithMany(u => u.AssignedByUserBranches).HasForeignKey(e => e.AssignedByUserId).OnDelete(DeleteBehavior.NoAction);
             modelBuilder.Entity<UserBranch>().HasOne(e => e.Branch).WithMany().HasForeignKey(e => e.BranchId).OnDelete(DeleteBehavior.NoAction);
-            modelBuilder.Entity<UserBranch>().HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<UserBranch>().HasOne(e => e.User).WithMany(u => u.UserUserBranches).HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.NoAction);
 
             // Identity Support Tables
-            modelBuilder.Entity<UserClaim>().HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.NoAction);
-            modelBuilder.Entity<UserLogin>().HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.NoAction);
-            modelBuilder.Entity<UserRole>().HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.NoAction);
-            modelBuilder.Entity<UserRole>().HasOne(e => e.Role).WithMany().HasForeignKey(e => e.RoleId).OnDelete(DeleteBehavior.NoAction);
-            modelBuilder.Entity<UserToken>().HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<UserClaim>()
+                .HasOne(e => e.User)
+                .WithMany(u => u.UserClaims)
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<UserLogin>()
+                .HasOne(e => e.User)
+                .WithMany(u => u.UserLogins)
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<UserRole>()
+                .HasOne(e => e.User)
+                .WithMany(u => u.UserRoles)
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<UserRole>()
+                .HasOne(e => e.Role)
+                .WithMany(r => r.UserRoles)
+                .HasForeignKey(e => e.RoleId)
+                .OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<UserToken>()
+                .HasOne(e => e.User)
+                .WithMany(u => u.UserTokens)
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.NoAction);
 
             // Vital Sign
             modelBuilder.Entity<VitalSign>().HasOne(e => e.Consultation).WithMany().HasForeignKey(e => e.ConsultationId).OnDelete(DeleteBehavior.NoAction);

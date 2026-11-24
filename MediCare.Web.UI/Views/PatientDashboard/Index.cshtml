@@ -1,0 +1,395 @@
+﻿@model MediCare.Web.UI.ViewModels.PatientDashboardViewModel
+
+@{
+    ViewData["Title"] = "Patient Dashboard";
+    Layout = "_Layout";
+}
+
+<style>
+    .patient-dashboard {
+        background: #f4f8fb;
+        min-height: 85vh;
+        padding: 35px 0 60px;
+    }
+
+    .dashboard-welcome {
+        background: linear-gradient(120deg, #087f8c, #13a89e);
+        color: white;
+        border-radius: 18px;
+        padding: 35px;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(8, 127, 140, 0.16);
+    }
+
+        .dashboard-welcome h2 {
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .dashboard-welcome p {
+            color: rgba(255,255,255,.85);
+            margin-bottom: 0;
+        }
+
+    .welcome-icon {
+        font-size: 75px;
+        opacity: .2;
+    }
+
+    .dashboard-section-title {
+        font-size: 19px;
+        font-weight: 700;
+        color: #263b4a;
+        margin-bottom: 18px;
+    }
+
+    .dashboard-card {
+        background: #ffffff;
+        border: 1px solid #e8eef2;
+        border-radius: 15px;
+        padding: 25px;
+        height: 100%;
+        box-shadow: 0 4px 18px rgba(30, 60, 80, .04);
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+        .dashboard-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 9px 25px rgba(30, 60, 80, .08);
+        }
+
+    .info-icon {
+        width: 48px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: #e6f6f5;
+        color: #078b88;
+        font-size: 22px;
+        margin-bottom: 18px;
+    }
+
+    .info-label {
+        color: #81909b;
+        font-size: 13px;
+        margin-bottom: 6px;
+    }
+
+    .info-value {
+        color: #263b4a;
+        font-size: 16px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .profile-card {
+        background: white;
+        border: 1px solid #e8eef2;
+        border-radius: 15px;
+        padding: 25px;
+        box-shadow: 0 4px 18px rgba(30, 60, 80, .04);
+    }
+
+    .profile-avatar {
+        width: 75px;
+        height: 75px;
+        border-radius: 50%;
+        background: #e2f5f3;
+        color: #087f8c;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 30px;
+        font-weight: 700;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 7px 13px;
+        border-radius: 30px;
+        background: #e6f7ed;
+        color: #16834a;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .dashboard-note {
+        background: #eaf6f8;
+        border-left: 4px solid #078b88;
+        border-radius: 10px;
+        padding: 18px;
+        color: #42616c;
+    }
+
+    @@media (max-width: 576px) {
+        .dashboard-welcome {
+            padding: 25px;
+        }
+
+        .welcome-icon {
+            display: none;
+        }
+    }
+</style>
+
+<div class="patient-dashboard">
+    <div class="container">
+
+        <!-- Welcome Section -->
+        <div class="dashboard-welcome mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-9">
+                    <div class="mb-2">
+                        <span class="badge bg-light text-dark">
+                            Patient Portal
+                        </span>
+                    </div>
+
+                    <h2>Welcome, @Model.FullName!</h2>
+
+                    <p>
+                        Manage your healthcare information through
+                        your MediCare patient account.
+                    </p>
+                </div>
+
+                <div class="col-md-3 text-end">
+                    <div class="welcome-icon">✚</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Dashboard Statistics -->
+        <div class="row g-4 mb-4">
+
+            <div class="col-sm-6 col-xl-3">
+                <div class="dashboard-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="info-label">Total Appointments</div>
+                            <h2 class="fw-bold mb-0">@Model.TotalAppointments</h2>
+                        </div>
+                        <div class="info-icon mb-0">📅</div>
+                    </div>
+                    <p class="text-muted small mt-3 mb-0">
+                        All your appointments
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-xl-3">
+                <div class="dashboard-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="info-label">Upcoming Appointments</div>
+                            <h2 class="fw-bold mb-0">@Model.UpcomingAppointments</h2>
+                        </div>
+                        <div class="info-icon mb-0">🗓️</div>
+                    </div>
+                    <p class="text-muted small mt-3 mb-0">
+                        Pending and confirmed appointments
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-xl-3">
+                <div class="dashboard-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="info-label">Completed Visits</div>
+                            <h2 class="fw-bold mb-0">@Model.CompletedVisits</h2>
+                        </div>
+                        <div class="info-icon mb-0">🩺</div>
+                    </div>
+                    <p class="text-muted small mt-3 mb-0">
+                        Completed consultations
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-xl-3">
+                <div class="dashboard-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="info-label">Active Prescriptions</div>
+                            <h2 class="fw-bold mb-0">@Model.ActivePrescriptions</h2>
+                        </div>
+                        <div class="info-icon mb-0">💊</div>
+                    </div>
+                    <p class="text-muted small mt-3 mb-0">
+                        Your valid prescriptions
+                    </p>
+                </div>
+            </div>
+
+        </div>
+
+        
+        <!-- Dashboard Content -->
+        <div class="row g-4">
+
+            <!-- Patient Profile -->
+            <div class="col-lg-4">
+                <div class="profile-card h-100">
+
+                    <h5 class="dashboard-section-title">
+                        My Profile
+                    </h5>
+
+                    <div class="d-flex align-items-center gap-3 mb-4">
+                        <div class="profile-avatar">
+                            @(!string.IsNullOrWhiteSpace(Model.FullName)
+                                ? Model.FullName.Substring(0, 1).ToUpper()
+                                : "P")
+                        </div>
+
+                        <div>
+                            <h5 class="mb-1 fw-bold">
+                                @Model.FullName
+                            </h5>
+
+                            <span class="text-muted small">
+                                Patient
+                            </span>
+                        </div>
+                    </div>
+
+                    <hr />
+
+                    <div class="mb-3">
+                        <div class="info-label">Patient Number</div>
+                        <div class="info-value">
+                            @Model.PatientNo
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="info-label">Email Address</div>
+                        <div class="info-value">
+                            @(Model.Email ?? "Not provided")
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="info-label">Phone Number</div>
+                        <div class="info-value">
+                            @Model.Phone
+                        </div>
+                    </div>
+
+                    <span class="status-badge">
+                        ● Active Account
+                    </span>
+
+                </div>
+            </div>
+
+            <!-- Patient Information -->
+            <div class="col-lg-8">
+                <div class="dashboard-card">
+
+                    <h5 class="dashboard-section-title">
+                        Account Information
+                    </h5>
+
+                    <div class="row g-4">
+
+                        <div class="col-md-6">
+                            <div class="info-icon">👤</div>
+                            <div class="info-label">Full Name</div>
+                            <div class="info-value">
+                                @Model.FullName
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="info-icon">🆔</div>
+                            <div class="info-label">Patient ID</div>
+                            <div class="info-value">
+                                @Model.PatientNo
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="info-icon">✉</div>
+                            <div class="info-label">Email Address</div>
+                            <div class="info-value">
+                                @(Model.Email ?? "Not provided")
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="info-icon">☎</div>
+                            <div class="info-label">Contact Number</div>
+                            <div class="info-value">
+                                @Model.Phone
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Healthcare Services -->
+            <div class="col-12">
+                <h5 class="dashboard-section-title mt-2">
+                    Healthcare Services
+                </h5>
+
+                <div class="row g-4">
+
+                    <div class="col-md-4">
+                        <div class="dashboard-card">
+                            <div class="info-icon">📅</div>
+                            <h6 class="fw-bold">Appointments</h6>
+                            <p class="text-muted small mb-0">
+                                Appointment booking and schedule
+                                management will be available here.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="dashboard-card">
+                            <div class="info-icon">📋</div>
+                            <h6 class="fw-bold">Medical Records</h6>
+                            <p class="text-muted small mb-0">
+                                Access your medical history and
+                                clinical records when available.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="dashboard-card">
+                            <div class="info-icon">💊</div>
+                            <h6 class="fw-bold">Prescriptions</h6>
+                            <p class="text-muted small mb-0">
+                                View your prescriptions when
+                                prescription services are implemented.
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Information Notice -->
+            <div class="col-12">
+                <div class="dashboard-note">
+                    <strong>MediCare Patient Portal</strong>
+                    <p class="small mb-0 mt-1">
+                        Your healthcare information is available
+                        through your registered patient account.
+                        Additional services will become accessible
+                        as their modules are implemented.
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>

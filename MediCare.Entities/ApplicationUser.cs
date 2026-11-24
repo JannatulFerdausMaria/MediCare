@@ -1,50 +1,28 @@
-using System.Collections.Generic;
+
 using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.AspNetCore.Identity;
+
 namespace MediCare.Entities;
 
 /// <summary>
-/// Entity model mapped to dbo.ApplicationUser in MediCareDB.
-/// Properties are generated from the uploaded SQL table definition.
+/// Custom Identity user entity for the MediCare healthcare management system.
+/// Mapped to the existing dbo.ApplicationUser table.
 /// </summary>
-public class ApplicationUser
+public class ApplicationUser : IdentityUser<string>
 {
-    [Key]
-    [Required]
-    [StringLength(450)]
-    public string Id { get; set; } = string.Empty;
-    [Required]
-    [StringLength(256)]
-    public string UserName { get; set; } = string.Empty;
-    [EmailAddress]
-    [Required]
-    [StringLength(256)]
-    public string Email { get; set; } = string.Empty;
-    [Required]
-    [StringLength(20)]
-    public string PhoneNumber { get; set; } = string.Empty;
-    [Required]
-    public string PasswordHash { get; set; } = string.Empty;
+    // MediCare-specific user properties
     [Required]
     [StringLength(150)]
     public string FullName { get; set; } = string.Empty;
+
     [StringLength(500)]
     public string? ProfileImage { get; set; }
+
     public bool IsActive { get; set; }
+
     public DateTime CreatedAt { get; set; }
+
     public DateTime? UpdatedAt { get; set; }
-    [StringLength(256)]
-    public string? NormalizedUserName { get; set; }
-    [StringLength(256)]
-    public string? NormalizedEmail { get; set; }
-    public bool EmailConfirmed { get; set; }
-    public bool PhoneNumberConfirmed { get; set; }
-    public bool TwoFactorEnabled { get; set; }
-    public string? SecurityStamp { get; set; }
-    public string? ConcurrencyStamp { get; set; }
-    public DateTimeOffset? LockoutEnd { get; set; }
-    public bool LockoutEnabled { get; set; }
-    public int AccessFailedCount { get; set; }
 
     // Navigation properties (relationships follow MediCareDB foreign keys)
     public virtual ICollection<AIInteractionLog> AIInteractionLogs { get; set; } = new List<AIInteractionLog>();

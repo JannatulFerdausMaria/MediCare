@@ -280,10 +280,19 @@
             <span>Settings</span>
         </a>
 
-        <a asp-controller="Account" asp-action="Login">
-            <i class="bi bi-box-arrow-right"></i>
-            <span>Logout</span>
-        </a>
+       
+        <form asp-controller="Account"
+              asp-action="Logout"
+              method="post"
+              class="d-inline">
+            @Html.AntiForgeryToken()
+
+            <button type="submit"
+                    class="btn btn-link text-decoration-none p-0">
+                <i class="bi bi-box-arrow-right"></i>
+                <span>Logout</span>
+            </button>
+        </form>
 
     </aside>
 

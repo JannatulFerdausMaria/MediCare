@@ -1,26 +1,14 @@
-using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
+
+using Microsoft.AspNetCore.Identity;
+
 namespace MediCare.Entities;
 
 /// <summary>
-/// Entity model mapped to dbo.UserLogin in MediCareDB.
-/// Properties are generated from the uploaded SQL table definition.
+/// Custom Identity user login entity for MediCare.
+/// Maps to the existing dbo.UserLogin table.
 /// </summary>
-public class UserLogin
+public class UserLogin : IdentityUserLogin<string>
 {
-    [Required]
-    [StringLength(128)]
-    public string LoginProvider { get; set; } = string.Empty;
-    [Required]
-    [StringLength(128)]
-    public string ProviderKey { get; set; } = string.Empty;
-    public string? ProviderDisplayName { get; set; }
-    [Required]
-    [StringLength(450)]
-    public string UserId { get; set; } = string.Empty;
-
-    // Navigation properties (relationships follow MediCareDB foreign keys)
-    [ForeignKey(nameof(UserId))]
+    // Navigation property
     public virtual ApplicationUser User { get; set; } = null!;
 }

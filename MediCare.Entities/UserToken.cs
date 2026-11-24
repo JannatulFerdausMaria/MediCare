@@ -1,26 +1,14 @@
-using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
+
+using Microsoft.AspNetCore.Identity;
+
 namespace MediCare.Entities;
 
 /// <summary>
-/// Entity model mapped to dbo.UserToken in MediCareDB.
-/// Properties are generated from the uploaded SQL table definition.
+/// Custom Identity user token entity for MediCare.
+/// Maps to the existing dbo.UserToken table.
 /// </summary>
-public class UserToken
+public class UserToken : IdentityUserToken<string>
 {
-    [Required]
-    [StringLength(450)]
-    public string UserId { get; set; } = string.Empty;
-    [Required]
-    [StringLength(128)]
-    public string LoginProvider { get; set; } = string.Empty;
-    [Required]
-    [StringLength(128)]
-    public string Name { get; set; } = string.Empty;
-    public string? Value { get; set; }
-
-    // Navigation properties (relationships follow MediCareDB foreign keys)
-    [ForeignKey(nameof(UserId))]
+    // Navigation property
     public virtual ApplicationUser User { get; set; } = null!;
 }
