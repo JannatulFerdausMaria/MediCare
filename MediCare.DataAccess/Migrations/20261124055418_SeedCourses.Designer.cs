@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace MediCare.DataAccess.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261115221526_SeedCourses")]
+    [Migration("20261124055418_SeedCourses")]
     partial class SeedCourses
     {
         /// <inheritdoc />
@@ -33,6 +33,9 @@ namespace MediCare.DataAccess.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("AIInteractionLogId"));
 
+                    b.Property<string>("ApplicationUserId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("ApprovalStatus")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -45,6 +48,9 @@ namespace MediCare.DataAccess.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<long?>("ConsultationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ConsultationId1")
                         .HasColumnType("bigint");
 
                     b.Property<DateTime>("CreatedAt")
@@ -74,9 +80,13 @@ namespace MediCare.DataAccess.Migrations
 
                     b.HasKey("AIInteractionLogId");
 
+                    b.HasIndex("ApplicationUserId");
+
                     b.HasIndex("ApprovedByUserId");
 
                     b.HasIndex("ConsultationId");
+
+                    b.HasIndex("ConsultationId1");
 
                     b.ToTable("AIInteractionLog", (string)null);
                 });
@@ -93,6 +103,7 @@ namespace MediCare.DataAccess.Migrations
                         .HasDefaultValue(0);
 
                     b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("CreatedAt")
@@ -101,7 +112,6 @@ namespace MediCare.DataAccess.Migrations
                         .HasDefaultValueSql("SYSDATETIME()");
 
                     b.Property<string>("Email")
-                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
@@ -137,11 +147,9 @@ namespace MediCare.DataAccess.Migrations
                         .HasColumnType("nvarchar(256)");
 
                     b.Property<string>("PasswordHash")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("PhoneNumber")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
@@ -166,11 +174,18 @@ namespace MediCare.DataAccess.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("UserName")
-                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("NormalizedEmail")
+                        .HasDatabaseName("EmailIndex");
+
+                    b.HasIndex("NormalizedUserName")
+                        .IsUnique()
+                        .HasDatabaseName("UserNameIndex")
+                        .HasFilter("[NormalizedUserName] IS NOT NULL");
 
                     b.ToTable("ApplicationUser", (string)null);
                 });
@@ -182,6 +197,9 @@ namespace MediCare.DataAccess.Migrations
                         .HasColumnType("bigint");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("AppointmentId"));
+
+                    b.Property<string>("ApplicationUserId")
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("AppointmentNo")
                         .IsRequired()
@@ -212,7 +230,7 @@ namespace MediCare.DataAccess.Migrations
 
                     b.Property<decimal>("ConsultationFee")
                         .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
+                        .HasColumnType("decimal(18, 2)");
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -230,16 +248,24 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<int>("PatientId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("PatientId1")
+                        .HasColumnType("int");
+
                     b.Property<bool>("PaymentRequired")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
                     b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
                         .IsRequired()
-                        .HasColumnType("varbinary(max)");
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<long>("ScheduleSlotId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ScheduleSlotId1")
                         .HasColumnType("bigint");
 
                     b.Property<string>("Status")
@@ -254,6 +280,8 @@ namespace MediCare.DataAccess.Migrations
 
                     b.HasKey("AppointmentId");
 
+                    b.HasIndex("ApplicationUserId");
+
                     b.HasIndex("AppointmentNo")
                         .IsUnique();
 
@@ -261,7 +289,11 @@ namespace MediCare.DataAccess.Migrations
 
                     b.HasIndex("PatientId");
 
+                    b.HasIndex("PatientId1");
+
                     b.HasIndex("ScheduleSlotId");
+
+                    b.HasIndex("ScheduleSlotId1");
 
                     b.ToTable("Appointment", (string)null);
                 });
@@ -274,7 +306,13 @@ namespace MediCare.DataAccess.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("AppointmentStatusHistoryId"));
 
+                    b.Property<string>("ApplicationUserId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<long>("AppointmentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("AppointmentId1")
                         .HasColumnType("bigint");
 
                     b.Property<DateTime>("ChangedAt")
@@ -301,7 +339,11 @@ namespace MediCare.DataAccess.Migrations
 
                     b.HasKey("AppointmentStatusHistoryId");
 
+                    b.HasIndex("ApplicationUserId");
+
                     b.HasIndex("AppointmentId");
+
+                    b.HasIndex("AppointmentId1");
 
                     b.HasIndex("ChangedByUserId");
 
@@ -324,10 +366,16 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<int>("DoctorBranchDepartmentId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("DoctorBranchDepartmentId1")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("NotifiedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<int>("PatientId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PatientId1")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("PreferredDateFrom")
@@ -350,7 +398,11 @@ namespace MediCare.DataAccess.Migrations
 
                     b.HasIndex("DoctorBranchDepartmentId");
 
+                    b.HasIndex("DoctorBranchDepartmentId1");
+
                     b.HasIndex("PatientId");
+
+                    b.HasIndex("PatientId1");
 
                     b.ToTable("AppointmentWaitlist", (string)null);
                 });
@@ -488,12 +540,18 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<int>("BranchId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("BranchId1")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("SYSDATETIME()");
 
                     b.Property<int>("DepartmentId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DepartmentId1")
                         .HasColumnType("int");
 
                     b.Property<bool>("IsActive")
@@ -503,7 +561,11 @@ namespace MediCare.DataAccess.Migrations
 
                     b.HasKey("BranchDepartmentId");
 
+                    b.HasIndex("BranchId1");
+
                     b.HasIndex("DepartmentId");
+
+                    b.HasIndex("DepartmentId1");
 
                     b.HasIndex("BranchId", "DepartmentId")
                         .IsUnique();
@@ -520,6 +582,9 @@ namespace MediCare.DataAccess.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("BranchHolidayId"));
 
                     b.Property<int>("BranchId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("BranchId1")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedAt")
@@ -546,6 +611,8 @@ namespace MediCare.DataAccess.Migrations
 
                     b.HasKey("BranchHolidayId");
 
+                    b.HasIndex("BranchId1");
+
                     b.HasIndex("BranchId", "HolidayDate")
                         .IsUnique();
 
@@ -563,10 +630,13 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<decimal>("BasePrice")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)")
+                        .HasColumnType("decimal(18, 2)")
                         .HasDefaultValue(0m);
 
                     b.Property<int>("BranchId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("BranchId1")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedAt")
@@ -595,6 +665,8 @@ namespace MediCare.DataAccess.Migrations
 
                     b.HasKey("BranchServiceId");
 
+                    b.HasIndex("BranchId1");
+
                     b.HasIndex("BranchId", "ServiceCode")
                         .IsUnique();
 
@@ -612,6 +684,9 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<int>("BranchId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("BranchId1")
+                        .HasColumnType("int");
+
                     b.Property<TimeSpan>("ClosingTime")
                         .HasColumnType("time(7)");
 
@@ -627,6 +702,8 @@ namespace MediCare.DataAccess.Migrations
                         .HasColumnType("time(7)");
 
                     b.HasKey("BranchWorkingHourId");
+
+                    b.HasIndex("BranchId1");
 
                     b.HasIndex("BranchId", "DayOfWeek")
                         .IsUnique();
@@ -664,6 +741,9 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<long>("ConsultationId")
                         .HasColumnType("bigint");
 
+                    b.Property<long?>("ConsultationId1")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Content")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -699,6 +779,8 @@ namespace MediCare.DataAccess.Migrations
 
                     b.HasIndex("ConsultationId");
 
+                    b.HasIndex("ConsultationId1");
+
                     b.HasIndex("PreviousVersionId");
 
                     b.ToTable("ClinicalNote", (string)null);
@@ -715,12 +797,18 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<long>("AppointmentId")
                         .HasColumnType("bigint");
 
+                    b.Property<long?>("AppointmentId1")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("SYSDATETIME()");
 
                     b.Property<int>("DoctorId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DoctorId1")
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("EndedAt")
@@ -730,6 +818,9 @@ namespace MediCare.DataAccess.Migrations
                         .HasColumnType("date");
 
                     b.Property<int>("PatientId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PatientId1")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("StartedAt")
@@ -749,9 +840,15 @@ namespace MediCare.DataAccess.Migrations
                     b.HasIndex("AppointmentId")
                         .IsUnique();
 
+                    b.HasIndex("AppointmentId1");
+
                     b.HasIndex("DoctorId");
 
+                    b.HasIndex("DoctorId1");
+
                     b.HasIndex("PatientId");
+
+                    b.HasIndex("PatientId1");
 
                     b.ToTable("Consultation", (string)null);
                 });
@@ -810,9 +907,19 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<int>("SpecialtyId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("DepartmentId1")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SpecialtyId1")
+                        .HasColumnType("int");
+
                     b.HasKey("DepartmentId", "SpecialtyId");
 
+                    b.HasIndex("DepartmentId1");
+
                     b.HasIndex("SpecialtyId");
+
+                    b.HasIndex("SpecialtyId1");
 
                     b.ToTable("DepartmentSpecialty", (string)null);
                 });
@@ -825,6 +932,9 @@ namespace MediCare.DataAccess.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DoctorId"));
 
+                    b.Property<string>("ApplicationUserId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("Bio")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -832,7 +942,7 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<decimal>("ConsultationFee")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(10, 2)
-                        .HasColumnType("decimal(10,2)")
+                        .HasColumnType("decimal(10, 2)")
                         .HasDefaultValue(0m);
 
                     b.Property<DateTime>("CreatedAt")
@@ -900,6 +1010,8 @@ namespace MediCare.DataAccess.Migrations
 
                     b.HasKey("DoctorId");
 
+                    b.HasIndex("ApplicationUserId");
+
                     b.HasIndex("DoctorCode")
                         .IsUnique();
 
@@ -919,11 +1031,17 @@ namespace MediCare.DataAccess.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DoctorBranchDepartmentId"));
 
+                    b.Property<string>("ApplicationUserId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("AssignedByUserId")
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<int>("BranchDepartmentId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("BranchDepartmentId1")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedAt")
@@ -932,6 +1050,9 @@ namespace MediCare.DataAccess.Migrations
                         .HasDefaultValueSql("SYSDATETIME()");
 
                     b.Property<int>("DoctorId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DoctorId1")
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("EndDate")
@@ -957,9 +1078,15 @@ namespace MediCare.DataAccess.Migrations
 
                     b.HasKey("DoctorBranchDepartmentId");
 
+                    b.HasIndex("ApplicationUserId");
+
                     b.HasIndex("AssignedByUserId");
 
                     b.HasIndex("BranchDepartmentId");
+
+                    b.HasIndex("BranchDepartmentId1");
+
+                    b.HasIndex("DoctorId1");
 
                     b.HasIndex("DoctorId", "BranchDepartmentId")
                         .IsUnique();
@@ -991,6 +1118,9 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<int>("DoctorBranchDepartmentId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("DoctorBranchDepartmentId1")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("EffectiveFrom")
                         .HasColumnType("date");
 
@@ -1015,6 +1145,8 @@ namespace MediCare.DataAccess.Migrations
 
                     b.HasIndex("DoctorBranchDepartmentId");
 
+                    b.HasIndex("DoctorBranchDepartmentId1");
+
                     b.ToTable("DoctorSchedule", (string)null);
                 });
 
@@ -1031,14 +1163,24 @@ namespace MediCare.DataAccess.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("SYSDATETIME()");
 
+                    b.Property<int?>("DoctorId1")
+                        .HasColumnType("int");
+
                     b.Property<bool>("IsPrimary")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
+                    b.Property<int?>("SpecialtyId1")
+                        .HasColumnType("int");
+
                     b.HasKey("DoctorId", "SpecialtyId");
 
+                    b.HasIndex("DoctorId1");
+
                     b.HasIndex("SpecialtyId");
+
+                    b.HasIndex("SpecialtyId1");
 
                     b.ToTable("DoctorSpecialty", (string)null);
                 });
@@ -1052,6 +1194,9 @@ namespace MediCare.DataAccess.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("FeedbackId"));
 
                     b.Property<long?>("AppointmentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("AppointmentId1")
                         .HasColumnType("bigint");
 
                     b.Property<string>("Category")
@@ -1070,6 +1215,9 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<int>("PatientId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("PatientId1")
+                        .HasColumnType("int");
+
                     b.Property<byte>("Rating")
                         .HasColumnType("tinyint");
 
@@ -1077,7 +1225,11 @@ namespace MediCare.DataAccess.Migrations
 
                     b.HasIndex("AppointmentId");
 
+                    b.HasIndex("AppointmentId1");
+
                     b.HasIndex("PatientId");
+
+                    b.HasIndex("PatientId1");
 
                     b.ToTable("Feedback", (string)null);
                 });
@@ -1093,7 +1245,7 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<decimal>("ApprovedAmount")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)")
+                        .HasColumnType("decimal(18, 2)")
                         .HasDefaultValue(0m);
 
                     b.Property<string>("ClaimNo")
@@ -1103,12 +1255,18 @@ namespace MediCare.DataAccess.Migrations
 
                     b.Property<decimal>("ClaimedAmount")
                         .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
+                        .HasColumnType("decimal(18, 2)");
 
                     b.Property<long>("InsurancePolicyId")
                         .HasColumnType("bigint");
 
+                    b.Property<long?>("InsurancePolicyId1")
+                        .HasColumnType("bigint");
+
                     b.Property<long>("InvoiceId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("InvoiceId1")
                         .HasColumnType("bigint");
 
                     b.Property<string>("Notes")
@@ -1135,7 +1293,11 @@ namespace MediCare.DataAccess.Migrations
 
                     b.HasIndex("InsurancePolicyId");
 
+                    b.HasIndex("InsurancePolicyId1");
+
                     b.HasIndex("InvoiceId");
+
+                    b.HasIndex("InvoiceId1");
 
                     b.ToTable("InsuranceClaim", (string)null);
                 });
@@ -1154,7 +1316,7 @@ namespace MediCare.DataAccess.Migrations
 
                     b.Property<decimal?>("CoverageLimit")
                         .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
+                        .HasColumnType("decimal(18, 2)");
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -1162,6 +1324,9 @@ namespace MediCare.DataAccess.Migrations
                         .HasDefaultValueSql("SYSDATETIME()");
 
                     b.Property<int>("PatientId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PatientId1")
                         .HasColumnType("int");
 
                     b.Property<string>("PolicyNumber")
@@ -1191,6 +1356,8 @@ namespace MediCare.DataAccess.Migrations
 
                     b.HasIndex("PatientId");
 
+                    b.HasIndex("PatientId1");
+
                     b.HasIndex("ProviderName", "PolicyNumber")
                         .IsUnique();
 
@@ -1208,16 +1375,25 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<long?>("AppointmentId")
                         .HasColumnType("bigint");
 
+                    b.Property<long?>("AppointmentId1")
+                        .HasColumnType("bigint");
+
                     b.Property<int>("BranchId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("BranchId1")
                         .HasColumnType("int");
 
                     b.Property<long?>("ConsultationId")
                         .HasColumnType("bigint");
 
+                    b.Property<long?>("ConsultationId1")
+                        .HasColumnType("bigint");
+
                     b.Property<decimal>("DiscountAmount")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)")
+                        .HasColumnType("decimal(18, 2)")
                         .HasDefaultValue(0m);
 
                     b.Property<DateTime?>("DueDate")
@@ -1239,9 +1415,14 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<int>("PatientId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("PatientId1")
+                        .HasColumnType("int");
+
                     b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
                         .IsRequired()
-                        .HasColumnType("varbinary(max)");
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -1252,30 +1433,38 @@ namespace MediCare.DataAccess.Migrations
 
                     b.Property<decimal>("Subtotal")
                         .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
+                        .HasColumnType("decimal(18, 2)");
 
                     b.Property<decimal>("TaxAmount")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)")
+                        .HasColumnType("decimal(18, 2)")
                         .HasDefaultValue(0m);
 
                     b.Property<decimal>("TotalAmount")
                         .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
+                        .HasColumnType("decimal(18, 2)");
 
                     b.HasKey("InvoiceId");
 
                     b.HasIndex("AppointmentId");
 
+                    b.HasIndex("AppointmentId1");
+
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("BranchId1");
+
                     b.HasIndex("ConsultationId");
+
+                    b.HasIndex("ConsultationId1");
 
                     b.HasIndex("InvoiceNo")
                         .IsUnique();
 
                     b.HasIndex("PatientId");
+
+                    b.HasIndex("PatientId1");
 
                     b.ToTable("Invoice", (string)null);
                 });
@@ -1296,10 +1485,13 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<decimal>("DiscountAmount")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)")
+                        .HasColumnType("decimal(18, 2)")
                         .HasDefaultValue(0m);
 
                     b.Property<long>("InvoiceId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("InvoiceId1")
                         .HasColumnType("bigint");
 
                     b.Property<string>("ItemType")
@@ -1309,25 +1501,27 @@ namespace MediCare.DataAccess.Migrations
 
                     b.Property<decimal>("LineTotal")
                         .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
+                        .HasColumnType("decimal(18, 2)");
 
                     b.Property<decimal>("Quantity")
                         .HasPrecision(10, 2)
-                        .HasColumnType("decimal(10,2)");
+                        .HasColumnType("decimal(10, 2)");
 
                     b.Property<decimal>("TaxAmount")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)")
+                        .HasColumnType("decimal(18, 2)")
                         .HasDefaultValue(0m);
 
                     b.Property<decimal>("UnitPrice")
                         .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
+                        .HasColumnType("decimal(18, 2)");
 
                     b.HasKey("InvoiceItemId");
 
                     b.HasIndex("InvoiceId");
+
+                    b.HasIndex("InvoiceId1");
 
                     b.ToTable("InvoiceItem", (string)null);
                 });
@@ -1339,6 +1533,9 @@ namespace MediCare.DataAccess.Migrations
                         .HasColumnType("bigint");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("NotificationId"));
+
+                    b.Property<string>("ApplicationUserId")
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Channel")
                         .IsRequired()
@@ -1353,12 +1550,18 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<int?>("NotificationTemplateId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("NotificationTemplateId1")
+                        .HasColumnType("int");
+
                     b.Property<string>("NotificationType")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<int?>("PatientId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PatientId1")
                         .HasColumnType("int");
 
                     b.Property<string>("Payload")
@@ -1393,9 +1596,15 @@ namespace MediCare.DataAccess.Migrations
 
                     b.HasKey("NotificationId");
 
+                    b.HasIndex("ApplicationUserId");
+
                     b.HasIndex("NotificationTemplateId");
 
+                    b.HasIndex("NotificationTemplateId1");
+
                     b.HasIndex("PatientId");
+
+                    b.HasIndex("PatientId1");
 
                     b.HasIndex("UserId");
 
@@ -1421,6 +1630,9 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<long>("NotificationId")
                         .HasColumnType("bigint");
 
+                    b.Property<long?>("NotificationId1")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("ProviderName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -1435,6 +1647,8 @@ namespace MediCare.DataAccess.Migrations
                         .HasColumnType("nvarchar(20)");
 
                     b.HasKey("NotificationDeliveryId");
+
+                    b.HasIndex("NotificationId1");
 
                     b.HasIndex("NotificationId", "AttemptNo")
                         .IsUnique();
@@ -1556,8 +1770,10 @@ namespace MediCare.DataAccess.Migrations
                         .HasColumnType("nvarchar(20)");
 
                     b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
                         .IsRequired()
-                        .HasColumnType("varbinary(max)");
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
@@ -1586,7 +1802,7 @@ namespace MediCare.DataAccess.Migrations
 
                     b.Property<decimal>("Amount")
                         .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
+                        .HasColumnType("decimal(18, 2)");
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -1596,6 +1812,7 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<string>("Currency")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
+                        .HasMaxLength(3)
                         .HasColumnType("char(3)")
                         .HasDefaultValue("BDT");
 
@@ -1614,6 +1831,9 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<long>("InvoiceId")
                         .HasColumnType("bigint");
 
+                    b.Property<long?>("InvoiceId1")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime?>("PaidAt")
                         .HasColumnType("datetime2");
 
@@ -1623,8 +1843,10 @@ namespace MediCare.DataAccess.Migrations
                         .HasColumnType("nvarchar(30)");
 
                     b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
                         .IsRequired()
-                        .HasColumnType("varbinary(max)");
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -1639,6 +1861,8 @@ namespace MediCare.DataAccess.Migrations
                     b.HasKey("PaymentId");
 
                     b.HasIndex("InvoiceId");
+
+                    b.HasIndex("InvoiceId1");
 
                     b.ToTable("Payment", (string)null);
                 });
@@ -1684,7 +1908,13 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<long>("ConsultationId")
                         .HasColumnType("bigint");
 
+                    b.Property<long?>("ConsultationId1")
+                        .HasColumnType("bigint");
+
                     b.Property<int>("DoctorId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DoctorId1")
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("FinalizedAt")
@@ -1700,6 +1930,9 @@ namespace MediCare.DataAccess.Migrations
                         .HasColumnType("nvarchar(1000)");
 
                     b.Property<int>("PatientId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PatientId1")
                         .HasColumnType("int");
 
                     b.Property<string>("PrescriptionNo")
@@ -1721,9 +1954,15 @@ namespace MediCare.DataAccess.Migrations
 
                     b.HasIndex("ConsultationId");
 
+                    b.HasIndex("ConsultationId1");
+
                     b.HasIndex("DoctorId");
 
+                    b.HasIndex("DoctorId1");
+
                     b.HasIndex("PatientId");
+
+                    b.HasIndex("PatientId1");
 
                     b.HasIndex("PrescriptionNo")
                         .IsUnique();
@@ -1742,7 +1981,7 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<decimal>("DispensedQuantity")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(10, 2)
-                        .HasColumnType("decimal(10,2)")
+                        .HasColumnType("decimal(10, 2)")
                         .HasDefaultValue(0m);
 
                     b.Property<string>("Dose")
@@ -1770,9 +2009,12 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<long>("PrescriptionId")
                         .HasColumnType("bigint");
 
+                    b.Property<long?>("PrescriptionId1")
+                        .HasColumnType("bigint");
+
                     b.Property<decimal>("Quantity")
                         .HasPrecision(10, 2)
-                        .HasColumnType("decimal(10,2)");
+                        .HasColumnType("decimal(10, 2)");
 
                     b.Property<string>("Strength")
                         .HasMaxLength(100)
@@ -1781,6 +2023,8 @@ namespace MediCare.DataAccess.Migrations
                     b.HasKey("PrescriptionItemId");
 
                     b.HasIndex("PrescriptionId");
+
+                    b.HasIndex("PrescriptionId1");
 
                     b.ToTable("PrescriptionItem", (string)null);
                 });
@@ -1794,6 +2038,9 @@ namespace MediCare.DataAccess.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("QueueTokenId"));
 
                     b.Property<long?>("AppointmentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("AppointmentId1")
                         .HasColumnType("bigint");
 
                     b.Property<DateTime?>("CalledAt")
@@ -1810,7 +2057,13 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<int>("DoctorBranchDepartmentId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("DoctorBranchDepartmentId1")
+                        .HasColumnType("int");
+
                     b.Property<int>("PatientId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PatientId1")
                         .HasColumnType("int");
 
                     b.Property<string>("Priority")
@@ -1837,7 +2090,13 @@ namespace MediCare.DataAccess.Migrations
 
                     b.HasIndex("AppointmentId");
 
+                    b.HasIndex("AppointmentId1");
+
+                    b.HasIndex("DoctorBranchDepartmentId1");
+
                     b.HasIndex("PatientId");
+
+                    b.HasIndex("PatientId1");
 
                     b.HasIndex("DoctorBranchDepartmentId", "TokenDate", "TokenNumber")
                         .IsUnique();
@@ -1862,10 +2121,19 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<long?>("ConsultationId")
                         .HasColumnType("bigint");
 
+                    b.Property<long?>("ConsultationId1")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("SYSDATETIME()");
+
+                    b.Property<int?>("DoctorBranchDepartmentId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DoctorBranchDepartmentId1")
+                        .HasColumnType("int");
 
                     b.Property<int?>("FromDoctorBranchDepartmentId")
                         .HasColumnType("int");
@@ -1874,6 +2142,9 @@ namespace MediCare.DataAccess.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("PatientId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PatientId1")
                         .HasColumnType("int");
 
                     b.Property<string>("Reason")
@@ -1903,11 +2174,19 @@ namespace MediCare.DataAccess.Migrations
 
                     b.HasIndex("ConsultationId");
 
+                    b.HasIndex("ConsultationId1");
+
+                    b.HasIndex("DoctorBranchDepartmentId");
+
+                    b.HasIndex("DoctorBranchDepartmentId1");
+
                     b.HasIndex("FromDoctorBranchDepartmentId");
 
                     b.HasIndex("FromDoctorId");
 
                     b.HasIndex("PatientId");
+
+                    b.HasIndex("PatientId1");
 
                     b.HasIndex("ReferralNo")
                         .IsUnique();
@@ -1931,21 +2210,27 @@ namespace MediCare.DataAccess.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("ApprovedByUserId")
+                        .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("GatewayRefundId")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<long>("PaymentId")
                         .HasColumnType("bigint");
 
+                    b.Property<long?>("PaymentId1")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Reason")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<decimal>("RefundAmount")
                         .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
+                        .HasColumnType("decimal(18, 2)");
 
                     b.Property<DateTime>("RequestedAt")
                         .ValueGeneratedOnAdd()
@@ -1954,12 +2239,14 @@ namespace MediCare.DataAccess.Migrations
 
                     b.Property<string>("RequestedByUserId")
                         .IsRequired()
+                        .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Status")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("nvarchar(max)")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
                         .HasDefaultValue("Requested");
 
                     b.HasKey("RefundId");
@@ -1967,6 +2254,8 @@ namespace MediCare.DataAccess.Migrations
                     b.HasIndex("ApprovedByUserId");
 
                     b.HasIndex("PaymentId");
+
+                    b.HasIndex("PaymentId1");
 
                     b.HasIndex("RequestedByUserId");
 
@@ -1980,7 +2269,7 @@ namespace MediCare.DataAccess.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("ConcurrencyStamp")
-                        .IsRequired()
+                        .IsConcurrencyToken()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Name")
@@ -1988,14 +2277,15 @@ namespace MediCare.DataAccess.Migrations
                         .HasColumnType("nvarchar(256)");
 
                     b.Property<string>("NormalizedName")
-                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("NormalizedName")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("RoleNameIndex")
+                        .HasFilter("[NormalizedName] IS NOT NULL");
 
                     b.ToTable("Role", (string)null);
                 });
@@ -2037,14 +2327,24 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<int>("PermissionId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("PermissionId1")
+                        .HasColumnType("int");
+
                     b.Property<string>("RoleId")
                         .IsRequired()
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<string>("RoleId1")
+                        .HasColumnType("nvarchar(450)");
+
                     b.HasKey("RolePermissionId");
 
                     b.HasIndex("PermissionId");
+
+                    b.HasIndex("PermissionId1");
+
+                    b.HasIndex("RoleId1");
 
                     b.HasIndex("RoleId", "PermissionId")
                         .IsUnique();
@@ -2060,6 +2360,9 @@ namespace MediCare.DataAccess.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ScheduleExceptionId"));
 
+                    b.Property<string>("ApplicationUserId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("ApprovedByUserId")
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
@@ -2070,6 +2373,9 @@ namespace MediCare.DataAccess.Migrations
                         .HasDefaultValueSql("SYSDATETIME()");
 
                     b.Property<int>("DoctorBranchDepartmentId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DoctorBranchDepartmentId1")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("EndDate")
@@ -2103,9 +2409,13 @@ namespace MediCare.DataAccess.Migrations
 
                     b.HasKey("ScheduleExceptionId");
 
+                    b.HasIndex("ApplicationUserId");
+
                     b.HasIndex("ApprovedByUserId");
 
                     b.HasIndex("DoctorBranchDepartmentId");
+
+                    b.HasIndex("DoctorBranchDepartmentId1");
 
                     b.ToTable("ScheduleException", (string)null);
                 });
@@ -2131,6 +2441,9 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<int>("DoctorBranchDepartmentId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("DoctorBranchDepartmentId1")
+                        .HasColumnType("int");
+
                     b.Property<TimeSpan>("EndTime")
                         .HasColumnType("time(7)");
 
@@ -2146,6 +2459,8 @@ namespace MediCare.DataAccess.Migrations
                         .HasColumnType("time(7)");
 
                     b.HasKey("ScheduleSlotId");
+
+                    b.HasIndex("DoctorBranchDepartmentId1");
 
                     b.HasIndex("DoctorBranchDepartmentId", "SlotDate", "StartTime")
                         .IsUnique();
@@ -2204,6 +2519,9 @@ namespace MediCare.DataAccess.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SystemSettingId"));
 
+                    b.Property<string>("ApplicationUserId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -2249,6 +2567,8 @@ namespace MediCare.DataAccess.Migrations
 
                     b.HasKey("SystemSettingId");
 
+                    b.HasIndex("ApplicationUserId");
+
                     b.HasIndex("SettingKey")
                         .IsUnique();
 
@@ -2277,6 +2597,9 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<int>("BranchId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("BranchId1")
+                        .HasColumnType("int");
+
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -2297,6 +2620,8 @@ namespace MediCare.DataAccess.Migrations
                     b.HasIndex("AssignedByUserId");
 
                     b.HasIndex("BranchId");
+
+                    b.HasIndex("BranchId1");
 
                     b.HasIndex("UserId", "BranchId")
                         .IsUnique();
@@ -2402,6 +2727,9 @@ namespace MediCare.DataAccess.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("VitalSignId"));
 
+                    b.Property<string>("ApplicationUserId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("BloodPressure")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
@@ -2409,13 +2737,16 @@ namespace MediCare.DataAccess.Migrations
                     b.Property<long>("ConsultationId")
                         .HasColumnType("bigint");
 
+                    b.Property<long?>("ConsultationId1")
+                        .HasColumnType("bigint");
+
                     b.Property<decimal?>("Height")
                         .HasPrecision(6, 2)
-                        .HasColumnType("decimal(6,2)");
+                        .HasColumnType("decimal(6, 2)");
 
                     b.Property<decimal?>("Pulse")
                         .HasPrecision(6, 2)
-                        .HasColumnType("decimal(6,2)");
+                        .HasColumnType("decimal(6, 2)");
 
                     b.Property<DateTime>("RecordedAt")
                         .ValueGeneratedOnAdd()
@@ -2429,19 +2760,23 @@ namespace MediCare.DataAccess.Migrations
 
                     b.Property<decimal?>("SpO2")
                         .HasPrecision(5, 2)
-                        .HasColumnType("decimal(5,2)");
+                        .HasColumnType("decimal(5, 2)");
 
                     b.Property<decimal?>("Temperature")
                         .HasPrecision(5, 2)
-                        .HasColumnType("decimal(5,2)");
+                        .HasColumnType("decimal(5, 2)");
 
                     b.Property<decimal?>("Weight")
                         .HasPrecision(6, 2)
-                        .HasColumnType("decimal(6,2)");
+                        .HasColumnType("decimal(6, 2)");
 
                     b.HasKey("VitalSignId");
 
+                    b.HasIndex("ApplicationUserId");
+
                     b.HasIndex("ConsultationId");
+
+                    b.HasIndex("ConsultationId1");
 
                     b.HasIndex("RecordedByUserId");
 
@@ -2501,571 +2836,1199 @@ namespace MediCare.DataAccess.Migrations
             modelBuilder.Entity("MediCare.Entities.AIInteractionLog", b =>
                 {
                     b.HasOne("MediCare.Entities.ApplicationUser", null)
+                        .WithMany("AIInteractionLogs")
+                        .HasForeignKey("ApplicationUserId");
+
+                    b.HasOne("MediCare.Entities.ApplicationUser", "ApprovedByUser")
                         .WithMany()
                         .HasForeignKey("ApprovedByUserId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("MediCare.Entities.Consultation", null)
+                    b.HasOne("MediCare.Entities.Consultation", "Consultation")
                         .WithMany()
                         .HasForeignKey("ConsultationId")
                         .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("MediCare.Entities.Consultation", null)
+                        .WithMany("AIInteractionLogs")
+                        .HasForeignKey("ConsultationId1");
+
+                    b.Navigation("ApprovedByUser");
+
+                    b.Navigation("Consultation");
                 });
 
             modelBuilder.Entity("MediCare.Entities.Appointment", b =>
                 {
                     b.HasOne("MediCare.Entities.ApplicationUser", null)
+                        .WithMany("Appointments")
+                        .HasForeignKey("ApplicationUserId");
+
+                    b.HasOne("MediCare.Entities.ApplicationUser", "BookedByUser")
                         .WithMany()
                         .HasForeignKey("BookedByUserId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("MediCare.Entities.Patient", null)
+                    b.HasOne("MediCare.Entities.Patient", "Patient")
                         .WithMany()
                         .HasForeignKey("PatientId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.ScheduleSlot", null)
+                    b.HasOne("MediCare.Entities.Patient", null)
+                        .WithMany("Appointments")
+                        .HasForeignKey("PatientId1");
+
+                    b.HasOne("MediCare.Entities.ScheduleSlot", "ScheduleSlot")
                         .WithMany()
                         .HasForeignKey("ScheduleSlotId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.ScheduleSlot", null)
+                        .WithMany("Appointments")
+                        .HasForeignKey("ScheduleSlotId1");
+
+                    b.Navigation("BookedByUser");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("ScheduleSlot");
                 });
 
             modelBuilder.Entity("MediCare.Entities.AppointmentStatusHistory", b =>
                 {
-                    b.HasOne("MediCare.Entities.Appointment", null)
+                    b.HasOne("MediCare.Entities.ApplicationUser", null)
+                        .WithMany("AppointmentStatusHistories")
+                        .HasForeignKey("ApplicationUserId");
+
+                    b.HasOne("MediCare.Entities.Appointment", "Appointment")
                         .WithMany()
                         .HasForeignKey("AppointmentId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.ApplicationUser", null)
+                    b.HasOne("MediCare.Entities.Appointment", null)
+                        .WithMany("AppointmentStatusHistories")
+                        .HasForeignKey("AppointmentId1");
+
+                    b.HasOne("MediCare.Entities.ApplicationUser", "ChangedByUser")
                         .WithMany()
                         .HasForeignKey("ChangedByUserId")
                         .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("ChangedByUser");
                 });
 
             modelBuilder.Entity("MediCare.Entities.AppointmentWaitlist", b =>
                 {
-                    b.HasOne("MediCare.Entities.DoctorBranchDepartment", null)
+                    b.HasOne("MediCare.Entities.DoctorBranchDepartment", "DoctorBranchDepartment")
                         .WithMany()
                         .HasForeignKey("DoctorBranchDepartmentId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.Patient", null)
+                    b.HasOne("MediCare.Entities.DoctorBranchDepartment", null)
+                        .WithMany("AppointmentWaitlists")
+                        .HasForeignKey("DoctorBranchDepartmentId1");
+
+                    b.HasOne("MediCare.Entities.Patient", "Patient")
                         .WithMany()
                         .HasForeignKey("PatientId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.Patient", null)
+                        .WithMany("AppointmentWaitlists")
+                        .HasForeignKey("PatientId1");
+
+                    b.Navigation("DoctorBranchDepartment");
+
+                    b.Navigation("Patient");
                 });
 
             modelBuilder.Entity("MediCare.Entities.BranchDepartment", b =>
                 {
-                    b.HasOne("MediCare.Entities.Branch", null)
+                    b.HasOne("MediCare.Entities.Branch", "Branch")
                         .WithMany()
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.Department", null)
+                    b.HasOne("MediCare.Entities.Branch", null)
+                        .WithMany("BranchDepartments")
+                        .HasForeignKey("BranchId1");
+
+                    b.HasOne("MediCare.Entities.Department", "Department")
                         .WithMany()
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.Department", null)
+                        .WithMany("BranchDepartments")
+                        .HasForeignKey("DepartmentId1");
+
+                    b.Navigation("Branch");
+
+                    b.Navigation("Department");
                 });
 
             modelBuilder.Entity("MediCare.Entities.BranchHoliday", b =>
                 {
-                    b.HasOne("MediCare.Entities.Branch", null)
+                    b.HasOne("MediCare.Entities.Branch", "Branch")
                         .WithMany()
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.Branch", null)
+                        .WithMany("BranchHolidays")
+                        .HasForeignKey("BranchId1");
+
+                    b.Navigation("Branch");
                 });
 
             modelBuilder.Entity("MediCare.Entities.BranchService", b =>
                 {
-                    b.HasOne("MediCare.Entities.Branch", null)
+                    b.HasOne("MediCare.Entities.Branch", "Branch")
                         .WithMany()
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.Branch", null)
+                        .WithMany("BranchServices")
+                        .HasForeignKey("BranchId1");
+
+                    b.Navigation("Branch");
                 });
 
             modelBuilder.Entity("MediCare.Entities.BranchWorkingHour", b =>
                 {
-                    b.HasOne("MediCare.Entities.Branch", null)
+                    b.HasOne("MediCare.Entities.Branch", "Branch")
                         .WithMany()
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.Branch", null)
+                        .WithMany("BranchWorkingHours")
+                        .HasForeignKey("BranchId1");
+
+                    b.Navigation("Branch");
                 });
 
             modelBuilder.Entity("MediCare.Entities.ClinicalNote", b =>
                 {
-                    b.HasOne("MediCare.Entities.ApplicationUser", null)
-                        .WithMany()
+                    b.HasOne("MediCare.Entities.ApplicationUser", "ApprovedByUser")
+                        .WithMany("ApprovedByClinicalNotes")
                         .HasForeignKey("ApprovedByUserId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("MediCare.Entities.ApplicationUser", null)
-                        .WithMany()
+                    b.HasOne("MediCare.Entities.ApplicationUser", "AuthorUser")
+                        .WithMany("AuthorClinicalNotes")
                         .HasForeignKey("AuthorUserId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.Consultation", null)
+                    b.HasOne("MediCare.Entities.Consultation", "Consultation")
                         .WithMany()
                         .HasForeignKey("ConsultationId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.ClinicalNote", null)
-                        .WithMany()
+                    b.HasOne("MediCare.Entities.Consultation", null)
+                        .WithMany("ClinicalNotes")
+                        .HasForeignKey("ConsultationId1");
+
+                    b.HasOne("MediCare.Entities.ClinicalNote", "PreviousVersion")
+                        .WithMany("ClinicalNotes")
                         .HasForeignKey("PreviousVersionId")
                         .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("ApprovedByUser");
+
+                    b.Navigation("AuthorUser");
+
+                    b.Navigation("Consultation");
+
+                    b.Navigation("PreviousVersion");
                 });
 
             modelBuilder.Entity("MediCare.Entities.Consultation", b =>
                 {
-                    b.HasOne("MediCare.Entities.Appointment", null)
+                    b.HasOne("MediCare.Entities.Appointment", "Appointment")
                         .WithMany()
                         .HasForeignKey("AppointmentId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.Doctor", null)
+                    b.HasOne("MediCare.Entities.Appointment", null)
+                        .WithMany("Consultations")
+                        .HasForeignKey("AppointmentId1");
+
+                    b.HasOne("MediCare.Entities.Doctor", "Doctor")
                         .WithMany()
                         .HasForeignKey("DoctorId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.Patient", null)
+                    b.HasOne("MediCare.Entities.Doctor", null)
+                        .WithMany("Consultations")
+                        .HasForeignKey("DoctorId1");
+
+                    b.HasOne("MediCare.Entities.Patient", "Patient")
                         .WithMany()
                         .HasForeignKey("PatientId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.Patient", null)
+                        .WithMany("Consultations")
+                        .HasForeignKey("PatientId1");
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Patient");
                 });
 
             modelBuilder.Entity("MediCare.Entities.DepartmentSpecialty", b =>
                 {
-                    b.HasOne("MediCare.Entities.Department", null)
+                    b.HasOne("MediCare.Entities.Department", "Department")
                         .WithMany()
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.Specialty", null)
+                    b.HasOne("MediCare.Entities.Department", null)
+                        .WithMany("DepartmentSpecialties")
+                        .HasForeignKey("DepartmentId1");
+
+                    b.HasOne("MediCare.Entities.Specialty", "Specialty")
                         .WithMany()
                         .HasForeignKey("SpecialtyId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.Specialty", null)
+                        .WithMany("DepartmentSpecialties")
+                        .HasForeignKey("SpecialtyId1");
+
+                    b.Navigation("Department");
+
+                    b.Navigation("Specialty");
                 });
 
             modelBuilder.Entity("MediCare.Entities.Doctor", b =>
                 {
                     b.HasOne("MediCare.Entities.ApplicationUser", null)
+                        .WithMany("Doctors")
+                        .HasForeignKey("ApplicationUserId");
+
+                    b.HasOne("MediCare.Entities.ApplicationUser", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("MediCare.Entities.DoctorBranchDepartment", b =>
                 {
                     b.HasOne("MediCare.Entities.ApplicationUser", null)
+                        .WithMany("DoctorBranchDepartments")
+                        .HasForeignKey("ApplicationUserId");
+
+                    b.HasOne("MediCare.Entities.ApplicationUser", "AssignedByUser")
                         .WithMany()
                         .HasForeignKey("AssignedByUserId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("MediCare.Entities.BranchDepartment", null)
+                    b.HasOne("MediCare.Entities.BranchDepartment", "BranchDepartment")
                         .WithMany()
                         .HasForeignKey("BranchDepartmentId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.Doctor", null)
+                    b.HasOne("MediCare.Entities.BranchDepartment", null)
+                        .WithMany("DoctorBranchDepartments")
+                        .HasForeignKey("BranchDepartmentId1");
+
+                    b.HasOne("MediCare.Entities.Doctor", "Doctor")
                         .WithMany()
                         .HasForeignKey("DoctorId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.Doctor", null)
+                        .WithMany("DoctorBranchDepartments")
+                        .HasForeignKey("DoctorId1");
+
+                    b.Navigation("AssignedByUser");
+
+                    b.Navigation("BranchDepartment");
+
+                    b.Navigation("Doctor");
                 });
 
             modelBuilder.Entity("MediCare.Entities.DoctorSchedule", b =>
                 {
-                    b.HasOne("MediCare.Entities.DoctorBranchDepartment", null)
+                    b.HasOne("MediCare.Entities.DoctorBranchDepartment", "DoctorBranchDepartment")
                         .WithMany()
                         .HasForeignKey("DoctorBranchDepartmentId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.DoctorBranchDepartment", null)
+                        .WithMany("DoctorSchedules")
+                        .HasForeignKey("DoctorBranchDepartmentId1");
+
+                    b.Navigation("DoctorBranchDepartment");
                 });
 
             modelBuilder.Entity("MediCare.Entities.DoctorSpecialty", b =>
                 {
-                    b.HasOne("MediCare.Entities.Doctor", null)
+                    b.HasOne("MediCare.Entities.Doctor", "Doctor")
                         .WithMany()
                         .HasForeignKey("DoctorId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.Specialty", null)
+                    b.HasOne("MediCare.Entities.Doctor", null)
+                        .WithMany("DoctorSpecialties")
+                        .HasForeignKey("DoctorId1");
+
+                    b.HasOne("MediCare.Entities.Specialty", "Specialty")
                         .WithMany()
                         .HasForeignKey("SpecialtyId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.Specialty", null)
+                        .WithMany("DoctorSpecialties")
+                        .HasForeignKey("SpecialtyId1");
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Specialty");
                 });
 
             modelBuilder.Entity("MediCare.Entities.Feedback", b =>
                 {
-                    b.HasOne("MediCare.Entities.Appointment", null)
+                    b.HasOne("MediCare.Entities.Appointment", "Appointment")
                         .WithMany()
                         .HasForeignKey("AppointmentId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("MediCare.Entities.Patient", null)
+                    b.HasOne("MediCare.Entities.Appointment", null)
+                        .WithMany("Feedbacks")
+                        .HasForeignKey("AppointmentId1");
+
+                    b.HasOne("MediCare.Entities.Patient", "Patient")
                         .WithMany()
                         .HasForeignKey("PatientId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.Patient", null)
+                        .WithMany("Feedbacks")
+                        .HasForeignKey("PatientId1");
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("Patient");
                 });
 
             modelBuilder.Entity("MediCare.Entities.InsuranceClaim", b =>
                 {
-                    b.HasOne("MediCare.Entities.InsurancePolicy", null)
+                    b.HasOne("MediCare.Entities.InsurancePolicy", "InsurancePolicy")
                         .WithMany()
                         .HasForeignKey("InsurancePolicyId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.Invoice", null)
+                    b.HasOne("MediCare.Entities.InsurancePolicy", null)
+                        .WithMany("InsuranceClaims")
+                        .HasForeignKey("InsurancePolicyId1");
+
+                    b.HasOne("MediCare.Entities.Invoice", "Invoice")
                         .WithMany()
                         .HasForeignKey("InvoiceId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.Invoice", null)
+                        .WithMany("InsuranceClaims")
+                        .HasForeignKey("InvoiceId1");
+
+                    b.Navigation("InsurancePolicy");
+
+                    b.Navigation("Invoice");
                 });
 
             modelBuilder.Entity("MediCare.Entities.InsurancePolicy", b =>
                 {
-                    b.HasOne("MediCare.Entities.Patient", null)
+                    b.HasOne("MediCare.Entities.Patient", "Patient")
                         .WithMany()
                         .HasForeignKey("PatientId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.Patient", null)
+                        .WithMany("InsurancePolicies")
+                        .HasForeignKey("PatientId1");
+
+                    b.Navigation("Patient");
                 });
 
             modelBuilder.Entity("MediCare.Entities.Invoice", b =>
                 {
-                    b.HasOne("MediCare.Entities.Appointment", null)
+                    b.HasOne("MediCare.Entities.Appointment", "Appointment")
                         .WithMany()
                         .HasForeignKey("AppointmentId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("MediCare.Entities.Branch", null)
+                    b.HasOne("MediCare.Entities.Appointment", null)
+                        .WithMany("Invoices")
+                        .HasForeignKey("AppointmentId1");
+
+                    b.HasOne("MediCare.Entities.Branch", "Branch")
                         .WithMany()
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.Consultation", null)
+                    b.HasOne("MediCare.Entities.Branch", null)
+                        .WithMany("Invoices")
+                        .HasForeignKey("BranchId1");
+
+                    b.HasOne("MediCare.Entities.Consultation", "Consultation")
                         .WithMany()
                         .HasForeignKey("ConsultationId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("MediCare.Entities.Patient", null)
+                    b.HasOne("MediCare.Entities.Consultation", null)
+                        .WithMany("Invoices")
+                        .HasForeignKey("ConsultationId1");
+
+                    b.HasOne("MediCare.Entities.Patient", "Patient")
                         .WithMany()
                         .HasForeignKey("PatientId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.Patient", null)
+                        .WithMany("Invoices")
+                        .HasForeignKey("PatientId1");
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("Branch");
+
+                    b.Navigation("Consultation");
+
+                    b.Navigation("Patient");
                 });
 
             modelBuilder.Entity("MediCare.Entities.InvoiceItem", b =>
                 {
-                    b.HasOne("MediCare.Entities.Invoice", null)
+                    b.HasOne("MediCare.Entities.Invoice", "Invoice")
                         .WithMany()
                         .HasForeignKey("InvoiceId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.Invoice", null)
+                        .WithMany("InvoiceItems")
+                        .HasForeignKey("InvoiceId1");
+
+                    b.Navigation("Invoice");
                 });
 
             modelBuilder.Entity("MediCare.Entities.Notification", b =>
                 {
-                    b.HasOne("MediCare.Entities.NotificationTemplate", null)
+                    b.HasOne("MediCare.Entities.ApplicationUser", null)
+                        .WithMany("Notifications")
+                        .HasForeignKey("ApplicationUserId");
+
+                    b.HasOne("MediCare.Entities.NotificationTemplate", "NotificationTemplate")
                         .WithMany()
                         .HasForeignKey("NotificationTemplateId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("MediCare.Entities.Patient", null)
+                    b.HasOne("MediCare.Entities.NotificationTemplate", null)
+                        .WithMany("Notifications")
+                        .HasForeignKey("NotificationTemplateId1");
+
+                    b.HasOne("MediCare.Entities.Patient", "Patient")
                         .WithMany()
                         .HasForeignKey("PatientId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("MediCare.Entities.ApplicationUser", null)
+                    b.HasOne("MediCare.Entities.Patient", null)
+                        .WithMany("Notifications")
+                        .HasForeignKey("PatientId1");
+
+                    b.HasOne("MediCare.Entities.ApplicationUser", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("NotificationTemplate");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("MediCare.Entities.NotificationDelivery", b =>
                 {
-                    b.HasOne("MediCare.Entities.Notification", null)
+                    b.HasOne("MediCare.Entities.Notification", "Notification")
                         .WithMany()
                         .HasForeignKey("NotificationId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.Notification", null)
+                        .WithMany("NotificationDeliveries")
+                        .HasForeignKey("NotificationId1");
+
+                    b.Navigation("Notification");
                 });
 
             modelBuilder.Entity("MediCare.Entities.Patient", b =>
                 {
-                    b.HasOne("MediCare.Entities.ApplicationUser", null)
-                        .WithMany()
+                    b.HasOne("MediCare.Entities.ApplicationUser", "User")
+                        .WithMany("Patients")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("MediCare.Entities.Payment", b =>
                 {
-                    b.HasOne("MediCare.Entities.Invoice", null)
+                    b.HasOne("MediCare.Entities.Invoice", "Invoice")
                         .WithMany()
                         .HasForeignKey("InvoiceId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.Invoice", null)
+                        .WithMany("Payments")
+                        .HasForeignKey("InvoiceId1");
+
+                    b.Navigation("Invoice");
                 });
 
             modelBuilder.Entity("MediCare.Entities.Prescription", b =>
                 {
-                    b.HasOne("MediCare.Entities.Consultation", null)
+                    b.HasOne("MediCare.Entities.Consultation", "Consultation")
                         .WithMany()
                         .HasForeignKey("ConsultationId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.Doctor", null)
+                    b.HasOne("MediCare.Entities.Consultation", null)
+                        .WithMany("Prescriptions")
+                        .HasForeignKey("ConsultationId1");
+
+                    b.HasOne("MediCare.Entities.Doctor", "Doctor")
                         .WithMany()
                         .HasForeignKey("DoctorId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.Patient", null)
+                    b.HasOne("MediCare.Entities.Doctor", null)
+                        .WithMany("Prescriptions")
+                        .HasForeignKey("DoctorId1");
+
+                    b.HasOne("MediCare.Entities.Patient", "Patient")
                         .WithMany()
                         .HasForeignKey("PatientId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.Patient", null)
+                        .WithMany("Prescriptions")
+                        .HasForeignKey("PatientId1");
+
+                    b.Navigation("Consultation");
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Patient");
                 });
 
             modelBuilder.Entity("MediCare.Entities.PrescriptionItem", b =>
                 {
-                    b.HasOne("MediCare.Entities.Prescription", null)
+                    b.HasOne("MediCare.Entities.Prescription", "Prescription")
                         .WithMany()
                         .HasForeignKey("PrescriptionId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.Prescription", null)
+                        .WithMany("PrescriptionItems")
+                        .HasForeignKey("PrescriptionId1");
+
+                    b.Navigation("Prescription");
                 });
 
             modelBuilder.Entity("MediCare.Entities.QueueToken", b =>
                 {
-                    b.HasOne("MediCare.Entities.Appointment", null)
+                    b.HasOne("MediCare.Entities.Appointment", "Appointment")
                         .WithMany()
                         .HasForeignKey("AppointmentId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("MediCare.Entities.DoctorBranchDepartment", null)
+                    b.HasOne("MediCare.Entities.Appointment", null)
+                        .WithMany("QueueTokens")
+                        .HasForeignKey("AppointmentId1");
+
+                    b.HasOne("MediCare.Entities.DoctorBranchDepartment", "DoctorBranchDepartment")
                         .WithMany()
                         .HasForeignKey("DoctorBranchDepartmentId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.Patient", null)
+                    b.HasOne("MediCare.Entities.DoctorBranchDepartment", null)
+                        .WithMany("QueueTokens")
+                        .HasForeignKey("DoctorBranchDepartmentId1");
+
+                    b.HasOne("MediCare.Entities.Patient", "Patient")
                         .WithMany()
                         .HasForeignKey("PatientId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.Patient", null)
+                        .WithMany("QueueTokens")
+                        .HasForeignKey("PatientId1");
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("DoctorBranchDepartment");
+
+                    b.Navigation("Patient");
                 });
 
             modelBuilder.Entity("MediCare.Entities.Referral", b =>
                 {
-                    b.HasOne("MediCare.Entities.Consultation", null)
+                    b.HasOne("MediCare.Entities.Consultation", "Consultation")
                         .WithMany()
                         .HasForeignKey("ConsultationId")
                         .OnDelete(DeleteBehavior.NoAction);
 
+                    b.HasOne("MediCare.Entities.Consultation", null)
+                        .WithMany("Referrals")
+                        .HasForeignKey("ConsultationId1");
+
                     b.HasOne("MediCare.Entities.DoctorBranchDepartment", null)
+                        .WithMany("FromReferrals")
+                        .HasForeignKey("DoctorBranchDepartmentId");
+
+                    b.HasOne("MediCare.Entities.DoctorBranchDepartment", null)
+                        .WithMany("ToReferrals")
+                        .HasForeignKey("DoctorBranchDepartmentId1");
+
+                    b.HasOne("MediCare.Entities.DoctorBranchDepartment", "FromDoctorBranchDepartment")
                         .WithMany()
                         .HasForeignKey("FromDoctorBranchDepartmentId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("MediCare.Entities.Doctor", null)
-                        .WithMany()
+                    b.HasOne("MediCare.Entities.Doctor", "FromDoctor")
+                        .WithMany("FromReferrals")
                         .HasForeignKey("FromDoctorId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.Patient", null)
+                    b.HasOne("MediCare.Entities.Patient", "Patient")
                         .WithMany()
                         .HasForeignKey("PatientId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.DoctorBranchDepartment", null)
+                    b.HasOne("MediCare.Entities.Patient", null)
+                        .WithMany("Referrals")
+                        .HasForeignKey("PatientId1");
+
+                    b.HasOne("MediCare.Entities.DoctorBranchDepartment", "ToDoctorBranchDepartment")
                         .WithMany()
                         .HasForeignKey("ToDoctorBranchDepartmentId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("MediCare.Entities.Doctor", null)
-                        .WithMany()
+                    b.HasOne("MediCare.Entities.Doctor", "ToDoctor")
+                        .WithMany("ToReferrals")
                         .HasForeignKey("ToDoctorId")
                         .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Consultation");
+
+                    b.Navigation("FromDoctor");
+
+                    b.Navigation("FromDoctorBranchDepartment");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("ToDoctor");
+
+                    b.Navigation("ToDoctorBranchDepartment");
                 });
 
             modelBuilder.Entity("MediCare.Entities.Refund", b =>
                 {
-                    b.HasOne("MediCare.Entities.ApplicationUser", null)
-                        .WithMany()
+                    b.HasOne("MediCare.Entities.ApplicationUser", "ApprovedByUser")
+                        .WithMany("ApprovedByRefunds")
                         .HasForeignKey("ApprovedByUserId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("MediCare.Entities.Payment", null)
+                    b.HasOne("MediCare.Entities.Payment", "Payment")
                         .WithMany()
                         .HasForeignKey("PaymentId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.ApplicationUser", null)
-                        .WithMany()
+                    b.HasOne("MediCare.Entities.Payment", null)
+                        .WithMany("Refunds")
+                        .HasForeignKey("PaymentId1");
+
+                    b.HasOne("MediCare.Entities.ApplicationUser", "RequestedByUser")
+                        .WithMany("RequestedByRefunds")
                         .HasForeignKey("RequestedByUserId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.Navigation("ApprovedByUser");
+
+                    b.Navigation("Payment");
+
+                    b.Navigation("RequestedByUser");
                 });
 
             modelBuilder.Entity("MediCare.Entities.RoleClaim", b =>
                 {
-                    b.HasOne("MediCare.Entities.Role", null)
-                        .WithMany()
+                    b.HasOne("MediCare.Entities.Role", "Role")
+                        .WithMany("RoleClaims")
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.Navigation("Role");
                 });
 
             modelBuilder.Entity("MediCare.Entities.RolePermission", b =>
                 {
-                    b.HasOne("MediCare.Entities.Permission", null)
+                    b.HasOne("MediCare.Entities.Permission", "Permission")
                         .WithMany()
                         .HasForeignKey("PermissionId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.Role", null)
+                    b.HasOne("MediCare.Entities.Permission", null)
+                        .WithMany("RolePermissions")
+                        .HasForeignKey("PermissionId1");
+
+                    b.HasOne("MediCare.Entities.Role", "Role")
                         .WithMany()
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.Role", null)
+                        .WithMany("RolePermissions")
+                        .HasForeignKey("RoleId1");
+
+                    b.Navigation("Permission");
+
+                    b.Navigation("Role");
                 });
 
             modelBuilder.Entity("MediCare.Entities.ScheduleException", b =>
                 {
                     b.HasOne("MediCare.Entities.ApplicationUser", null)
+                        .WithMany("ScheduleExceptions")
+                        .HasForeignKey("ApplicationUserId");
+
+                    b.HasOne("MediCare.Entities.ApplicationUser", "ApprovedByUser")
                         .WithMany()
                         .HasForeignKey("ApprovedByUserId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("MediCare.Entities.DoctorBranchDepartment", null)
+                    b.HasOne("MediCare.Entities.DoctorBranchDepartment", "DoctorBranchDepartment")
                         .WithMany()
                         .HasForeignKey("DoctorBranchDepartmentId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.DoctorBranchDepartment", null)
+                        .WithMany("ScheduleExceptions")
+                        .HasForeignKey("DoctorBranchDepartmentId1");
+
+                    b.Navigation("ApprovedByUser");
+
+                    b.Navigation("DoctorBranchDepartment");
                 });
 
             modelBuilder.Entity("MediCare.Entities.ScheduleSlot", b =>
                 {
-                    b.HasOne("MediCare.Entities.DoctorBranchDepartment", null)
+                    b.HasOne("MediCare.Entities.DoctorBranchDepartment", "DoctorBranchDepartment")
                         .WithMany()
                         .HasForeignKey("DoctorBranchDepartmentId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("MediCare.Entities.DoctorBranchDepartment", null)
+                        .WithMany("ScheduleSlots")
+                        .HasForeignKey("DoctorBranchDepartmentId1");
+
+                    b.Navigation("DoctorBranchDepartment");
                 });
 
             modelBuilder.Entity("MediCare.Entities.SystemSetting", b =>
                 {
                     b.HasOne("MediCare.Entities.ApplicationUser", null)
+                        .WithMany("SystemSettings")
+                        .HasForeignKey("ApplicationUserId");
+
+                    b.HasOne("MediCare.Entities.ApplicationUser", "UpdatedByUser")
                         .WithMany()
                         .HasForeignKey("UpdatedByUserId")
                         .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("UpdatedByUser");
                 });
 
             modelBuilder.Entity("MediCare.Entities.UserBranch", b =>
                 {
-                    b.HasOne("MediCare.Entities.ApplicationUser", null)
-                        .WithMany()
+                    b.HasOne("MediCare.Entities.ApplicationUser", "AssignedByUser")
+                        .WithMany("AssignedByUserBranches")
                         .HasForeignKey("AssignedByUserId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("MediCare.Entities.Branch", null)
+                    b.HasOne("MediCare.Entities.Branch", "Branch")
                         .WithMany()
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.ApplicationUser", null)
-                        .WithMany()
+                    b.HasOne("MediCare.Entities.Branch", null)
+                        .WithMany("UserBranches")
+                        .HasForeignKey("BranchId1");
+
+                    b.HasOne("MediCare.Entities.ApplicationUser", "User")
+                        .WithMany("UserUserBranches")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.Navigation("AssignedByUser");
+
+                    b.Navigation("Branch");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("MediCare.Entities.UserClaim", b =>
                 {
-                    b.HasOne("MediCare.Entities.ApplicationUser", null)
-                        .WithMany()
+                    b.HasOne("MediCare.Entities.ApplicationUser", "User")
+                        .WithMany("UserClaims")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("MediCare.Entities.UserLogin", b =>
                 {
-                    b.HasOne("MediCare.Entities.ApplicationUser", null)
-                        .WithMany()
+                    b.HasOne("MediCare.Entities.ApplicationUser", "User")
+                        .WithMany("UserLogins")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("MediCare.Entities.UserRole", b =>
                 {
-                    b.HasOne("MediCare.Entities.Role", null)
-                        .WithMany()
+                    b.HasOne("MediCare.Entities.Role", "Role")
+                        .WithMany("UserRoles")
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.ApplicationUser", null)
-                        .WithMany()
+                    b.HasOne("MediCare.Entities.ApplicationUser", "User")
+                        .WithMany("UserRoles")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.Navigation("Role");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("MediCare.Entities.UserToken", b =>
                 {
-                    b.HasOne("MediCare.Entities.ApplicationUser", null)
-                        .WithMany()
+                    b.HasOne("MediCare.Entities.ApplicationUser", "User")
+                        .WithMany("UserTokens")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("MediCare.Entities.VitalSign", b =>
                 {
-                    b.HasOne("MediCare.Entities.Consultation", null)
+                    b.HasOne("MediCare.Entities.ApplicationUser", null)
+                        .WithMany("VitalSigns")
+                        .HasForeignKey("ApplicationUserId");
+
+                    b.HasOne("MediCare.Entities.Consultation", "Consultation")
                         .WithMany()
                         .HasForeignKey("ConsultationId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("MediCare.Entities.ApplicationUser", null)
+                    b.HasOne("MediCare.Entities.Consultation", null)
+                        .WithMany("VitalSigns")
+                        .HasForeignKey("ConsultationId1");
+
+                    b.HasOne("MediCare.Entities.ApplicationUser", "RecordedByUser")
                         .WithMany()
                         .HasForeignKey("RecordedByUserId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.Navigation("Consultation");
+
+                    b.Navigation("RecordedByUser");
+                });
+
+            modelBuilder.Entity("MediCare.Entities.ApplicationUser", b =>
+                {
+                    b.Navigation("AIInteractionLogs");
+
+                    b.Navigation("AppointmentStatusHistories");
+
+                    b.Navigation("Appointments");
+
+                    b.Navigation("ApprovedByClinicalNotes");
+
+                    b.Navigation("ApprovedByRefunds");
+
+                    b.Navigation("AssignedByUserBranches");
+
+                    b.Navigation("AuthorClinicalNotes");
+
+                    b.Navigation("DoctorBranchDepartments");
+
+                    b.Navigation("Doctors");
+
+                    b.Navigation("Notifications");
+
+                    b.Navigation("Patients");
+
+                    b.Navigation("RequestedByRefunds");
+
+                    b.Navigation("ScheduleExceptions");
+
+                    b.Navigation("SystemSettings");
+
+                    b.Navigation("UserClaims");
+
+                    b.Navigation("UserLogins");
+
+                    b.Navigation("UserRoles");
+
+                    b.Navigation("UserTokens");
+
+                    b.Navigation("UserUserBranches");
+
+                    b.Navigation("VitalSigns");
+                });
+
+            modelBuilder.Entity("MediCare.Entities.Appointment", b =>
+                {
+                    b.Navigation("AppointmentStatusHistories");
+
+                    b.Navigation("Consultations");
+
+                    b.Navigation("Feedbacks");
+
+                    b.Navigation("Invoices");
+
+                    b.Navigation("QueueTokens");
+                });
+
+            modelBuilder.Entity("MediCare.Entities.Branch", b =>
+                {
+                    b.Navigation("BranchDepartments");
+
+                    b.Navigation("BranchHolidays");
+
+                    b.Navigation("BranchServices");
+
+                    b.Navigation("BranchWorkingHours");
+
+                    b.Navigation("Invoices");
+
+                    b.Navigation("UserBranches");
+                });
+
+            modelBuilder.Entity("MediCare.Entities.BranchDepartment", b =>
+                {
+                    b.Navigation("DoctorBranchDepartments");
+                });
+
+            modelBuilder.Entity("MediCare.Entities.ClinicalNote", b =>
+                {
+                    b.Navigation("ClinicalNotes");
+                });
+
+            modelBuilder.Entity("MediCare.Entities.Consultation", b =>
+                {
+                    b.Navigation("AIInteractionLogs");
+
+                    b.Navigation("ClinicalNotes");
+
+                    b.Navigation("Invoices");
+
+                    b.Navigation("Prescriptions");
+
+                    b.Navigation("Referrals");
+
+                    b.Navigation("VitalSigns");
+                });
+
+            modelBuilder.Entity("MediCare.Entities.Department", b =>
+                {
+                    b.Navigation("BranchDepartments");
+
+                    b.Navigation("DepartmentSpecialties");
+                });
+
+            modelBuilder.Entity("MediCare.Entities.Doctor", b =>
+                {
+                    b.Navigation("Consultations");
+
+                    b.Navigation("DoctorBranchDepartments");
+
+                    b.Navigation("DoctorSpecialties");
+
+                    b.Navigation("FromReferrals");
+
+                    b.Navigation("Prescriptions");
+
+                    b.Navigation("ToReferrals");
+                });
+
+            modelBuilder.Entity("MediCare.Entities.DoctorBranchDepartment", b =>
+                {
+                    b.Navigation("AppointmentWaitlists");
+
+                    b.Navigation("DoctorSchedules");
+
+                    b.Navigation("FromReferrals");
+
+                    b.Navigation("QueueTokens");
+
+                    b.Navigation("ScheduleExceptions");
+
+                    b.Navigation("ScheduleSlots");
+
+                    b.Navigation("ToReferrals");
+                });
+
+            modelBuilder.Entity("MediCare.Entities.InsurancePolicy", b =>
+                {
+                    b.Navigation("InsuranceClaims");
+                });
+
+            modelBuilder.Entity("MediCare.Entities.Invoice", b =>
+                {
+                    b.Navigation("InsuranceClaims");
+
+                    b.Navigation("InvoiceItems");
+
+                    b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("MediCare.Entities.Notification", b =>
+                {
+                    b.Navigation("NotificationDeliveries");
+                });
+
+            modelBuilder.Entity("MediCare.Entities.NotificationTemplate", b =>
+                {
+                    b.Navigation("Notifications");
+                });
+
+            modelBuilder.Entity("MediCare.Entities.Patient", b =>
+                {
+                    b.Navigation("AppointmentWaitlists");
+
+                    b.Navigation("Appointments");
+
+                    b.Navigation("Consultations");
+
+                    b.Navigation("Feedbacks");
+
+                    b.Navigation("InsurancePolicies");
+
+                    b.Navigation("Invoices");
+
+                    b.Navigation("Notifications");
+
+                    b.Navigation("Prescriptions");
+
+                    b.Navigation("QueueTokens");
+
+                    b.Navigation("Referrals");
+                });
+
+            modelBuilder.Entity("MediCare.Entities.Payment", b =>
+                {
+                    b.Navigation("Refunds");
+                });
+
+            modelBuilder.Entity("MediCare.Entities.Permission", b =>
+                {
+                    b.Navigation("RolePermissions");
+                });
+
+            modelBuilder.Entity("MediCare.Entities.Prescription", b =>
+                {
+                    b.Navigation("PrescriptionItems");
+                });
+
+            modelBuilder.Entity("MediCare.Entities.Role", b =>
+                {
+                    b.Navigation("RoleClaims");
+
+                    b.Navigation("RolePermissions");
+
+                    b.Navigation("UserRoles");
+                });
+
+            modelBuilder.Entity("MediCare.Entities.ScheduleSlot", b =>
+                {
+                    b.Navigation("Appointments");
+                });
+
+            modelBuilder.Entity("MediCare.Entities.Specialty", b =>
+                {
+                    b.Navigation("DepartmentSpecialties");
+
+                    b.Navigation("DoctorSpecialties");
                 });
 #pragma warning restore 612, 618
         }

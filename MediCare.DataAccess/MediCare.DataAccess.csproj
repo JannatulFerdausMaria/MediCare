@@ -22,4 +22,8 @@
     <ProjectReference Include="..\MediCare.Framework\MediCare.Framework.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Migrations\" />
+  </ItemGroup>
+
 </Project>
