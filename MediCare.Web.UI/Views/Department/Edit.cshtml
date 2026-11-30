@@ -1,0 +1,64 @@
+﻿@model MediCare.Entities.Department
+
+@{
+    ViewData["Title"] = "Edit Department";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <h2 class="fw-bold mb-1">Edit Department</h2>
+    <p class="text-muted">Update department information.</p>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <form asp-action="Edit"
+                  asp-route-id="@Model.DepartmentId"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" asp-for="DepartmentId" />
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="DepartmentCode" class="form-label"></label>
+                    <input asp-for="DepartmentCode" class="form-control" />
+                    <span asp-validation-for="DepartmentCode"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="DepartmentName" class="form-label"></label>
+                    <input asp-for="DepartmentName" class="form-control" />
+                    <span asp-validation-for="DepartmentName"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description"
+                              class="form-control"
+                              rows="4"></textarea>
+                    <span asp-validation-for="Description"
+                          class="text-danger"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Update Department
+                </button>
+
+                <a asp-action="Index" class="btn btn-outline-secondary">
+                    Cancel
+                </a>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+
+  
