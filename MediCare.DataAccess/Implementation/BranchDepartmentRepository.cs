@@ -13,14 +13,21 @@ public class BranchDepartmentRepository : IBranchDepartmentRepository
         _context = context;
     }
 
+
     public async Task<BranchDepartment?> GetByIdAsync(int branchDepartmentId)
     {
-        return await _context.Set<BranchDepartment>().FindAsync(branchDepartmentId);
+        return await _context.Set<BranchDepartment>()
+            .Include(x => x.Branch)
+            .Include(x => x.Department)
+            .FirstOrDefaultAsync(x => x.BranchDepartmentId == branchDepartmentId);
     }
 
     public async Task<IEnumerable<BranchDepartment>> GetAllAsync()
     {
-        return await _context.Set<BranchDepartment>().ToListAsync();
+        return await _context.Set<BranchDepartment>()
+            .Include(x => x.Branch)
+            .Include(x => x.Department)
+            .ToListAsync();
     }
 
     public async Task AddAsync(BranchDepartment entity)

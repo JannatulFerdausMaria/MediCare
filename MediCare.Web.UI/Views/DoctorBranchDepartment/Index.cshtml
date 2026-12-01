@@ -1,0 +1,93 @@
+﻿@model IEnumerable<MediCare.Entities.DoctorBranchDepartment>
+
+@{
+    ViewData["Title"] = "Doctor Branch Department Assignments";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3>Doctor Assignments</h3>
+            <p class="text-muted">Manage doctor branch and department assignments.</p>
+        </div>
+
+        <a asp-controller="DoctorBranchDepartment"
+           asp-action="Create"
+           class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Add Assignment
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Doctor</th>
+                            <th>Branch</th>
+                            <th>Department</th>
+                            <th>Primary</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Any())
+                        {
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>@(item.Doctor?.FullName ?? "N/A")</td>
+                                    <td>@(item.BranchDepartment?.Branch?.BranchName ?? "N/A")</td>
+                                    <td>@(item.BranchDepartment?.Department?.DepartmentName ?? "N/A")</td>
+                                    <td>
+                                        @if (item.IsPrimary)
+                                        {
+                                            <span class="badge bg-success">Yes</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">No</span>
+                                        }
+                                    </td>
+                                    <td>@item.StartDate.ToString("dd MMM yyyy")</td>
+                                    <td>@(item.EndDate?.ToString("dd MMM yyyy") ?? "-")</td>
+                                    <td>
+                                        <form asp-action="Deactivate"
+                                              asp-route-id="@item.DoctorBranchDepartmentId"
+                                              method="post"
+                                              onsubmit="return confirm('Are you sure you want to deactivate this assignment?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-danger">
+                                                Deactivate
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center text-muted">
+                                    No active doctor assignments found.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
