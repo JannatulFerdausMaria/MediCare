@@ -1,5 +1,4 @@
-﻿
-using MediCare.Entities;
+﻿using MediCare.Entities;
 using MediCare.Facade.Interface;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -43,6 +42,10 @@ public class DoctorController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Doctor doctor)
     {
+        // DoctorCode and RegistrationNumber have UNIQUE indexes in the database.
+        // Check them first so the user sees a friendly message instead of an error page.
+        await ValidateUniqueFieldsAsync(doctor.DoctorCode, doctor.RegistrationNumber, null);
+
         if (!ModelState.IsValid)
             return View(doctor);
 
@@ -78,6 +81,9 @@ public class DoctorController : Controller
         if (id != model.DoctorId)
             return BadRequest();
 
+        // Same unique check, but ignore this doctor's own record.
+        await ValidateUniqueFieldsAsync(model.DoctorCode, model.RegistrationNumber, id);
+
         if (!ModelState.IsValid)
             return View(model);
 
@@ -88,7 +94,7 @@ public class DoctorController : Controller
             return NotFound();
 
         existingDoctor.DoctorCode = model.DoctorCode;
-        
+
         existingDoctor.FullName = model.FullName;
         existingDoctor.RegistrationNumber = model.RegistrationNumber;
         existingDoctor.Gender = model.Gender;
@@ -129,5 +135,32 @@ public class DoctorController : Controller
             "Doctor deactivated successfully.";
 
         return RedirectToAction(nameof(Index));
+    }
+
+    // Add validation errors if DoctorCode or RegistrationNumber is already used
+    // by another doctor (active or inactive, because the database index covers both).
+    private async Task ValidateUniqueFieldsAsync(
+        string? doctorCode,
+        string? registrationNumber,
+        int? currentDoctorId)
+    {
+        var doctors = await _doctorFacade.GetAllAsync();
+        var others = doctors.Where(d => d.DoctorId != currentDoctorId).ToList();
+
+        if (!string.IsNullOrWhiteSpace(doctorCode) &&
+            others.Any(d => string.Equals(d.DoctorCode, doctorCode.Trim(),
+                StringComparison.OrdinalIgnoreCase)))
+        {
+            ModelState.AddModelError(nameof(Doctor.DoctorCode),
+                "This Doctor Code is already used by another doctor.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(registrationNumber) &&
+            others.Any(d => string.Equals(d.RegistrationNumber, registrationNumber.Trim(),
+                StringComparison.OrdinalIgnoreCase)))
+        {
+            ModelState.AddModelError(nameof(Doctor.RegistrationNumber),
+                "This Registration Number is already used by another doctor.");
+        }
     }
 }

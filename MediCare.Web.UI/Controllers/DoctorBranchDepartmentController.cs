@@ -72,12 +72,16 @@ public class DoctorBranchDepartmentController : Controller
                 "Please select an active branch department.");
         }
 
-        var existingAssignments = await _assignmentFacade.GetAllAsync();
+        // Load all existing assignments (active and inactive) once.
+        var existingAssignments = (await _assignmentFacade.GetAllAsync()).ToList();
 
-        if (existingAssignments.Any(x =>
-            x.IsActive &&
+        // The database has a UNIQUE index on (DoctorId, BranchDepartmentId).
+        // So a pair can exist only once, even if it was deactivated earlier.
+        var samePair = existingAssignments.FirstOrDefault(x =>
             x.DoctorId == model.DoctorId &&
-            x.BranchDepartmentId == model.BranchDepartmentId))
+            x.BranchDepartmentId == model.BranchDepartmentId);
+
+        if (samePair is not null && samePair.IsActive)
         {
             ModelState.AddModelError(string.Empty,
                 "This doctor is already assigned to this branch department.");
@@ -89,6 +93,59 @@ public class DoctorBranchDepartmentController : Controller
             return View(model);
         }
 
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        // A doctor can have only one primary assignment.
+        // If this one is primary, remove the primary flag from the others.
+        if (model.IsPrimary)
+        {
+            var otherPrimaryIds = existingAssignments
+                .Where(x =>
+                    x.IsActive &&
+                    x.IsPrimary &&
+                    x.DoctorId == model.DoctorId &&
+                    x.DoctorBranchDepartmentId != samePair?.DoctorBranchDepartmentId)
+                .Select(x => x.DoctorBranchDepartmentId)
+                .ToList();
+
+            foreach (var otherId in otherPrimaryIds)
+            {
+                var other = await _assignmentFacade.GetByIdAsync(otherId);
+
+                if (other is not null)
+                {
+                    other.IsPrimary = false;
+                    other.UpdatedAt = DateTime.Now;
+                    await _assignmentFacade.UpdateAsync(other);
+                }
+            }
+        }
+
+        if (samePair is not null)
+        {
+            // Reactivate the old (inactive) row instead of inserting a duplicate.
+            var oldAssignment = await _assignmentFacade.GetByIdAsync(
+                samePair.DoctorBranchDepartmentId);
+
+            if (oldAssignment is null)
+            {
+                return NotFound();
+            }
+
+            oldAssignment.IsActive = true;
+            oldAssignment.IsPrimary = model.IsPrimary;
+            oldAssignment.StartDate = model.StartDate;
+            oldAssignment.EndDate = model.EndDate;
+            oldAssignment.AssignedByUserId = currentUserId;
+            oldAssignment.UpdatedAt = DateTime.Now;
+
+            await _assignmentFacade.UpdateAsync(oldAssignment);
+
+            TempData["SuccessMessage"] = "Doctor assignment reactivated successfully.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
         var entity = new DoctorBranchDepartment
         {
             DoctorId = model.DoctorId,
@@ -97,7 +154,7 @@ public class DoctorBranchDepartmentController : Controller
             IsActive = true,
             StartDate = model.StartDate,
             EndDate = model.EndDate,
-            AssignedByUserId = User.FindFirstValue(ClaimTypes.NameIdentifier),
+            AssignedByUserId = currentUserId,
             CreatedAt = DateTime.Now
         };
 
