@@ -1,6 +1,6 @@
-﻿
-using MediCare.DataAccess;
+﻿using MediCare.DataAccess;
 using MediCare.Entities;
+using MediCare.Framework;
 using MediCare.Web.UI.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -28,8 +28,17 @@ public class AccountController : Controller
     // Display the login page.
     [AllowAnonymous]
     [HttpGet]
-    public IActionResult Login(string? returnUrl = null)
+    public async Task<IActionResult> Login(string? returnUrl = null)
     {
+        // An already signed-in user does not need the login page.
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+
+            if (currentUser != null && currentUser.IsActive)
+                return await RedirectToRoleDashboardAsync(currentUser);
+        }
+
         ViewData["ReturnUrl"] = returnUrl;
         return View();
     }
@@ -71,19 +80,8 @@ public class AccountController : Controller
                 return Redirect(returnUrl);
             }
 
-            if (await _userManager.IsInRoleAsync(
-                    user, "SystemAdministrator"))
-            {
-                return RedirectToAction("Index", "Dashboard");
-            }
-
-            if (await _userManager.IsInRoleAsync(
-                    user, "Patient"))
-            {
-                return RedirectToAction("Index", "PatientDashboard");
-            }
-
-            return RedirectToAction("Index", "Home");
+            // The role comes from the Identity account, not from the login form.
+            return await RedirectToRoleDashboardAsync(user);
         }
 
         if (result.IsLockedOut)
@@ -158,7 +156,7 @@ public class AccountController : Controller
 
         // Public registration always receives the Patient role.
         var roleResult = await _userManager.AddToRoleAsync(
-            user, "Patient");
+            user, AppRoles.Patient);
 
         if (!roleResult.Succeeded)
         {
@@ -206,6 +204,54 @@ public class AccountController : Controller
     {
         await _signInManager.SignOutAsync();
 
+        return RedirectToAction(nameof(Login));
+    }
+
+    // Send a signed-in user to their own dashboard (used by the Access Denied page).
+    [Authorize]
+    [HttpGet]
+    public async Task<IActionResult> RedirectToDashboard()
+    {
+        var user = await _userManager.GetUserAsync(User);
+
+        if (user == null || !user.IsActive)
+            return RedirectToAction(nameof(Login));
+
+        return await RedirectToRoleDashboardAsync(user);
+    }
+
+    // Shown when a signed-in user opens a page their role cannot access.
+    // Identity redirects here automatically (default path /Account/AccessDenied).
+    [AllowAnonymous]
+    [HttpGet]
+    public IActionResult AccessDenied()
+    {
+        return View();
+    }
+
+    // Decide the dashboard from the user's assigned roles.
+    // Priority: Administrator > Staff > Patient.
+    private async Task<IActionResult> RedirectToRoleDashboardAsync(ApplicationUser user)
+    {
+        var roles = await _userManager.GetRolesAsync(user);
+
+        if (roles.Contains(AppRoles.SystemAdministrator))
+            return RedirectToAction("Index", "Dashboard");
+
+        if (roles.Contains(AppRoles.BranchManager) ||
+            roles.Contains(AppRoles.Doctor) ||
+            roles.Contains(AppRoles.Receptionist) ||
+            roles.Contains(AppRoles.Nurse))
+        {
+            return RedirectToAction("Index", "StaffDashboard");
+        }
+
+        if (roles.Contains(AppRoles.Patient))
+            return RedirectToAction("Index", "PatientDashboard");
+
+        // A user without any role should not stay signed in.
+        await _signInManager.SignOutAsync();
+        TempData["ErrorMessage"] = "Your account has no role assigned. Please contact the administrator.";
         return RedirectToAction(nameof(Login));
     }
 }

@@ -10,9 +10,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException(
+        "Connection string 'DefaultConnection' is missing. Add it to appsettings.json or User Secrets.");
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(connectionString));
 
 builder.Services.AddIdentity<ApplicationUser, Role>(options =>
 {
@@ -33,9 +36,15 @@ builder.Services.AddIdentity<ApplicationUser, Role>(options =>
 
 builder.Services.AddFacade();
 
+// First admin account settings (email/password) come from configuration.
+// Development: User Secrets. Production: environment variables.
+// Used only when the database has no System Administrator yet.
+builder.Services.Configure<AdminSeedOptions>(
+    builder.Configuration.GetSection(AdminSeedOptions.SectionName));
+
 var app = builder.Build();
 
-// Seed required Identity roles.
+// Seed required Identity roles, and the first administrator if none exists.
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;

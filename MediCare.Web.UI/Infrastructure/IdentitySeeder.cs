@@ -1,18 +1,24 @@
 ﻿using MediCare.Entities;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 
 namespace MediCare.Web.UI.Infrastructure;
 
 public static class IdentitySeeder
 {
+    private const string AdminRole = "SystemAdministrator";
+
     public static async Task SeedRolesAsync(IServiceProvider serviceProvider)
     {
         var roleManager = serviceProvider.GetRequiredService<RoleManager<Role>>();
         var userManager = serviceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var logger = serviceProvider
+            .GetRequiredService<ILoggerFactory>()
+            .CreateLogger(nameof(IdentitySeeder));
 
         string[] roles =
         {
-            "SystemAdministrator",
+            AdminRole,
             "BranchManager",
             "Doctor",
             "Receptionist",
@@ -43,27 +49,72 @@ public static class IdentitySeeder
             }
         }
 
-        // Create a development administrator account if it does not exist.
-        const string adminEmail = "admin@medicare.local";
-        const string adminPassword = "Admin@12345";
+        await SeedFirstAdministratorAsync(serviceProvider, userManager, logger);
+    }
 
-        var adminUser = await userManager.FindByEmailAsync(adminEmail);
+    /// <summary>
+    /// Creates the first System Administrator only when the database has none.
+    /// No email or password is written in code: they come from configuration
+    /// (User Secrets in development, environment variables in production).
+    /// </summary>
+    private static async Task SeedFirstAdministratorAsync(
+        IServiceProvider serviceProvider,
+        UserManager<ApplicationUser> userManager,
+        ILogger logger)
+    {
+        // 1. An administrator already exists: nothing to do.
+        var existingAdmins = await userManager.GetUsersInRoleAsync(AdminRole);
+
+        if (existingAdmins.Count > 0)
+        {
+            return;
+        }
+
+        var adminSeed = serviceProvider
+            .GetRequiredService<IOptions<AdminSeedOptions>>()
+            .Value;
+
+        var hasEmail = !string.IsNullOrWhiteSpace(adminSeed.Email);
+        var hasPassword = !string.IsNullOrWhiteSpace(adminSeed.Password);
+
+        // 2. No administrator and nothing configured: skip, but warn clearly.
+        if (!hasEmail && !hasPassword)
+        {
+            logger.LogWarning(
+                "No System Administrator exists and 'AdminSeed' is not configured. " +
+                "Add AdminSeed:Email and AdminSeed:Password to User Secrets " +
+                "(right-click MediCare.Web.UI > Manage User Secrets) and restart the app.");
+            return;
+        }
+
+        // 3. Only half configured: this is a mistake, stop with a clear message.
+        if (!hasEmail || !hasPassword)
+        {
+            throw new InvalidOperationException(
+                "'AdminSeed' is incomplete. Both AdminSeed:Email and AdminSeed:Password " +
+                "are required in User Secrets to create the first administrator.");
+        }
+
+        var email = adminSeed.Email!.Trim();
+
+        // 4. Create the account (or reuse it if the email is already registered).
+        var adminUser = await userManager.FindByEmailAsync(email);
 
         if (adminUser == null)
         {
             adminUser = new ApplicationUser
             {
                 Id = Guid.NewGuid().ToString(),
-                UserName = adminEmail,
-                Email = adminEmail,
-                FullName = "System Administrator",
-                PhoneNumber = "01000000000",
+                UserName = email,
+                Email = email,
+                FullName = adminSeed.FullName,
+                PhoneNumber = adminSeed.PhoneNumber,
                 EmailConfirmed = true,
                 IsActive = true,
                 CreatedAt = DateTime.UtcNow
             };
 
-            var userResult = await userManager.CreateAsync(adminUser, adminPassword);
+            var userResult = await userManager.CreateAsync(adminUser, adminSeed.Password!);
 
             if (!userResult.Succeeded)
             {
@@ -71,25 +122,21 @@ public static class IdentitySeeder
                     userResult.Errors.Select(e => e.Description));
 
                 throw new InvalidOperationException(
-                    $"Failed to create administrator account: {errors}");
+                    $"Failed to create the first administrator account: {errors}");
             }
         }
 
-        // Ensure the administrator has the required role.
-        if (!await userManager.IsInRoleAsync(adminUser, "SystemAdministrator"))
+        var roleResult = await userManager.AddToRoleAsync(adminUser, AdminRole);
+
+        if (!roleResult.Succeeded)
         {
-            var roleResult = await userManager.AddToRoleAsync(
-                adminUser,
-                "SystemAdministrator");
+            var errors = string.Join(", ",
+                roleResult.Errors.Select(e => e.Description));
 
-            if (!roleResult.Succeeded)
-            {
-                var errors = string.Join(", ",
-                    roleResult.Errors.Select(e => e.Description));
-
-                throw new InvalidOperationException(
-                    $"Failed to assign administrator role: {errors}");
-            }
+            throw new InvalidOperationException(
+                $"Failed to assign administrator role: {errors}");
         }
+
+        logger.LogInformation("First System Administrator account created: {Email}", email);
     }
 }

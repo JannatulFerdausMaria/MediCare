@@ -1,7 +1,21 @@
-﻿@*
-    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-*@
+﻿@using MediCare.Framework
 @{
+    // Current controller name, used to highlight the active menu item.
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+
+    string ActiveClass(string controller) =>
+            string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase)
+                ? "active" : string.Empty;
+
+    var isAdmin = User.IsInRole(AppRoles.SystemAdministrator);
+
+    // Role label shown in the top bar.
+    var roleLabel =
+        isAdmin ? "System Administrator" :
+        User.IsInRole(AppRoles.BranchManager) ? "Branch Manager" :
+        User.IsInRole(AppRoles.Doctor) ? "Doctor" :
+        User.IsInRole(AppRoles.Receptionist) ? "Receptionist" :
+        User.IsInRole(AppRoles.Nurse) ? "Nurse" : "User";
 }
 
 <!DOCTYPE html>
@@ -10,7 +24,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>@ViewData["Title"] - MediCare Admin</title>
+    <title>@ViewData["Title"] - MediCare</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet" />
@@ -49,10 +63,10 @@
                 border-bottom: 1px solid #334155;
             }
 
-            .brand i {
-                color: #38bdf8;
-                margin-right: 8px;
-            }
+                .brand i {
+                    color: #38bdf8;
+                    margin-right: 8px;
+                }
 
             .menu-title {
                 padding: 20px 20px 8px;
@@ -75,16 +89,16 @@
                 transition: 0.2s;
             }
 
-            .sidebar a:hover,
-            .sidebar a.active {
-                background: #2563eb;
-                color: white;
-            }
+                .sidebar a:hover,
+                .sidebar a.active {
+                    background: #2563eb;
+                    color: white;
+                }
 
-            .sidebar a i {
-                font-size: 17px;
-                width: 20px;
-            }
+                .sidebar a i {
+                    font-size: 17px;
+                    width: 20px;
+                }
 
             /* Main Content */
             .main-content {
@@ -106,11 +120,11 @@
                 z-index: 900;
             }
 
-            .topbar h5 {
-                margin: 0;
-                font-weight: 600;
-                color: #1e293b;
-            }
+                .topbar h5 {
+                    margin: 0;
+                    font-weight: 600;
+                    color: #1e293b;
+                }
 
             .admin-profile {
                 display: flex;
@@ -158,10 +172,10 @@
                     padding: 23px 5px;
                 }
 
-                .brand i {
-                    font-size: 23px;
-                    margin: 0;
-                }
+                    .brand i {
+                        font-size: 23px;
+                        margin: 0;
+                    }
 
                 .menu-title,
                 .sidebar a span {
@@ -202,95 +216,58 @@
 
         <div class="menu-title">Main Menu</div>
 
-        <a asp-controller="Dashboard" asp-action="Index" class="active">
-            <i class="bi bi-grid"></i>
-            <span>Dashboard</span>
-        </a>
+        @if (isAdmin)
+        {
+            <a asp-controller="Dashboard" asp-action="Index" class="@ActiveClass("Dashboard")">
+                <i class="bi bi-grid"></i>
+                <span>Dashboard</span>
+            </a>
 
-        <div class="menu-title">Management</div>
+            <div class="menu-title">Organization</div>
 
-        <a asp-controller="Patient" asp-action="Index">
-            <i class="bi bi-people"></i>
-            <span>Patients</span>
-        </a>
+            <a asp-controller="Branch" asp-action="Index" class="@ActiveClass("Branch")">
+                <i class="bi bi-building"></i>
+                <span>Branches</span>
+            </a>
 
-        <a asp-controller="Doctor" asp-action="Index">
-            <i class="bi bi-person-badge"></i>
-            <span>Doctors</span>
-        </a>
+            <a asp-controller="Department" asp-action="Index" class="@ActiveClass("Department")">
+                <i class="bi bi-diagram-3"></i>
+                <span>Departments</span>
+            </a>
 
-        <a asp-controller="Department" asp-action="Index">
-            <i class="bi bi-diagram-3"></i>
-            <span>Departments</span>
+            <a asp-controller="BranchDepartment" asp-action="Index" class="@ActiveClass("BranchDepartment")">
+                <i class="bi bi-diagram-2"></i>
+                <span>Branch Departments</span>
+            </a>
 
-        </a>
-        <a asp-controller="BranchDepartment" asp-action="Index">
-            <i class="bi bi-diagram-2"></i>
-            <span>Branch Departments</span>
-        </a>
-        <!-- Doctor Branch Department Assignment -->
-        <a asp-controller="DoctorBranchDepartment" asp-action="Index">
-            <i class="bi bi-diagram-3"></i>
-            <span>Doctor Assignments</span>
-        </a>
+            <div class="menu-title">Doctors</div>
 
-        <a asp-controller="Branch" asp-action="Index">
-            <i class="bi bi-building"></i>
-            <span>Branches</span>
-        </a>
+            <a asp-controller="Doctor" asp-action="Index" class="@ActiveClass("Doctor")">
+                <i class="bi bi-person-badge"></i>
+                <span>Doctors</span>
+            </a>
 
-        <div class="menu-title">Healthcare Services</div>
+            <a asp-controller="DoctorBranchDepartment" asp-action="Index" class="@ActiveClass("DoctorBranchDepartment")">
+                <i class="bi bi-person-lines-fill"></i>
+                <span>Doctor Assignments</span>
+            </a>
+        }
+        else
+        {
+            <a asp-controller="StaffDashboard" asp-action="Index" class="@ActiveClass("StaffDashboard")">
+                <i class="bi bi-grid"></i>
+                <span>Dashboard</span>
+            </a>
+        }
 
-        <a asp-controller="Appointment" asp-action="Index">
-            <i class="bi bi-calendar-check"></i>
-            <span>Appointments</span>
-        </a>
+        @*
+            Menu items for modules that are not built yet (Patients, Appointments,
+            Consultations, Prescriptions, Invoices, Payments, Reports, Users, Settings)
+            are added here when each module is implemented, so no link leads to a missing page.
+        *@
+ 
+        <div class="menu-title">Account</div>
 
-        <a asp-controller="Consultation" asp-action="Index">
-            <i class="bi bi-clipboard2-pulse"></i>
-            <span>Consultations</span>
-        </a>
-
-        <a asp-controller="Prescription" asp-action="Index">
-            <i class="bi bi-capsule"></i>
-            <span>Prescriptions</span>
-        </a>
-
-        <a asp-controller="MedicalRecord" asp-action="Index">
-            <i class="bi bi-file-medical"></i>
-            <span>Medical Records</span>
-        </a>
-
-        <div class="menu-title">Finance</div>
-
-        <a asp-controller="Invoice" asp-action="Index">
-            <i class="bi bi-receipt"></i>
-            <span>Invoices</span>
-        </a>
-
-        <a asp-controller="Payment" asp-action="Index">
-            <i class="bi bi-credit-card"></i>
-            <span>Payments</span>
-        </a>
-
-        <div class="menu-title">System</div>
-
-        <a asp-controller="Report" asp-action="Index">
-            <i class="bi bi-bar-chart"></i>
-            <span>Reports</span>
-        </a>
-
-        <a asp-controller="User" asp-action="Index">
-            <i class="bi bi-person-gear"></i>
-            <span>User Management</span>
-        </a>
-
-        <a asp-controller="Settings" asp-action="Index">
-            <i class="bi bi-gear"></i>
-            <span>Settings</span>
-        </a>
-
-       
         <form asp-controller="Account"
               asp-action="Logout"
               method="post"
@@ -313,7 +290,7 @@
         <!-- Top Navbar -->
         <header class="topbar">
 
-            <h5>Admin Panel</h5>
+            <h5>@(isAdmin ? "Admin Panel" : "Staff Portal")</h5>
 
             <div class="admin-profile">
 
@@ -322,8 +299,8 @@
                 </div>
 
                 <div>
-                    <div class="fw-semibold">Administrator</div>
-                    <small class="text-muted">System Admin</small>
+                    <div class="fw-semibold">@(User.Identity?.Name)</div>
+                    <small class="text-muted">@roleLabel</small>
                 </div>
 
             </div>
@@ -356,3 +333,6 @@
 </body>
 </html>
 
+
+ 
+ 
