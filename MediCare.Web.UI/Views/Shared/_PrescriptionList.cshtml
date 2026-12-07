@@ -1,0 +1,45 @@
+@using MediCare.Web.UI.Infrastructure
+@model List<MediCare.Entities.Prescription>
+@* Compact list of prescriptions (consultation screen + patient history). *@
+@if (!Model.Any())
+{
+    <div class="text-muted small">No prescription.</div>
+}
+@foreach (var rx in Model)
+{
+    <div class="border rounded p-2 mb-2 @(rx.Status == MediCare.Framework.PrescriptionStatus.Cancelled ? "bg-light" : "")">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <span class="fw-semibold">@rx.PrescriptionNo</span>
+                <span class="badge @PrescriptionHelper.BadgeClass(rx.Status)">@PrescriptionHelper.StatusText(rx.Status)</span>
+                <span class="small text-muted">
+                    @(rx.FinalizedAt?.ToString("dd MMM yyyy hh:mm tt") ?? rx.IssuedAt.ToString("dd MMM yyyy"))
+                    @if (rx.ValidUntil.HasValue && rx.Status == MediCare.Framework.PrescriptionStatus.Finalized)
+                    {
+                        <text> · valid until @rx.ValidUntil.Value.ToString("dd MMM yyyy")</text>
+                    }
+                </span>
+            </div>
+            <div class="d-flex gap-1">
+                <a asp-controller="Prescription" asp-action="Details" asp-route-id="@rx.PrescriptionId" class="btn btn-sm btn-outline-primary">Open</a>
+                @if (rx.Status != MediCare.Framework.PrescriptionStatus.Draft)
+                {
+                    <a asp-controller="Prescription" asp-action="Print" asp-route-id="@rx.PrescriptionId" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i> Print</a>
+                }
+            </div>
+        </div>
+        @if (rx.PrescriptionItems.Any())
+        {
+            <ol class="small mb-0 mt-1 ps-3 @(rx.Status == MediCare.Framework.PrescriptionStatus.Cancelled ? "text-decoration-line-through text-muted" : "")">
+                @foreach (var i in rx.PrescriptionItems.OrderBy(i => i.PrescriptionItemId))
+                {
+                    <li>@PrescriptionHelper.Line(i)</li>
+                }
+            </ol>
+        }
+        else
+        {
+            <div class="small text-muted">No medicine added yet.</div>
+        }
+    </div>
+}

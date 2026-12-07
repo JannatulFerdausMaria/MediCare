@@ -1,0 +1,122 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.PatientPayViewModel
+
+@{
+    var d = Model.Details;
+    var inv = d.Invoice;
+    var bal = d.Balance;
+    var cancelled = inv.Status == InvoiceStatus.Cancelled;
+    var due = cancelled ? 0 : bal.Outstanding;
+    ViewData["Title"] = $"Invoice {inv.InvoiceNo}";
+    Layout = "_Layout";
+}
+
+<div class="container py-4" style="max-width: 900px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h3 class="mb-1">Invoice @inv.InvoiceNo <span class="badge @BillingHelper.BadgeClass(inv.Status) fs-6 align-middle">@InvoiceStatus.Label(inv.Status)</span></h3>
+            <div class="text-muted">@d.BranchName @(d.DoctorName == "" ? "" : " · " + d.DoctorName) · @((inv.FinalizedAt ?? inv.IssuedAt).ToString("dd MMM yyyy"))</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Index" class="btn btn-outline-secondary">My Invoices</a>
+            <a asp-action="Print" asp-route-id="@inv.InvoiceId" class="btn btn-outline-primary"><i class="bi bi-printer"></i> View / Print</a>
+        </div>
+    </div>
+
+    <partial name="_AppointmentAlerts" />
+
+    @if (Model.Error is not null)
+    {
+        <div class="alert alert-danger">@Model.Error</div>
+    }
+
+    <div class="row g-3">
+        <div class="col-md-5">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <table class="table table-sm mb-0">
+                        <tr><td>Total</td><td class="text-end fw-semibold">@BillingHelper.Money(inv.TotalAmount)</td></tr>
+                        <tr><td>Paid</td><td class="text-end text-success">@BillingHelper.Money(bal.NetPaid)</td></tr>
+                        <tr class="fs-5 fw-bold"><td>Balance due</td><td class="text-end text-danger">@BillingHelper.Money(due)</td></tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-7">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    @if (cancelled)
+                    {
+                        <p class="text-muted mb-0">This invoice was cancelled. Nothing to pay.</p>
+                    }
+                    else if (due <= 0)
+                    {
+                        <p class="text-success fw-semibold mb-0"><i class="bi bi-check-circle"></i> Fully paid. Thank you!</p>
+                    }
+                    else if (!Model.SandboxEnabled)
+                    {
+                        <p class="text-muted mb-0">Online payment is not available now. Please pay at the reception.</p>
+                    }
+                    else
+                    {
+                        <h5 class="mb-2"><i class="bi bi-credit-card"></i> Pay online</h5>
+                        <form method="post" asp-action="Pay" asp-route-id="@inv.InvoiceId" class="row g-2 align-items-end"
+                              onsubmit="this.querySelector('button[type=submit]').disabled = true; return true;">
+                            <input type="hidden" name="idempotencyKey" value="@Model.IdempotencyKey" />
+                            <div class="col-sm-6">
+                                <label class="form-label small mb-0">Amount (BDT)</label>
+                                <input type="number" name="amount" value="@Model.Amount.ToString("0.00")" min="1" max="@due.ToString("0.00")" step="0.01" class="form-control" required />
+                            </div>
+                            <div class="col-sm-6">
+                                <button type="submit" class="btn btn-primary w-100">Continue to payment</button>
+                            </div>
+                        </form>
+                        <p class="small text-muted mt-2 mb-0">
+                            You can pay the full balance or a part of it. You will go to the secure payment page
+                            (test mode: no real money is taken).
+                        </p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mt-3">
+        <div class="card-header bg-white fw-semibold">Payments</div>
+        <div class="card-body p-0">
+            <table class="table align-middle mb-0">
+                <thead class="table-light"><tr><th>Receipt</th><th>Date</th><th>Method</th><th class="text-end">Amount</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @if (!inv.Payments.Any())
+                    {
+                        <tr><td colspan="6" class="text-center text-muted py-3">No payments yet.</td></tr>
+                    }
+                    @foreach (var p in inv.Payments.OrderByDescending(x => x.PaymentId))
+                    {
+                        var refunded = p.Refunds.Where(r => r.Status == RefundStatus.Completed).Sum(r => r.RefundAmount);
+                        <tr>
+                            <td>@PaymentRules.ReceiptNo(p.PaymentId)</td>
+                            <td>@((p.PaidAt ?? p.CreatedAt).ToString("dd MMM yyyy hh:mm tt"))</td>
+                            <td>@PaymentMethod.Label(p.PaymentMethod)</td>
+                            <td class="text-end">
+                                @BillingHelper.Money(p.Amount)
+                                @if (refunded > 0)
+                                {
+                                    <div class="small text-muted">refunded @BillingHelper.Money(refunded)</div>
+                                }
+                            </td>
+                            <td><span class="badge @PaymentHelper.PaymentBadge(p.Status)">@p.Status</span></td>
+                            <td class="text-end">
+                                @if (p.Status == PaymentStatus.Successful)
+                                {
+                                    <a asp-action="Receipt" asp-route-paymentId="@p.PaymentId" class="btn btn-sm btn-outline-primary">Receipt</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

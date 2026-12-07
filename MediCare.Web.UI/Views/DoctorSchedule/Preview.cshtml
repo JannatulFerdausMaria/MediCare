@@ -1,0 +1,90 @@
+@model MediCare.Web.UI.Models.SlotPreviewViewModel
+
+@{
+    ViewData["Title"] = "Slot Preview";
+    Layout = "_PrivateLayout";
+
+    string Time(TimeSpan t) => DateTime.Today.Add(t).ToString("hh:mm tt");
+    var byDate = Model.Slots.GroupBy(s => s.Date).OrderBy(g => g.Key).ToList();
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3>Slot Preview</h3>
+            <p class="text-muted mb-0">Slots calculated from the weekly schedule, minus branch holidays and approved leave.</p>
+        </div>
+        <a asp-action="Index" class="btn btn-secondary">Back to Schedules</a>
+    </div>
+
+    <form method="get" asp-action="Preview" class="row g-2 mb-4">
+        <div class="col-md-5">
+            <select name="assignmentId" asp-items="ViewBag.Assignments" class="form-select" required>
+                <option value="">-- Select Doctor Assignment --</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <input type="date" name="fromDate" value="@Model.FromDate.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-md-2">
+            <select name="days" class="form-select">
+                @foreach (var d in new[] { 7, 14, 31 })
+                {
+                    <option value="@d" selected="@(d == Model.Days)">@d days</option>
+                }
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Show Slots</button>
+        </div>
+    </form>
+
+    @if (Model.DoctorBranchDepartmentId.HasValue)
+    {
+        <h5 class="mb-3">@Model.AssignmentName</h5>
+
+        @if (!byDate.Any())
+        {
+            <div class="alert alert-warning">
+                No slots in this date range. Add a weekly schedule for this doctor first.
+            </div>
+        }
+
+        @foreach (var day in byDate)
+        {
+            var open = day.Count(s => !s.IsBlocked);
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white d-flex justify-content-between">
+                    <strong>@day.Key.ToString("dddd, dd MMM yyyy")</strong>
+                    <span class="text-muted">@open of @day.Count() slots available</span>
+                </div>
+                <div class="card-body d-flex flex-wrap gap-2">
+                    @foreach (var slot in day)
+                    {
+                        if (slot.IsBlocked)
+                        {
+                            <span class="badge bg-secondary p-2" title="@slot.BlockReason">
+                                <i class="bi bi-x-circle"></i> @Time(slot.StartTime)
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success p-2" title="Capacity: @slot.Capacity">
+                                @Time(slot.StartTime) - @Time(slot.EndTime)
+                            </span>
+                        }
+                    }
+                </div>
+                @{
+                    var reasons = day.Where(s => s.IsBlocked).Select(s => s.BlockReason).Distinct().ToList();
+                }
+                @if (reasons.Any())
+                {
+                    <div class="card-footer bg-white small text-danger">
+                        Blocked: @string.Join("; ", reasons)
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>

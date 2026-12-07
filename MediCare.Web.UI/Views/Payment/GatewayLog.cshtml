@@ -1,0 +1,51 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model List<MediCare.Entities.WebhookEvent>
+
+@{
+    ViewData["Title"] = "Gateway Log";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="mb-3">
+        <h3>Billing</h3>
+        <p class="text-muted mb-0">
+            Every webhook the payment gateway sent (newest 200). Each event id is saved only once, so an event sent again
+            is answered "duplicate" and never counted twice.
+        </p>
+    </div>
+
+    <partial name="~/Views/Invoice/_BillingTabs.cshtml" />
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>#</th><th>Received</th><th>Provider</th><th>Event id</th><th>Type</th><th>Status</th><th>Processed</th><th>Payload</th></tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="8" class="text-center text-muted py-4">No gateway events yet.</td></tr>
+                        }
+                        @foreach (var e in Model)
+                        {
+                            <tr>
+                                <td>@e.WebhookEventId</td>
+                                <td class="text-nowrap">@e.ReceivedAt.ToString("dd MMM hh:mm:ss tt")</td>
+                                <td>@e.ProviderName</td>
+                                <td class="small text-break">@e.EventId</td>
+                                <td>@e.EventType</td>
+                                <td><span class="badge @PaymentHelper.WebhookBadge(e.ProcessingStatus)">@e.ProcessingStatus</span></td>
+                                <td class="text-nowrap small">@e.ProcessedAt?.ToString("hh:mm:ss tt")</td>
+                                <td><details><summary class="small">show</summary><pre class="small mb-0" style="white-space:pre-wrap;max-width:420px">@e.Payload</pre></details></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

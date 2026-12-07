@@ -1,0 +1,70 @@
+@model List<MediCare.Web.UI.Models.SpecialtyListItem>
+@{
+    ViewData["Title"] = "Specialties";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold">Specialties</h2>
+            <p class="text-muted mb-0">
+                Used by the public "Find a Doctor" filter. Give doctors their specialties from
+                <a asp-controller="Doctor" asp-action="Index">Doctors</a> &rarr; Specialties.
+            </p>
+        </div>
+        <a asp-action="Create" class="btn btn-primary">Add Specialty</a>
+    </div>
+
+    <partial name="_AppointmentAlerts" />
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Code</th>
+                            <th>Specialty</th>
+                            <th>Description</th>
+                            <th>Doctors</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="6" class="text-center text-muted">No specialty yet.</td></tr>
+                        }
+                        @foreach (var item in Model)
+                        {
+                            var s = item.Specialty;
+                            <tr class="@(s.IsActive ? "" : "text-muted")">
+                                <td>@s.SpecialtyCode</td>
+                                <td class="fw-semibold">@s.SpecialtyName</td>
+                                <td>@s.Description</td>
+                                <td>@item.DoctorCount</td>
+                                <td>
+                                    <span class="badge @(s.IsActive ? "bg-success" : "bg-secondary")">
+                                        @(s.IsActive ? "Active" : "Inactive")
+                                    </span>
+                                </td>
+                                <td>
+                                    <a asp-action="Edit" asp-route-id="@s.SpecialtyId" class="btn btn-sm btn-outline-primary">Edit</a>
+                                    <form asp-action="Toggle" asp-route-id="@s.SpecialtyId" method="post" class="d-inline"
+                                          onsubmit="return confirm('@(s.IsActive ? "Deactivate" : "Activate") this specialty?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm @(s.IsActive ? "btn-outline-danger" : "btn-outline-success")">
+                                            @(s.IsActive ? "Deactivate" : "Activate")
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

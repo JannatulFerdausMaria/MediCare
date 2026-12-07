@@ -1,0 +1,107 @@
+@using MediCare.Framework
+@using MediCare.Facade.Implementation
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.ReceiptViewModel
+
+@{
+    Layout = null;
+    var pay = Model.Payment;
+    var inv = pay.Invoice;
+    var p = inv.Patient;
+    var b = inv.Branch;
+    var receiptNo = PaymentRules.ReceiptNo(pay.PaymentId);
+    var refunds = pay.Refunds.Where(r => r.Status == RefundStatus.Completed).OrderBy(r => r.RefundId).ToList();
+    var refunded = refunds.Sum(r => r.RefundAmount);
+    var address = b is null ? "" : string.Join(", ", new[] { b.AddressLine, b.City, b.Phone }.Where(x => !string.IsNullOrWhiteSpace(x)));
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@receiptNo - MediCare</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: "Segoe UI", Arial, sans-serif; color: #222; background: #eef1f4; margin: 0; }
+        .toolbar { max-width: 148mm; margin: 16px auto 0; display: flex; gap: 8px; }
+        .toolbar a, .toolbar button { padding: 8px 16px; border-radius: 6px; border: 1px solid #0d6efd; background: #fff; color: #0d6efd; text-decoration: none; font-size: 14px; cursor: pointer; }
+        .toolbar button { background: #0d6efd; color: #fff; }
+        .paper { background: #fff; max-width: 148mm; margin: 12px auto 24px; padding: 10mm 12mm; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+        .head { display: flex; justify-content: space-between; border-bottom: 3px solid #087f8c; padding-bottom: 8px; }
+        .head h1 { margin: 0; font-size: 22px; color: #087f8c; }
+        .small { font-size: 12px; color: #555; }
+        .title { text-align: right; }
+        .title .big { font-size: 17px; font-weight: 700; letter-spacing: 1px; }
+        table.rows { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+        table.rows td { padding: 6px 4px; border-bottom: 1px solid #e3e3e3; }
+        table.rows td:first-child { color: #555; width: 42%; }
+        .amount { margin-top: 14px; padding: 10px; border: 2px solid #087f8c; border-radius: 6px; display: flex; justify-content: space-between; font-size: 18px; font-weight: 700; }
+        .refunds { margin-top: 12px; font-size: 13px; }
+        .refunds td { padding: 3px 4px; }
+        .r { text-align: right; }
+        .foot { margin-top: 26px; display: flex; justify-content: space-between; align-items: flex-end; font-size: 12px; color: #555; }
+        .sign { text-align: center; border-top: 1px solid #333; padding-top: 4px; min-width: 45mm; color: #222; }
+        @@media print {
+            body { background: #fff; }
+            .toolbar { display: none; }
+            .paper { box-shadow: none; margin: 0; max-width: none; }
+            @@page { size: A5; margin: 8mm; }
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <a href="@Model.BackUrl">&larr; Back</a>
+        <button type="button" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+
+    <div class="paper">
+        <div class="head">
+            <div>
+                <h1>MediCare</h1>
+                <div class="small">@b?.BranchName</div>
+                <div class="small">@address</div>
+            </div>
+            <div class="title">
+                <div class="big">MONEY RECEIPT</div>
+                <div><b>@receiptNo</b></div>
+                <div class="small">@((pay.PaidAt ?? pay.CreatedAt).ToString("dd MMM yyyy hh:mm tt"))</div>
+            </div>
+        </div>
+
+        <table class="rows">
+            <tr><td>Received from</td><td><b>@p?.FullName</b> (@p?.PatientNo)</td></tr>
+            <tr><td>Phone</td><td>@p?.Phone</td></tr>
+            <tr><td>Against invoice</td><td>@inv.InvoiceNo (total @BillingHelper.Money(inv.TotalAmount))</td></tr>
+            <tr><td>Payment method</td><td>@PaymentMethod.Label(pay.PaymentMethod)@(pay.GatewayName is null ? "" : $" · {pay.GatewayName}")</td></tr>
+            @if (!string.IsNullOrWhiteSpace(pay.GatewayTxnId))
+            {
+                <tr><td>Reference / Txn ID</td><td style="word-break:break-all">@pay.GatewayTxnId</td></tr>
+            }
+        </table>
+
+        <div class="amount"><span>Amount received</span><span>BDT @BillingHelper.Money(pay.Amount)</span></div>
+
+        @if (refunds.Any())
+        {
+            <table class="refunds" width="100%">
+                <tr><td colspan="3"><b>Refunded from this payment</b></td></tr>
+                @foreach (var r in refunds)
+                {
+                    <tr>
+                        <td>@r.ApprovedAt?.ToString("dd MMM yyyy")</td>
+                        <td>@r.Reason @(string.IsNullOrEmpty(r.GatewayRefundId) ? "" : $"({r.GatewayRefundId})")</td>
+                        <td class="r">- @BillingHelper.Money(r.RefundAmount)</td>
+                    </tr>
+                }
+                <tr><td colspan="2"><b>Net kept</b></td><td class="r"><b>@BillingHelper.Money(pay.Amount - refunded)</b></td></tr>
+            </table>
+        }
+
+        <div class="foot">
+            <div>Computer generated receipt · printed @DateTime.Now.ToString("dd MMM yyyy hh:mm tt")</div>
+            <div class="sign">Received by</div>
+        </div>
+    </div>
+</body>
+</html>

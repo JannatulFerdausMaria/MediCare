@@ -1,0 +1,39 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model List<MediCare.Entities.Invoice>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Invoice No</th><th>Date</th><th>Patient</th><th>Branch</th><th class="text-end">Total</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr><td colspan="7" class="text-center text-muted py-4">No invoices.</td></tr>
+                    }
+                    @foreach (var inv in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@inv.InvoiceNo</td>
+                            <td>@inv.IssuedAt.ToString("dd MMM yyyy hh:mm tt")</td>
+                            <td>@inv.Patient?.FullName <div class="small text-muted">@inv.Patient?.PatientNo · @inv.Patient?.Phone</div></td>
+                            <td>@inv.Branch?.BranchName</td>
+                            <td class="text-end fw-semibold">@BillingHelper.Money(inv.TotalAmount)</td>
+                            <td><span class="badge @BillingHelper.BadgeClass(inv.Status)">@InvoiceStatus.Label(inv.Status)</span></td>
+                            <td class="text-end text-nowrap">
+                                <a asp-controller="Invoice" asp-action="Details" asp-route-id="@inv.InvoiceId" class="btn btn-sm btn-outline-primary">Open</a>
+                                @if (inv.FinalizedAt.HasValue)
+                                {
+                                    <a asp-controller="Invoice" asp-action="Print" asp-route-id="@inv.InvoiceId" target="_blank" class="btn btn-sm btn-outline-secondary" title="Print"><i class="bi bi-printer"></i></a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

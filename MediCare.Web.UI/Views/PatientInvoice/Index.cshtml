@@ -1,0 +1,65 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model List<MediCare.Entities.Invoice>
+
+@{
+    ViewData["Title"] = "My Invoices";
+    Layout = "_Layout";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3>My Invoices</h3>
+            <p class="text-muted mb-0">Your bills, newest first. Pay online, or open one to print or save it as PDF.</p>
+        </div>
+        <a asp-controller="PatientDashboard" asp-action="Index" class="btn btn-outline-secondary">Dashboard</a>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">You have no invoices yet. They appear here after the reception finalizes your bill.</div>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Invoice No</th><th>Date</th><th>Branch</th><th class="text-end">Total</th><th class="text-end">Balance due</th><th>Status</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var inv in Model)
+                            {
+                                var cancelled = inv.Status == InvoiceStatus.Cancelled;
+                                var paid = inv.Payments.Where(x => x.Status == PaymentStatus.Successful).Sum(x => x.Amount)
+                                         - inv.Payments.Where(x => x.Status == PaymentStatus.Successful).SelectMany(x => x.Refunds).Where(r => r.Status == RefundStatus.Completed).Sum(r => r.RefundAmount);
+                                var due = cancelled ? 0 : Math.Max(0, inv.TotalAmount - paid);
+                                <tr class="@(cancelled ? "text-muted" : "")">
+                                    <td class="fw-semibold">@inv.InvoiceNo</td>
+                                    <td>@((inv.FinalizedAt ?? inv.IssuedAt).ToString("dd MMM yyyy"))</td>
+                                    <td>@inv.Branch?.BranchName</td>
+                                    <td class="text-end">@BillingHelper.Money(inv.TotalAmount)</td>
+                                    <td class="text-end">@BillingHelper.Money(due)</td>
+                                    <td><span class="badge @BillingHelper.BadgeClass(inv.Status)">@InvoiceStatus.Label(inv.Status)</span></td>
+                                    <td class="text-end">
+                                        @if (due > 0)
+                                        {
+                                            <a asp-action="Pay" asp-route-id="@inv.InvoiceId" class="btn btn-sm btn-primary"><i class="bi bi-credit-card"></i> Pay</a>
+                                        }
+                                        else
+                                        {
+                                            <a asp-action="Pay" asp-route-id="@inv.InvoiceId" class="btn btn-sm btn-outline-secondary">Payments</a>
+                                        }
+                                        <a asp-action="Print" asp-route-id="@inv.InvoiceId" class="btn btn-sm btn-outline-primary"><i class="bi bi-printer"></i> View / Print</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>

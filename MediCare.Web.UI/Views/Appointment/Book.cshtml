@@ -1,0 +1,111 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.AppointmentBookViewModel
+
+@{
+    ViewData["Title"] = "Book for Patient";
+    Layout = "_PrivateLayout";
+    var days = AppointmentRules.SlotPageDays;
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3>Book Appointment for Patient</h3>
+            <p class="text-muted mb-0">Step 1: find the patient. Step 2: choose doctor. Step 3: click a green time. Booking is confirmed at once.</p>
+        </div>
+        <a asp-action="Index" class="btn btn-secondary">Back to Appointments</a>
+    </div>
+
+    <partial name="_AppointmentAlerts" />
+
+    @if (Model.Patient is null)
+    {
+        @* Step 1: patient search *@
+        <form method="get" asp-action="Book" class="row g-2 mb-3">
+            <div class="col-md-6">
+                <input type="text" name="search" value="@Model.Search" class="form-control"
+                       placeholder="Patient name, phone, email or Patient No" required />
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Search</button>
+            </div>
+        </form>
+
+        @if (!string.IsNullOrEmpty(Model.Search))
+        {
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    @if (!Model.PatientMatches.Any())
+                    {
+                        <p class="text-muted mb-0">No patient found for "@Model.Search".</p>
+                    }
+                    else
+                    {
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr><th>Patient No</th><th>Name</th><th>Phone</th><th>Email</th><th></th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var p in Model.PatientMatches)
+                                {
+                                    <tr>
+                                        <td>@p.PatientNo</td>
+                                        <td>@p.FullName</td>
+                                        <td>@p.Phone</td>
+                                        <td>@p.Email</td>
+                                        <td><a asp-action="Book" asp-route-patientId="@p.PatientId" class="btn btn-sm btn-primary">Select</a></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="alert alert-info d-flex justify-content-between align-items-center">
+            <span>Patient: <strong>@Model.Patient.FullName</strong> (@Model.Patient.PatientNo, @Model.Patient.Phone)</span>
+            <a asp-action="Book" class="btn btn-sm btn-outline-secondary">Change patient</a>
+        </div>
+
+        @* Step 2: doctor + date *@
+        <form method="get" asp-action="Book" class="row g-2 mb-4">
+            <input type="hidden" name="patientId" value="@Model.Patient.PatientId" />
+            <div class="col-md-6">
+                <select name="assignmentId" asp-items="ViewBag.Assignments" class="form-select" required>
+                    <option value="">-- Select Doctor --</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <input type="date" name="fromDate" value="@Model.FromDate.ToString("yyyy-MM-dd")"
+                       min="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">Show Slots</button>
+            </div>
+        </form>
+
+        @* Step 3: slots *@
+        @if (Model.AssignmentId.HasValue)
+        {
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">@Model.AssignmentName</h5>
+                <div class="d-flex gap-2">
+                    @if (Model.FromDate > DateTime.Today)
+                    {
+                        <a asp-action="Book" asp-route-patientId="@Model.Patient.PatientId" asp-route-assignmentId="@Model.AssignmentId"
+                           asp-route-fromDate="@Model.FromDate.AddDays(-days).ToString("yyyy-MM-dd")"
+                           class="btn btn-sm btn-outline-secondary">&laquo; Previous @days days</a>
+                    }
+                    <a asp-action="Book" asp-route-patientId="@Model.Patient.PatientId" asp-route-assignmentId="@Model.AssignmentId"
+                       asp-route-fromDate="@Model.FromDate.AddDays(days).ToString("yyyy-MM-dd")"
+                       class="btn btn-sm btn-outline-secondary">Next @days days &raquo;</a>
+                </div>
+            </div>
+
+            <partial name="_SlotGrid" model="Model.Grid" />
+        }
+    }
+</div>

@@ -1,0 +1,233 @@
+@using MediCare.Framework
+@using MediCare.Facade.Implementation
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.InvoiceScreenViewModel
+
+@*
+    Payments box on the staff invoice screen (Task 11, FR-47 to FR-50).
+    Shown for issued (finalized) invoices, also after they are cancelled (to refund money still held).
+*@
+@{
+    var d = Model.Details;
+    var inv = d.Invoice;
+    var bal = d.Balance;
+    var canTake = d.IsFinalized && bal.Outstanding > 0;
+    var payments = inv.Payments.OrderBy(p => p.PaymentId).ToList();
+    var key = PaymentHelper.NewKey();
+    var onlineKey = PaymentHelper.NewKey();
+}
+
+<div class="card shadow-sm mb-3" id="payments">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="fw-semibold"><i class="bi bi-cash-stack"></i> Payments</span>
+        <span class="small">
+            Total <b>@BillingHelper.Money(bal.Total)</b> ·
+            Paid <b class="text-success">@BillingHelper.Money(bal.NetPaid)</b> ·
+            Due <b class="text-danger">@BillingHelper.Money(inv.Status == InvoiceStatus.Cancelled ? 0 : bal.Outstanding)</b>
+        </span>
+    </div>
+    <div class="card-body">
+        @if (bal.Overpaid > 0 && inv.Status != InvoiceStatus.Cancelled)
+        {
+            <div class="alert alert-warning py-2">
+                <i class="bi bi-exclamation-triangle"></i> Paid <b>@BillingHelper.Money(bal.Overpaid)</b> more than the total
+                (an online payment finished after another payment). Ask a refund for the extra below.
+            </div>
+        }
+        @if (inv.Status == InvoiceStatus.Cancelled && bal.NetPaid > 0)
+        {
+            <div class="alert alert-warning py-2">
+                <i class="bi bi-exclamation-triangle"></i> This invoice is cancelled but <b>@BillingHelper.Money(bal.NetPaid)</b> is still held. Refund it below.
+            </div>
+        }
+
+        @if (canTake)
+        {
+            <form method="post" asp-controller="Payment" asp-action="Take" asp-route-invoiceId="@inv.InvoiceId" class="row g-2 align-items-end mb-2"
+                  onsubmit="this.querySelector('button[type=submit]').disabled = true; return true;">
+                <input type="hidden" name="idempotencyKey" value="@key" />
+                <div class="col-sm-6 col-lg-2">
+                    <label class="form-label small mb-0">Amount (due @BillingHelper.Money(bal.Outstanding))</label>
+                    <input type="number" name="amount" value="@bal.Outstanding.ToString("0.00")" min="0.01" max="@bal.Outstanding.ToString("0.00")" step="0.01" class="form-control" required />
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <label class="form-label small mb-0">Method</label>
+                    <select name="method" class="form-select" id="payMethod">
+                        @foreach (var m in PaymentMethod.Desk)
+                        {
+                            <option value="@m">@PaymentMethod.Label(m)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-sm-8 col-lg-4">
+                    <label class="form-label small mb-0">Reference <span class="text-muted" id="refHint">(not needed for cash)</span></label>
+                    <input type="text" name="reference" id="payReference" class="form-control" maxlength="@PaymentRules.MaxReferenceLength" placeholder="POS approval no. / bKash TrxID" />
+                </div>
+                <div class="col-sm-4 col-lg-3">
+                    <button type="submit" class="btn btn-success w-100"><i class="bi bi-check2-circle"></i> Receive Payment</button>
+                </div>
+            </form>
+            <div class="small text-muted mb-3">Less than the due amount = partial payment. The rest stays as balance due.</div>
+
+            @if (Model.SandboxEnabled)
+            {
+                <form method="post" asp-controller="Payment" asp-action="StartOnline" asp-route-invoiceId="@inv.InvoiceId" class="row g-2 align-items-end mb-3 border-top pt-3">
+                    <input type="hidden" name="idempotencyKey" value="@onlineKey" />
+                    <div class="col-sm-6 col-lg-2">
+                        <label class="form-label small mb-0">Online amount</label>
+                        <input type="number" name="amount" value="@bal.Outstanding.ToString("0.00")" min="0.01" max="@bal.Outstanding.ToString("0.00")" step="0.01" class="form-control" required />
+                    </div>
+                    <div class="col-sm-6 col-lg-4">
+                        <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-globe"></i> Pay online (sandbox gateway)</button>
+                    </div>
+                    <div class="col-lg-6 small text-muted">
+                        Opens the test payment page. It counts only after the gateway's webhook confirms it.
+                        Patients can also pay from their own account (My Invoices).
+                    </div>
+                </form>
+            }
+        }
+        else if (d.IsFinalized && bal.Outstanding <= 0)
+        {
+            <div class="alert alert-success py-2 mb-3"><i class="bi bi-check-circle"></i> Fully paid.</div>
+        }
+
+        @if (!payments.Any())
+        {
+            <p class="text-muted mb-0">No payments yet.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Receipt</th><th>When</th><th>Method</th><th>Reference</th><th class="text-end">Amount</th><th>Status</th><th class="text-end"></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var pay in payments)
+                        {
+                            var refundable = PaymentCalculator.Refundable(pay);
+                            var expired = PaymentCalculator.IsExpired(pay, DateTime.Now);
+                            <tr>
+                                <td class="fw-semibold">@PaymentRules.ReceiptNo(pay.PaymentId)</td>
+                                <td class="text-nowrap">@((pay.PaidAt ?? pay.CreatedAt).ToString("dd MMM hh:mm tt"))</td>
+                                <td><i class="bi @PaymentHelper.MethodIcon(pay.PaymentMethod)"></i> @PaymentMethod.Label(pay.PaymentMethod)</td>
+                                <td class="small text-break">@pay.GatewayTxnId</td>
+                                <td class="text-end">@BillingHelper.Money(pay.Amount)</td>
+                                <td>
+                                    <span class="badge @PaymentHelper.PaymentBadge(pay.Status)">@pay.Status</span>
+                                    @if (expired)
+                                    {
+                                        <span class="small text-muted">(link expired)</span>
+                                    }
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    @if (pay.Status == PaymentStatus.Successful)
+                                    {
+                                        <a asp-controller="Payment" asp-action="Receipt" asp-route-paymentId="@pay.PaymentId" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-printer"></i> Receipt</a>
+                                    }
+                                    @if (pay.Status == PaymentStatus.Pending && !expired && Model.SandboxEnabled)
+                                    {
+                                        <a asp-controller="SandboxGateway" asp-action="Checkout" asp-route-sessionId="@pay.GatewayTxnId" asp-route-from="staff" class="btn btn-sm btn-outline-secondary">Open checkout</a>
+                                    }
+                                    @if (refundable > 0)
+                                    {
+                                        <button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="collapse" data-bs-target="#refund@(pay.PaymentId)">
+                                            <i class="bi bi-arrow-counterclockwise"></i> Refund
+                                        </button>
+                                    }
+                                </td>
+                            </tr>
+                            @if (refundable > 0)
+                            {
+                                <tr class="collapse" id="refund@(pay.PaymentId)">
+                                    <td colspan="7" class="bg-light">
+                                        <form method="post" asp-controller="Payment" asp-action="RequestRefund" asp-route-paymentId="@pay.PaymentId" class="row g-2 align-items-end">
+                                            <div class="col-md-3">
+                                                <label class="form-label small mb-0">Refund amount (max @BillingHelper.Money(refundable))</label>
+                                                <input type="number" name="amount" value="@((bal.Overpaid > 0 && bal.Overpaid < refundable ? bal.Overpaid : refundable).ToString("0.00"))" min="0.01" max="@refundable.ToString("0.00")" step="0.01" class="form-control form-control-sm" required />
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label small mb-0">Reason</label>
+                                                <input type="text" name="reason" class="form-control form-control-sm" maxlength="@PaymentRules.MaxReasonLength" required placeholder="e.g. Test not done, paid twice" />
+                                            </div>
+                                            <div class="col-md-3">
+                                                <button type="submit" class="btn btn-sm btn-danger w-100">Ask for refund</button>
+                                            </div>
+                                            <div class="col-12 small text-muted">A Branch Manager / Admin (not you) approves it. After a refund the balance due goes up by the same amount, unless the invoice is cancelled.</div>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                            @foreach (var r in pay.Refunds.OrderBy(x => x.RefundId))
+                            {
+                                var mine = r.RequestedByUserId == Model.CurrentUserId;
+                                <tr class="small">
+                                    <td></td>
+                                    <td colspan="3">
+                                        <i class="bi bi-arrow-return-right"></i> Refund <b>@BillingHelper.Money(r.RefundAmount)</b> · @r.Reason
+                                        <span class="text-muted">· asked by @PaymentHelper.UserName(r.RequestedByUser) @r.RequestedAt.ToString("dd MMM hh:mm tt")</span>
+                                        @if (r.ApprovedAt.HasValue)
+                                        {
+                                            <span class="text-muted">· @(r.Status == RefundStatus.Completed ? "approved" : "closed") by @PaymentHelper.UserName(r.ApprovedByUser)</span>
+                                        }
+                                        @if (!string.IsNullOrEmpty(r.GatewayRefundId))
+                                        {
+                                            <span class="text-muted">· @r.GatewayRefundId</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">- @BillingHelper.Money(r.RefundAmount)</td>
+                                    <td><span class="badge @PaymentHelper.RefundBadge(r.Status)">@r.Status</span></td>
+                                    <td class="text-end">
+                                        @if (r.Status == RefundStatus.Requested)
+                                        {
+                                            if (Model.CanApprove && !mine)
+                                            {
+                                                <form method="post" asp-controller="Payment" asp-action="ApproveRefund" asp-route-refundId="@r.RefundId" class="d-inline"
+                                                      onsubmit="return confirm('Approve this refund? The money must be given back to the patient.');">
+                                                    <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                                                </form>
+                                                <form method="post" asp-controller="Payment" asp-action="RejectRefund" asp-route-refundId="@r.RefundId" class="d-inline-flex gap-1 mt-1">
+                                                    <input type="text" name="reason" class="form-control form-control-sm" maxlength="300" required placeholder="Reject reason" style="width:140px" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                                                </form>
+                                            }
+                                            else if (mine)
+                                            {
+                                                <form method="post" asp-controller="Payment" asp-action="RejectRefund" asp-route-refundId="@r.RefundId" class="d-inline">
+                                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Withdraw</button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">Waiting for approval</span>
+                                            }
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<script>
+    (function () {
+        var method = document.getElementById('payMethod');
+        var reference = document.getElementById('payReference');
+        var hint = document.getElementById('refHint');
+        if (!method || !reference) return;
+        function update() {
+            var needs = method.value === '@PaymentMethod.Card' || method.value === '@PaymentMethod.MobileBanking';
+            reference.required = needs;
+            reference.disabled = !needs;
+            if (!needs) reference.value = '';
+            hint.textContent = needs ? '(required)' : '(not needed for cash)';
+        }
+        method.addEventListener('change', update);
+        update();
+    })();
+</script>

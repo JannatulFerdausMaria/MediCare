@@ -5,11 +5,62 @@
         public static class AdminUrl
         {
             public const string Dashboard = "admin/dashboard";
+            public const string DoctorSchedules = "admin/doctor-schedules";
+            public const string ScheduleExceptions = "admin/schedule-exceptions";
+            public const string Appointments = "admin/appointments";
+            public const string Specialties = "admin/specialties";
+
+            // Billing (Task 10)
+            public const string ServicePrices = "admin/service-prices";
         }
 
         public static class StaffUrl
         {
             public const string Dashboard = "staff/dashboard";
+
+            // Queue & Token (Task 7)
+            public const string CheckIn = "staff/check-in";
+            public const string Queue = "staff/queue";
+            public const string QueueDisplay = "staff/queue-display";
+
+            // Consultation (Task 8)
+            public const string Consultations = "staff/consultations";
+            public const string PatientHistory = "staff/patient-history";
+
+            // Prescription (Task 9)
+            public const string Prescriptions = "staff/prescriptions";
+
+            // Billing & Invoice (Task 10)
+            public const string Invoices = "staff/invoices";
+
+            // Payment & Refund (Task 11)
+            public const string Payments = "staff/payments";
+        }
+
+        /// <summary>
+        /// Public website (no login needed).
+        /// </summary>
+        public static class PublicUrl
+        {
+            public const string Doctors = "doctors";
+            public const string Departments = "departments";
+        }
+
+        public static class PatientUrl
+        {
+            public const string Appointments = "patient/appointments";
+            public const string Prescriptions = "patient/prescriptions";
+            public const string Invoices = "patient/invoices";
+        }
+
+        /// <summary>
+        /// Payment gateway (Task 11). The sandbox checkout page stands in for the gateway's own website.
+        /// The webhook is called by the gateway (server to server), no login, checked by its signature.
+        /// </summary>
+        public static class GatewayUrl
+        {
+            public const string SandboxCheckout = "sandbox-pay";
+            public const string SandboxWebhook = "api/payments/webhook/sandbox";
         }
     }
 }

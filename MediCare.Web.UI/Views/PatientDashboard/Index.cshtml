@@ -3,6 +3,9 @@
 @{
     ViewData["Title"] = "Patient Dashboard";
     Layout = "_Layout";
+
+    // Doctor/time picked on the public website before login (if any).
+    var pendingBooking = MediCare.Web.UI.Infrastructure.PendingBooking.Read(Context.Request);
 }
 
 <style>
@@ -138,6 +141,14 @@
 <div class="patient-dashboard">
     <div class="container">
 
+        @if (pendingBooking is not null)
+        {
+            <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                <span>You picked a doctor and time on our website. Finish the booking now.</span>
+                <a href="@pendingBooking.BookUrl" class="btn btn-sm btn-primary">Continue Booking</a>
+            </div>
+        }
+
         <!-- Welcome Section -->
         <div class="dashboard-welcome mb-4">
             <div class="row align-items-center">
@@ -220,7 +231,8 @@
                         <div class="info-icon mb-0">💊</div>
                     </div>
                     <p class="text-muted small mt-3 mb-0">
-                        Your valid prescriptions
+                        Your valid prescriptions ·
+                        <a asp-controller="PatientPrescription" asp-action="Index">View</a>
                     </p>
                 </div>
             </div>
@@ -345,10 +357,12 @@
                         <div class="dashboard-card">
                             <div class="info-icon">📅</div>
                             <h6 class="fw-bold">Appointments</h6>
-                            <p class="text-muted small mb-0">
-                                Appointment booking and schedule
-                                management will be available here.
+                            <p class="text-muted small mb-3">
+                                Book a doctor, or see, reschedule and
+                                cancel your appointments.
                             </p>
+                            <a asp-controller="PatientAppointment" asp-action="Book" class="btn btn-sm btn-primary">Book Appointment</a>
+                            <a asp-controller="PatientAppointment" asp-action="Index" class="btn btn-sm btn-outline-primary">My Appointments</a>
                         </div>
                     </div>
 
@@ -367,10 +381,23 @@
                         <div class="dashboard-card">
                             <div class="info-icon">💊</div>
                             <h6 class="fw-bold">Prescriptions</h6>
-                            <p class="text-muted small mb-0">
-                                View your prescriptions when
-                                prescription services are implemented.
+                            <p class="text-muted small mb-3">
+                                See and print the prescriptions
+                                your doctors gave you.
                             </p>
+                            <a asp-controller="PatientPrescription" asp-action="Index" class="btn btn-sm btn-primary">My Prescriptions</a>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="dashboard-card">
+                            <div class="info-icon">🧾</div>
+                            <h6 class="fw-bold">Invoices</h6>
+                            <p class="text-muted small mb-3">
+                                See your bills, what is still due,
+                                and print or save them as PDF.
+                            </p>
+                            <a asp-controller="PatientInvoice" asp-action="Index" class="btn btn-sm btn-primary">My Invoices</a>
                         </div>
                     </div>
 

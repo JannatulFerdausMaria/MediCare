@@ -1,0 +1,72 @@
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.ServicePriceListViewModel
+
+@{
+    ViewData["Title"] = "Service Price List";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h3>Service Price List</h3>
+            <p class="text-muted mb-0">Prices per branch. The invoice screen takes the price from here.</p>
+        </div>
+        <a asp-action="Create" asp-route-branchId="@Model.BranchId" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add Service</a>
+    </div>
+
+    <partial name="_AppointmentAlerts" />
+
+    <form method="get" asp-action="Index" class="row g-2 mb-3">
+        <div class="col-auto">
+            <select name="branchId" class="form-select" asp-items="Model.Branches" onchange="this.form.submit()">
+                <option value="">All branches</option>
+            </select>
+        </div>
+    </form>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Branch</th><th>Code</th><th>Service</th><th class="text-end">Price</th><th>Status</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Items.Any())
+                        {
+                            <tr><td colspan="6" class="text-center text-muted py-4">No services yet. Add one (for example DRESS - Dressing - 300).</td></tr>
+                        }
+                        @foreach (var s in Model.Items)
+                        {
+                            <tr class="@(s.IsActive ? "" : "text-muted")">
+                                <td>@s.Branch?.BranchName</td>
+                                <td class="fw-semibold">@s.ServiceCode</td>
+                                <td>@s.ServiceName <div class="small text-muted">@s.Description</div></td>
+                                <td class="text-end">@BillingHelper.Money(s.BasePrice)</td>
+                                <td>
+                                    @if (s.IsActive)
+                                    {
+                                        <span class="badge bg-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Off</span>
+                                    }
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="Edit" asp-route-id="@s.BranchServiceId" class="btn btn-sm btn-outline-primary">Edit</a>
+                                    <form method="post" asp-action="SetActive" asp-route-id="@s.BranchServiceId" class="d-inline">
+                                        <input type="hidden" name="isActive" value="@(s.IsActive ? "false" : "true")" />
+                                        <input type="hidden" name="branchId" value="@Model.BranchId" />
+                                        <button type="submit" class="btn btn-sm @(s.IsActive ? "btn-outline-secondary" : "btn-outline-success")">@(s.IsActive ? "Turn off" : "Turn on")</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

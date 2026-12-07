@@ -1,4 +1,4 @@
-﻿@model MediCare.Web.UI.ViewModels.LoginViewModel
+@model MediCare.Web.UI.ViewModels.LoginViewModel
 
 @{
     ViewData["Title"] = "Login";
@@ -138,6 +138,13 @@
                         Enter your account details to continue.
                     </p>
 
+                    @if (TempData["InfoMessage"] != null)
+                    {
+                        <div class="alert alert-info">
+                            @TempData["InfoMessage"]
+                        </div>
+                    }
+
                     @if (TempData["SuccessMessage"] != null)
                     {
                         <div class="alert alert-success">
@@ -211,6 +218,7 @@
                         Don't have an account?
                         <a asp-controller="Account"
                            asp-action="Register"
+                           asp-route-returnUrl="@ViewData["ReturnUrl"]"
                            class="register-link">
                             Create Account
                         </a>
@@ -226,5 +234,3 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }
-
- 

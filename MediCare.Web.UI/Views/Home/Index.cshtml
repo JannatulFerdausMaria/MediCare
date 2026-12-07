@@ -1,8 +1,184 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model MediCare.Web.UI.Models.HomeViewModel
+@{
+    ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+@section Styles {
+    <partial name="_PublicStyles" />
+    <style>
+        .home-hero {
+            background: linear-gradient(135deg, #087f8c 0%, #07516b 100%);
+            color: #fff;
+            padding: 70px 0 90px;
+        }
+
+            .home-hero h1 {
+                font-weight: 800;
+                font-size: 2.6rem;
+            }
+
+            .home-hero p.lead {
+                color: #d8eff0;
+            }
+
+        .home-search {
+            margin-top: -55px;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, .12);
+            border-radius: 14px;
+            padding: 14px 18px;
+        }
+
+        .step-num {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: #087f8c;
+            color: #fff;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+}
+
+<section class="home-hero">
+    <div class="container">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <h1>Find the right doctor and book in minutes.</h1>
+                <p class="lead mt-3">
+                    Choose a department, see the doctor's profile and free times,
+                    and book your appointment online.
+                </p>
+                <div class="d-flex gap-2 mt-4">
+                    <a asp-controller="PublicDoctor" asp-action="Index" class="btn btn-light btn-lg fw-semibold">
+                        <i class="bi bi-search me-1"></i> Find a Doctor
+                    </a>
+                    <a asp-controller="PublicDoctor" asp-action="Departments" class="btn btn-outline-light btn-lg">
+                        Departments
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="row g-3">
+                    <div class="col-4"><div class="stat-box text-center"><div class="fs-3 fw-bold">@Model.DoctorCount</div><small>Doctors</small></div></div>
+                    <div class="col-4"><div class="stat-box text-center"><div class="fs-3 fw-bold">@Model.Departments.Count</div><small>Departments</small></div></div>
+                    <div class="col-4"><div class="stat-box text-center"><div class="fs-3 fw-bold">@Model.BranchCount</div><small>Branches</small></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container home-search">
+    <form method="get" asp-controller="PublicDoctor" asp-action="Index" class="search-panel row g-2 align-items-center">
+        <div class="col-lg-4">
+            <input type="text" name="search" class="form-control form-control-lg" maxlength="100"
+                   placeholder="Doctor name, specialty or department" />
+        </div>
+        <div class="col-lg-3 col-md-4">
+            <select name="departmentId" class="form-select form-select-lg">
+                <option value="">All departments</option>
+                @foreach (var d in Model.Options.Departments)
+                {
+                    <option value="@d.Id">@d.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-lg-3 col-md-4">
+            <select name="branchId" class="form-select form-select-lg">
+                <option value="">All branches</option>
+                @foreach (var b in Model.Options.Branches)
+                {
+                    <option value="@b.Id">@b.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-lg-2 col-md-4 d-grid">
+            <button type="submit" class="btn btn-mc btn-lg"><i class="bi bi-search me-1"></i> Search</button>
+        </div>
+    </form>
 </div>
+
+<section class="container py-5">
+    <div class="d-flex justify-content-between align-items-end mb-3">
+        <div>
+            <h3 class="fw-bold mb-1">Departments</h3>
+            <p class="text-muted mb-0">Start by choosing a department.</p>
+        </div>
+        <a asp-controller="PublicDoctor" asp-action="Departments" class="btn btn-outline-secondary btn-sm">View all</a>
+    </div>
+
+    @if (!Model.Departments.Any())
+    {
+        <div class="alert alert-light border">No departments are open for online booking yet.</div>
+    }
+    <div class="row g-3">
+        @foreach (var dept in Model.Departments.Take(8))
+        {
+            <div class="col-6 col-md-4 col-lg-3">
+                <a asp-controller="PublicDoctor" asp-action="Index" asp-route-departmentId="@dept.DepartmentId"
+                   class="card dept-card h-100 border-0 shadow-sm text-decoration-none text-dark">
+                    <div class="card-body">
+                        <div class="dept-icon mb-3"><i class="bi bi-heart-pulse"></i></div>
+                        <h6 class="fw-bold mb-1">@dept.DepartmentName</h6>
+                        <small class="text-muted">@dept.DoctorCount doctor(s)</small>
+                    </div>
+                </a>
+            </div>
+        }
+    </div>
+</section>
+
+@if (Model.FeaturedDoctors.Any())
+{
+    <section class="py-5" style="background:#f4f8fb">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-end mb-3">
+                <div>
+                    <h3 class="fw-bold mb-1">Our Doctors</h3>
+                    <p class="text-muted mb-0">Experienced specialists across our branches.</p>
+                </div>
+                <a asp-controller="PublicDoctor" asp-action="Index" class="btn btn-outline-secondary btn-sm">All doctors</a>
+            </div>
+            <div class="row g-3">
+                @foreach (var doctor in Model.FeaturedDoctors)
+                {
+                    <div class="col-md-6 col-lg-4">
+                        <partial name="_DoctorCard" model="doctor" />
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<section class="container py-5">
+    <h3 class="fw-bold mb-4 text-center">How online booking works</h3>
+    <div class="row g-4 text-center">
+        <div class="col-md-3">
+            <div class="step-num mx-auto mb-2">1</div>
+            <h6 class="fw-bold">Choose department</h6>
+            <p class="text-muted small">Or search a doctor by name or specialty.</p>
+        </div>
+        <div class="col-md-3">
+            <div class="step-num mx-auto mb-2">2</div>
+            <h6 class="fw-bold">See the doctor</h6>
+            <p class="text-muted small">Qualification, experience, fee and branch.</p>
+        </div>
+        <div class="col-md-3">
+            <div class="step-num mx-auto mb-2">3</div>
+            <h6 class="fw-bold">Pick a free time</h6>
+            <p class="text-muted small">Green times are free. Log in or register.</p>
+        </div>
+        <div class="col-md-3">
+            <div class="step-num mx-auto mb-2">4</div>
+            <h6 class="fw-bold">Confirm</h6>
+            <p class="text-muted small">The time is held for you, then press Confirm.</p>
+        </div>
+    </div>
+</section>

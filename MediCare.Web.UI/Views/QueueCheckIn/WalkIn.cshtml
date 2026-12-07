@@ -1,0 +1,111 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.WalkInViewModel
+
+@{
+    ViewData["Title"] = "Walk-in Token";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3>Walk-in Token</h3>
+            <p class="text-muted mb-0">Patient came without an appointment. Step 1: find or register the patient. Step 2: choose doctor and give a token.</p>
+        </div>
+        <a asp-action="Index" class="btn btn-secondary">Back to Check-in</a>
+    </div>
+
+    <partial name="_AppointmentAlerts" />
+
+    @if (Model.Patient is null)
+    {
+        <form method="get" asp-action="WalkIn" class="row g-2 mb-3">
+            <div class="col-md-6">
+                <input type="text" name="search" value="@Model.Search" class="form-control"
+                       placeholder="Patient name, phone, email or Patient No" required autofocus />
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Search</button>
+                <a asp-action="NewPatient" class="btn btn-outline-primary"><i class="bi bi-person-plus"></i> New Patient</a>
+            </div>
+        </form>
+
+        @if (!string.IsNullOrEmpty(Model.Search))
+        {
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    @if (!Model.Matches.Any())
+                    {
+                        <p class="mb-2 text-muted">No patient found for "@Model.Search".</p>
+                        <a asp-action="NewPatient" asp-route-phone="@(Model.Search.All(c => char.IsDigit(c) || c == '+') ? Model.Search : null)"
+                           asp-route-name="@(Model.Search.Any(char.IsLetter) ? Model.Search : null)"
+                           class="btn btn-primary"><i class="bi bi-person-plus"></i> Register as new patient</a>
+                    }
+                    else
+                    {
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr><th>Patient No</th><th>Name</th><th>Phone</th><th>Gender</th><th>Date of Birth</th><th></th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var p in Model.Matches)
+                                {
+                                    <tr>
+                                        <td>@p.PatientNo</td>
+                                        <td>@p.FullName</td>
+                                        <td>@p.Phone</td>
+                                        <td>@p.Gender</td>
+                                        <td>@p.DateOfBirth?.ToString("dd MMM yyyy")</td>
+                                        <td><a asp-action="WalkIn" asp-route-patientId="@p.PatientId" class="btn btn-sm btn-primary">Select</a></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="card shadow-sm mb-3">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="fw-semibold fs-5">@Model.Patient.FullName</div>
+                    <div class="text-muted small">@Model.Patient.PatientNo · @Model.Patient.Phone · @Model.Patient.Gender</div>
+                </div>
+                <a asp-action="WalkIn" class="btn btn-sm btn-outline-secondary">Change patient</a>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <form method="post" asp-action="WalkIn" class="row g-3 align-items-end">
+                    <input type="hidden" name="patientId" value="@Model.Patient.PatientId" />
+                    <div class="col-md-6">
+                        <label class="form-label">Doctor</label>
+                        <select name="assignmentId" asp-items="ViewBag.Assignments" class="form-select" required>
+                            <option value="">-- Choose doctor --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Priority</label>
+                        <select name="priority" class="form-select">
+                            @foreach (var p in QueuePriority.All)
+                            {
+                                <option value="@p">@p</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-auto">
+                        <button type="submit" class="btn btn-success"><i class="bi bi-ticket-perforated"></i> Give Token</button>
+                    </div>
+                </form>
+                <p class="text-muted small mt-3 mb-0">
+                    The doctor must be working today (weekly schedule, not on leave or holiday).
+                    Urgent tokens are called before Normal ones.
+                </p>
+            </div>
+        </div>
+    }
+</div>

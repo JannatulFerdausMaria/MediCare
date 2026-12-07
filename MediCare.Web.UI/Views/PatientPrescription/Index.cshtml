@@ -1,0 +1,61 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model List<MediCare.Entities.Prescription>
+
+@{
+    ViewData["Title"] = "My Prescriptions";
+    Layout = "_Layout";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3>My Prescriptions</h3>
+            <p class="text-muted mb-0">Prescriptions from your doctors, newest first.</p>
+        </div>
+        <a asp-controller="PatientDashboard" asp-action="Index" class="btn btn-outline-secondary">Dashboard</a>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">You have no prescriptions yet. They appear here after your doctor finalizes them.</div>
+    }
+
+    @foreach (var rx in Model)
+    {
+        var active = PrescriptionHelper.IsActive(rx);
+        <div class="card shadow-sm mb-3 @(rx.Status == PrescriptionStatus.Cancelled ? "opacity-75" : "")">
+            <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <span class="fw-semibold">@rx.PrescriptionNo</span>
+                    · @((rx.FinalizedAt ?? rx.IssuedAt).ToString("dd MMM yyyy"))
+                    · @rx.Doctor?.FullName
+                    @if (rx.Status == PrescriptionStatus.Cancelled)
+                    {
+                        <span class="badge bg-secondary">Cancelled (doctor made a new one)</span>
+                    }
+                    else if (active)
+                    {
+                        <span class="badge bg-success">Valid until @rx.ValidUntil?.ToString("dd MMM yyyy")</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-light text-dark border">Expired</span>
+                    }
+                </div>
+                @if (rx.Status != PrescriptionStatus.Cancelled)
+                {
+                    <a asp-action="Print" asp-route-id="@rx.PrescriptionId" class="btn btn-sm btn-primary">View / Print</a>
+                }
+            </div>
+            <div class="card-body">
+                <ol class="mb-0 ps-3 @(rx.Status == PrescriptionStatus.Cancelled ? "text-decoration-line-through text-muted" : "")">
+                    @foreach (var i in rx.PrescriptionItems.OrderBy(i => i.PrescriptionItemId))
+                    {
+                        <li>@PrescriptionHelper.Line(i) @(string.IsNullOrWhiteSpace(i.Instructions) ? "" : $"({i.Instructions})")</li>
+                    }
+                </ol>
+            </div>
+        </div>
+    }
+</div>

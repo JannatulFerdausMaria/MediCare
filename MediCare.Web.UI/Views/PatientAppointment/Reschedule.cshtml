@@ -1,0 +1,39 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.AppointmentBookViewModel
+
+@{
+    ViewData["Title"] = "Reschedule Appointment";
+    Layout = "_Layout";
+    var a = Model.Appointment!;
+    var days = AppointmentRules.SlotPageDays;
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3>Reschedule @a.AppointmentNo</h3>
+            <p class="text-muted mb-0">
+                Now: <strong>@a.ScheduleSlot.SlotDate.ToString("ddd, dd MMM yyyy") @AppointmentHelper.Time(a.ScheduleSlot.StartTime)</strong>
+                with @Model.AssignmentName. Click a green time to move it.
+            </p>
+        </div>
+        <a asp-action="Details" asp-route-id="@a.AppointmentId" class="btn btn-outline-secondary">Back</a>
+    </div>
+
+    <partial name="_AppointmentAlerts" />
+
+    <div class="d-flex justify-content-end gap-2 mb-3">
+        @if (Model.FromDate > DateTime.Today)
+        {
+            <a asp-action="Reschedule" asp-route-id="@a.AppointmentId"
+               asp-route-fromDate="@Model.FromDate.AddDays(-days).ToString("yyyy-MM-dd")"
+               class="btn btn-sm btn-outline-secondary">&laquo; Previous @days days</a>
+        }
+        <a asp-action="Reschedule" asp-route-id="@a.AppointmentId"
+           asp-route-fromDate="@Model.FromDate.AddDays(days).ToString("yyyy-MM-dd")"
+           class="btn btn-sm btn-outline-secondary">Next @days days &raquo;</a>
+    </div>
+
+    <partial name="_SlotGrid" model="Model.Grid" />
+</div>

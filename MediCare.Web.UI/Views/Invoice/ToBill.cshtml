@@ -1,0 +1,84 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.ToBillViewModel
+
+@{
+    ViewData["Title"] = "Bill a Visit";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="mb-3">
+        <h3>Billing</h3>
+        <p class="text-muted mb-0">Appointments of the day (walk-in visits too). <b>Create Invoice</b> adds the doctor's consultation fee by itself.</p>
+    </div>
+
+    <partial name="_BillingTabs" />
+    <partial name="_AppointmentAlerts" />
+
+    <form method="get" asp-action="ToBill" class="row g-2 mb-3">
+        <div class="col-auto">
+            <input type="date" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Show</button>
+            <a asp-action="ToBill" class="btn btn-outline-secondary">Today</a>
+        </div>
+    </form>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Time</th><th>Appointment</th><th>Patient</th><th>Doctor</th><th class="text-end">Fee</th><th>Invoice</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Appointments.Any())
+                        {
+                            <tr><td colspan="7" class="text-center text-muted py-4">No appointments on this day.</td></tr>
+                        }
+                        @foreach (var a in Model.Appointments)
+                        {
+                            var link = a.ScheduleSlot.DoctorBranchDepartment;
+                            var invoice = a.Invoices.Where(i => i.Status != InvoiceStatus.Cancelled).OrderByDescending(i => i.InvoiceId).FirstOrDefault();
+                            var fee = a.ConsultationFee > 0 ? a.ConsultationFee : link?.Doctor?.ConsultationFee ?? 0;
+                            <tr>
+                                <td class="text-nowrap">@(a.AppointmentType == AppointmentTypes.WalkIn ? "Walk-in" : DateTime.Today.Add(a.ScheduleSlot.StartTime).ToString("hh:mm tt"))</td>
+                                <td>@a.AppointmentNo <div><span class="badge bg-light text-dark">@a.Status</span></div></td>
+                                <td>@a.Patient?.FullName <div class="small text-muted">@a.Patient?.PatientNo · @a.Patient?.Phone</div></td>
+                                <td>@link?.Doctor?.FullName <div class="small text-muted">@link?.BranchDepartment?.Branch?.BranchName · @link?.BranchDepartment?.Department?.DepartmentName</div></td>
+                                <td class="text-end">@BillingHelper.Money(fee)</td>
+                                <td>
+                                    @if (invoice is null)
+                                    {
+                                        <span class="text-muted small">Not billed</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="fw-semibold">@invoice.InvoiceNo</span>
+                                        <div><span class="badge @BillingHelper.BadgeClass(invoice.Status)">@InvoiceStatus.Label(invoice.Status)</span></div>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    @if (invoice is null)
+                                    {
+                                        <form method="post" asp-action="Create" class="d-inline">
+                                            <input type="hidden" name="appointmentId" value="@a.AppointmentId" />
+                                            <input type="hidden" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" />
+                                            <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-plus-lg"></i> Create Invoice</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <a asp-action="Details" asp-route-id="@invoice.InvoiceId" class="btn btn-sm btn-outline-primary">Open</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

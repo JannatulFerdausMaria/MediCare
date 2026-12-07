@@ -45,4 +45,32 @@ public class BranchServiceRepository : IBranchServiceRepository
             await _context.SaveChangesAsync();
         }
     }
+
+    // ---------------- Price list (Task 10) ----------------
+
+    public async Task<List<BranchService>> GetListAsync(int? branchId)
+    {
+        var query = _context.Set<BranchService>()
+            .AsNoTracking()
+            .Include(s => s.Branch)
+            .AsQueryable();
+
+        if (branchId.HasValue)
+        {
+            query = query.Where(s => s.BranchId == branchId.Value);
+        }
+
+        return await query
+            .OrderBy(s => s.Branch.BranchName)
+            .ThenBy(s => s.ServiceName)
+            .ToListAsync();
+    }
+
+    public async Task<bool> CodeExistsAsync(int branchId, string serviceCode, int exceptBranchServiceId)
+    {
+        return await _context.Set<BranchService>()
+            .AnyAsync(s => s.BranchId == branchId &&
+                           s.ServiceCode == serviceCode &&
+                           s.BranchServiceId != exceptBranchServiceId);
+    }
 }

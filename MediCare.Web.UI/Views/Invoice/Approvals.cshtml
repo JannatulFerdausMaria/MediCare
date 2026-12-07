@@ -1,0 +1,18 @@
+@model MediCare.Web.UI.Models.InvoiceListViewModel
+
+@{
+    ViewData["Title"] = "Discount Approvals";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="mb-3">
+        <h3>Billing</h3>
+        <p class="text-muted mb-0">Invoices with a discount above the desk's limit. Open one to approve or reject it.</p>
+    </div>
+
+    <partial name="_BillingTabs" />
+    <partial name="_AppointmentAlerts" />
+
+    <partial name="_InvoiceTable" model="Model.Items" />
+</div>

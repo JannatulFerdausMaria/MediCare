@@ -1,0 +1,91 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.ScheduleExceptionCreateViewModel
+
+@{
+    ViewData["Title"] = "Add Doctor Leave";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h4 class="mb-0">Add Doctor Leave</h4>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="DoctorBranchDepartmentId" class="form-label"></label>
+                            <select asp-for="DoctorBranchDepartmentId" asp-items="ViewBag.Assignments" class="form-select">
+                                <option value="">-- Select Doctor Assignment --</option>
+                            </select>
+                            <span asp-validation-for="DoctorBranchDepartmentId" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="ExceptionType" class="form-label"></label>
+                            <select asp-for="ExceptionType" asp-items="ViewBag.Types" class="form-select" id="ExceptionType"></select>
+                            <span asp-validation-for="ExceptionType" class="text-danger"></span>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="StartDate" class="form-label"></label>
+                                <input asp-for="StartDate" class="form-control" />
+                                <span asp-validation-for="StartDate" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="EndDate" class="form-label"></label>
+                                <input asp-for="EndDate" class="form-control" />
+                                <span asp-validation-for="EndDate" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row" id="timeRow">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="StartTime" class="form-label"></label>
+                                <input asp-for="StartTime" type="time" class="form-control" />
+                                <span asp-validation-for="StartTime" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="EndTime" class="form-label"></label>
+                                <input asp-for="EndTime" type="time" class="form-control" />
+                                <span asp-validation-for="EndTime" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label asp-for="Reason" class="form-label"></label>
+                            <textarea asp-for="Reason" class="form-control" rows="3"></textarea>
+                            <span asp-validation-for="Reason" class="text-danger"></span>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">Save (Pending)</button>
+                        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Show From/To time only for partial day leave.
+        (function () {
+            var type = document.getElementById('ExceptionType');
+            var row = document.getElementById('timeRow');
+            function toggle() {
+                row.style.display = type.value === '@ScheduleExceptionTypes.PartialDay' ? '' : 'none';
+            }
+            type.addEventListener('change', toggle);
+            toggle();
+        })();
+    </script>
+}

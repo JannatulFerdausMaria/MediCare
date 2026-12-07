@@ -1,0 +1,72 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.PrescriptionListViewModel
+
+@{
+    ViewData["Title"] = "Prescriptions";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h3>Prescriptions</h3>
+            <p class="text-muted mb-0">Write a prescription from the <a asp-controller="Consultation" asp-action="Index">consultation</a> screen ("Write Prescription").</p>
+        </div>
+    </div>
+
+    <partial name="_AppointmentAlerts" />
+
+    <form method="get" asp-action="Index" class="row g-2 mb-3">
+        <div class="col-auto">
+            <input type="date" name="date" value="@Model.Date?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-auto">
+            <select name="status" class="form-select">
+                <option value="">All status</option>
+                @foreach (var s in PrescriptionStatus.All)
+                {
+                    <option value="@s" selected="@(Model.Status == s)">@PrescriptionHelper.StatusText(s)</option>
+                }
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a asp-action="Index" asp-route-all="true" class="btn btn-outline-secondary">All dates</a>
+        </div>
+    </form>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>No</th><th>Date</th><th>Patient</th><th>Doctor</th><th>Medicines</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Items.Any())
+                    {
+                        <tr><td colspan="7" class="text-center text-muted">No prescriptions.</td></tr>
+                    }
+                    @foreach (var rx in Model.Items)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@rx.PrescriptionNo</td>
+                            <td>@rx.IssuedAt.ToString("dd MMM yyyy hh:mm tt")</td>
+                            <td>@rx.Patient?.FullName <div class="small text-muted">@rx.Patient?.PatientNo</div></td>
+                            <td>@rx.Doctor?.FullName</td>
+                            <td class="small">@string.Join(", ", rx.PrescriptionItems.OrderBy(i => i.PrescriptionItemId).Select(i => i.MedicineName))</td>
+                            <td><span class="badge @PrescriptionHelper.BadgeClass(rx.Status)">@PrescriptionHelper.StatusText(rx.Status)</span></td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Details" asp-route-id="@rx.PrescriptionId" class="btn btn-sm btn-outline-primary">Open</a>
+                                @if (rx.Status != PrescriptionStatus.Draft)
+                                {
+                                    <a asp-action="Print" asp-route-id="@rx.PrescriptionId" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i></a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

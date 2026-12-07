@@ -11,4 +11,8 @@ public interface IScheduleExceptionRepository
     Task AddAsync(ScheduleException entity);
     Task UpdateAsync(ScheduleException entity);
     Task DeleteAsync(int scheduleExceptionId);
+
+    // All exceptions of one assignment that touch the date range [fromDate, toDate].
+    Task<IEnumerable<ScheduleException>> GetByAssignmentInRangeAsync(
+        int doctorBranchDepartmentId, DateTime fromDate, DateTime toDate);
 }

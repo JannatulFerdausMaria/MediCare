@@ -1,11 +1,11 @@
-﻿@using MediCare.Framework
+@using MediCare.Framework
 @{
     // Current controller name, used to highlight the active menu item.
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
 
     string ActiveClass(string controller) =>
-            string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase)
-                ? "active" : string.Empty;
+        string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase)
+            ? "active" : string.Empty;
 
     var isAdmin = User.IsInRole(AppRoles.SystemAdministrator);
 
@@ -63,10 +63,10 @@
                 border-bottom: 1px solid #334155;
             }
 
-                .brand i {
-                    color: #38bdf8;
-                    margin-right: 8px;
-                }
+            .brand i {
+                color: #38bdf8;
+                margin-right: 8px;
+            }
 
             .menu-title {
                 padding: 20px 20px 8px;
@@ -89,16 +89,16 @@
                 transition: 0.2s;
             }
 
-                .sidebar a:hover,
-                .sidebar a.active {
-                    background: #2563eb;
-                    color: white;
-                }
+            .sidebar a:hover,
+            .sidebar a.active {
+                background: #2563eb;
+                color: white;
+            }
 
-                .sidebar a i {
-                    font-size: 17px;
-                    width: 20px;
-                }
+            .sidebar a i {
+                font-size: 17px;
+                width: 20px;
+            }
 
             /* Main Content */
             .main-content {
@@ -120,11 +120,11 @@
                 z-index: 900;
             }
 
-                .topbar h5 {
-                    margin: 0;
-                    font-weight: 600;
-                    color: #1e293b;
-                }
+            .topbar h5 {
+                margin: 0;
+                font-weight: 600;
+                color: #1e293b;
+            }
 
             .admin-profile {
                 display: flex;
@@ -172,10 +172,10 @@
                     padding: 23px 5px;
                 }
 
-                    .brand i {
-                        font-size: 23px;
-                        margin: 0;
-                    }
+                .brand i {
+                    font-size: 23px;
+                    margin: 0;
+                }
 
                 .menu-title,
                 .sidebar a span {
@@ -247,9 +247,87 @@
                 <span>Doctors</span>
             </a>
 
+            <a asp-controller="Specialty" asp-action="Index" class="@ActiveClass("Specialty")">
+                <i class="bi bi-bookmark-star"></i>
+                <span>Specialties</span>
+            </a>
+
             <a asp-controller="DoctorBranchDepartment" asp-action="Index" class="@ActiveClass("DoctorBranchDepartment")">
                 <i class="bi bi-person-lines-fill"></i>
                 <span>Doctor Assignments</span>
+            </a>
+
+            <a asp-controller="DoctorSchedule" asp-action="Index" class="@ActiveClass("DoctorSchedule")">
+                <i class="bi bi-calendar-week"></i>
+                <span>Doctor Schedules</span>
+            </a>
+
+            <a asp-controller="ScheduleException" asp-action="Index" class="@ActiveClass("ScheduleException")">
+                <i class="bi bi-calendar-x"></i>
+                <span>Doctor Leave</span>
+            </a>
+
+            <div class="menu-title">Appointments</div>
+
+            <a asp-controller="Appointment" asp-action="Index" class="@ActiveClass("Appointment")">
+                <i class="bi bi-calendar-check"></i>
+                <span>Appointments</span>
+            </a>
+
+            <div class="menu-title">Queue</div>
+
+            <a asp-controller="QueueCheckIn" asp-action="Index" class="@ActiveClass("QueueCheckIn")">
+                <i class="bi bi-box-arrow-in-right"></i>
+                <span>Check-in &amp; Token</span>
+            </a>
+
+            <a asp-controller="Queue" asp-action="Index" class="@ActiveClass("Queue")">
+                <i class="bi bi-people"></i>
+                <span>Patient Queue</span>
+            </a>
+
+            <a asp-controller="QueueDisplay" asp-action="Index" target="_blank">
+                <i class="bi bi-tv"></i>
+                <span>Queue Display</span>
+            </a>
+
+            <div class="menu-title">Clinical</div>
+
+            <a asp-controller="Consultation" asp-action="Index" class="@ActiveClass("Consultation")">
+                <i class="bi bi-journal-medical"></i>
+                <span>Consultations</span>
+            </a>
+
+            <a asp-controller="PatientHistory" asp-action="Index" class="@ActiveClass("PatientHistory")">
+                <i class="bi bi-clock-history"></i>
+                <span>Patient History</span>
+            </a>
+
+            <a asp-controller="Prescription" asp-action="Index" class="@ActiveClass("Prescription")">
+                <i class="bi bi-capsule"></i>
+                <span>Prescriptions</span>
+            </a>
+
+            <div class="menu-title">Billing</div>
+
+            <a asp-controller="Invoice" asp-action="ToBill" class="@ActiveClass("Invoice")">
+                <i class="bi bi-receipt"></i>
+                <span>Invoices</span>
+            </a>
+
+            <a asp-controller="Payment" asp-action="Index" class="@ActiveClass("Payment")">
+                <i class="bi bi-cash-stack"></i>
+                <span>Payments &amp; Refunds</span>
+            </a>
+
+            <a asp-controller="Invoice" asp-action="Approvals">
+                <i class="bi bi-check2-square"></i>
+                <span>Discount Approvals</span>
+            </a>
+
+            <a asp-controller="ServicePrice" asp-action="Index" class="@ActiveClass("ServicePrice")">
+                <i class="bi bi-tags"></i>
+                <span>Service Prices</span>
             </a>
         }
         else
@@ -258,14 +336,110 @@
                 <i class="bi bi-grid"></i>
                 <span>Dashboard</span>
             </a>
+
+            @if (User.IsInRole(AppRoles.BranchManager))
+            {
+                <div class="menu-title">Doctors</div>
+
+                <a asp-controller="DoctorSchedule" asp-action="Index" class="@ActiveClass("DoctorSchedule")">
+                    <i class="bi bi-calendar-week"></i>
+                    <span>Doctor Schedules</span>
+                </a>
+
+                <a asp-controller="ScheduleException" asp-action="Index" class="@ActiveClass("ScheduleException")">
+                    <i class="bi bi-calendar-x"></i>
+                    <span>Doctor Leave</span>
+                </a>
+            }
+
+            @if (User.IsInRole(AppRoles.BranchManager) || User.IsInRole(AppRoles.Receptionist))
+            {
+                <div class="menu-title">Appointments</div>
+
+                <a asp-controller="Appointment" asp-action="Index" class="@ActiveClass("Appointment")">
+                    <i class="bi bi-calendar-check"></i>
+                    <span>Appointments</span>
+                </a>
+            }
+
+            <div class="menu-title">Queue</div>
+
+            @if (User.IsInRole(AppRoles.BranchManager) || User.IsInRole(AppRoles.Receptionist))
+            {
+                <a asp-controller="QueueCheckIn" asp-action="Index" class="@ActiveClass("QueueCheckIn")">
+                    <i class="bi bi-box-arrow-in-right"></i>
+                    <span>Check-in &amp; Token</span>
+                </a>
+            }
+
+            @if (User.IsInRole(AppRoles.BranchManager) || User.IsInRole(AppRoles.Doctor) || User.IsInRole(AppRoles.Nurse))
+            {
+                <a asp-controller="Queue" asp-action="Index" class="@ActiveClass("Queue")">
+                    <i class="bi bi-people"></i>
+                    <span>Patient Queue</span>
+                </a>
+            }
+
+            <a asp-controller="QueueDisplay" asp-action="Index" target="_blank">
+                <i class="bi bi-tv"></i>
+                <span>Queue Display</span>
+            </a>
+
+            @if (User.IsInRole(AppRoles.Doctor) || User.IsInRole(AppRoles.Nurse))
+            {
+                <div class="menu-title">Clinical</div>
+
+                <a asp-controller="Consultation" asp-action="Index" class="@ActiveClass("Consultation")">
+                    <i class="bi bi-journal-medical"></i>
+                    <span>Consultations</span>
+                </a>
+
+                <a asp-controller="PatientHistory" asp-action="Index" class="@ActiveClass("PatientHistory")">
+                    <i class="bi bi-clock-history"></i>
+                    <span>Patient History</span>
+                </a>
+
+                <a asp-controller="Prescription" asp-action="Index" class="@ActiveClass("Prescription")">
+                    <i class="bi bi-capsule"></i>
+                    <span>Prescriptions</span>
+                </a>
+            }
+
+            @if (User.IsInRole(AppRoles.BranchManager) || User.IsInRole(AppRoles.Receptionist))
+            {
+                <div class="menu-title">Billing</div>
+
+                <a asp-controller="Invoice" asp-action="ToBill" class="@ActiveClass("Invoice")">
+                    <i class="bi bi-receipt"></i>
+                    <span>Invoices</span>
+                </a>
+
+                <a asp-controller="Payment" asp-action="Index" class="@ActiveClass("Payment")">
+                    <i class="bi bi-cash-stack"></i>
+                    <span>Payments &amp; Refunds</span>
+                </a>
+            }
+
+            @if (User.IsInRole(AppRoles.BranchManager))
+            {
+                <a asp-controller="Invoice" asp-action="Approvals">
+                    <i class="bi bi-check2-square"></i>
+                    <span>Discount Approvals</span>
+                </a>
+
+                <a asp-controller="ServicePrice" asp-action="Index" class="@ActiveClass("ServicePrice")">
+                    <i class="bi bi-tags"></i>
+                    <span>Service Prices</span>
+                </a>
+            }
         }
 
         @*
-            Menu items for modules that are not built yet (Patients, Appointments,
-            Consultations, Prescriptions, Invoices, Payments, Reports, Users, Settings)
+            Menu items for modules that are not built yet (Patients,
+            Reports, Users, Settings)
             are added here when each module is implemented, so no link leads to a missing page.
         *@
- 
+
         <div class="menu-title">Account</div>
 
         <form asp-controller="Account"
@@ -333,6 +507,3 @@
 </body>
 </html>
 
-
- 
- 

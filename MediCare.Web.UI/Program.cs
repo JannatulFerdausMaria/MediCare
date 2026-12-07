@@ -36,6 +36,9 @@ builder.Services.AddIdentity<ApplicationUser, Role>(options =>
 
 builder.Services.AddFacade();
 
+// Every minute: unconfirmed appointment holds become Expired and the slot is freed.
+builder.Services.AddHostedService<AppointmentExpiryService>();
+
 // First admin account settings (email/password) come from configuration.
 // Development: User Secrets. Production: environment variables.
 // Used only when the database has no System Administrator yet.

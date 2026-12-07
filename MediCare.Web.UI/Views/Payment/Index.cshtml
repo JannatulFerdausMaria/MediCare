@@ -1,0 +1,124 @@
+@using MediCare.Framework
+@using MediCare.Facade.Implementation
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.PaymentListViewModel
+
+@{
+    ViewData["Title"] = "Payments";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="mb-3">
+        <h3>Billing</h3>
+        <p class="text-muted mb-0">Payments are taken from the invoice screen. Online payments become <b>Successful</b> only when the gateway confirms them.</p>
+    </div>
+
+    <partial name="~/Views/Invoice/_BillingTabs.cshtml" />
+    <partial name="_AppointmentAlerts" />
+
+    <form method="get" asp-action="Index" class="row g-2 mb-3">
+        <div class="col-auto">
+            <input type="date" name="date" value="@Model.Date?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-auto">
+            <select name="method" class="form-select">
+                <option value="">All methods</option>
+                @foreach (var m in PaymentMethod.All)
+                {
+                    <option value="@m" selected="@(Model.Method == m)">@PaymentMethod.Label(m)</option>
+                }
+            </select>
+        </div>
+        <div class="col-auto">
+            <select name="status" class="form-select">
+                <option value="">All status</option>
+                @foreach (var s in PaymentStatus.All)
+                {
+                    <option value="@s" selected="@(Model.Status == s)">@s</option>
+                }
+            </select>
+        </div>
+        <div class="col-auto">
+            <input type="text" name="q" value="@Model.Search" class="form-control" placeholder="Invoice no, patient, phone, reference" />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Search</button>
+            <a asp-action="Index" asp-route-all="true" class="btn btn-outline-secondary">All dates</a>
+        </div>
+    </form>
+
+    @if (Model.Date.HasValue)
+    {
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-white fw-semibold">Collection on @Model.Date.Value.ToString("dd MMM yyyy")</div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light"><tr><th>Method</th><th class="text-end">Received</th><th class="text-end">Refunded</th><th class="text-end">Net</th></tr></thead>
+                    <tbody>
+                        @foreach (var m in PaymentMethod.All)
+                        {
+                            var got = Model.Received(m);
+                            var back = Model.RefundedBy(m);
+                            <tr>
+                                <td><i class="bi @PaymentHelper.MethodIcon(m)"></i> @PaymentMethod.Label(m)</td>
+                                <td class="text-end">@BillingHelper.Money(got)</td>
+                                <td class="text-end">@(back == 0 ? "-" : "- " + BillingHelper.Money(back))</td>
+                                <td class="text-end fw-semibold">@BillingHelper.Money(got - back)</td>
+                            </tr>
+                        }
+                        <tr class="fw-bold">
+                            <td>Total</td>
+                            <td class="text-end">@BillingHelper.Money(PaymentMethod.All.Sum(Model.Received))</td>
+                            <td class="text-end">- @BillingHelper.Money(PaymentMethod.All.Sum(Model.RefundedBy))</td>
+                            <td class="text-end">@BillingHelper.Money(PaymentMethod.All.Sum(Model.Received) - PaymentMethod.All.Sum(Model.RefundedBy))</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            @if (Model.Method is not null || Model.Status is not null || Model.Search is not null)
+            {
+                <div class="card-footer small text-muted">Summary uses the filtered list.</div>
+            }
+        </div>
+    }
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Receipt</th><th>When</th><th>Invoice</th><th>Patient</th><th>Method</th><th>Reference</th><th class="text-end">Amount</th><th class="text-end">Refunded</th><th>Status</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Items.Any())
+                        {
+                            <tr><td colspan="10" class="text-center text-muted py-4">No payments.</td></tr>
+                        }
+                        @foreach (var p in Model.Items)
+                        {
+                            var refunded = PaymentCalculator.RefundCompleted(p);
+                            <tr>
+                                <td class="fw-semibold">@PaymentRules.ReceiptNo(p.PaymentId)</td>
+                                <td class="text-nowrap">@((p.PaidAt ?? p.CreatedAt).ToString("dd MMM hh:mm tt"))</td>
+                                <td><a asp-controller="Invoice" asp-action="Details" asp-route-id="@p.InvoiceId">@p.Invoice.InvoiceNo</a></td>
+                                <td>@p.Invoice.Patient?.FullName <div class="small text-muted">@p.Invoice.Patient?.Phone</div></td>
+                                <td><i class="bi @PaymentHelper.MethodIcon(p.PaymentMethod)"></i> @PaymentMethod.Label(p.PaymentMethod)</td>
+                                <td class="small text-break">@p.GatewayTxnId</td>
+                                <td class="text-end">@BillingHelper.Money(p.Amount)</td>
+                                <td class="text-end">@(refunded == 0 ? "-" : BillingHelper.Money(refunded))</td>
+                                <td><span class="badge @PaymentHelper.PaymentBadge(p.Status)">@p.Status</span></td>
+                                <td class="text-end">
+                                    @if (p.Status == PaymentStatus.Successful)
+                                    {
+                                        <a asp-action="Receipt" asp-route-paymentId="@p.PaymentId" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-printer"></i> Receipt</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

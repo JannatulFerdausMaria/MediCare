@@ -1,0 +1,135 @@
+@using MediCare.Framework
+@model IEnumerable<MediCare.Entities.ScheduleException>
+
+@{
+    ViewData["Title"] = "Doctor Leave";
+    Layout = "_PrivateLayout";
+
+    string currentStatus = ViewBag.Status as string ?? "";
+    string Time(TimeSpan? t) => t.HasValue ? DateTime.Today.Add(t.Value).ToString("hh:mm tt") : "";
+
+    string StatusBadge(string s) => s switch
+    {
+        ScheduleExceptionStatus.Pending => "bg-warning text-dark",
+        ScheduleExceptionStatus.Approved => "bg-success",
+        ScheduleExceptionStatus.Rejected => "bg-danger",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3>Doctor Leave / Unavailability</h3>
+            <p class="text-muted mb-0">Approved leave blocks the doctor's slots. Pending leave does not.</p>
+        </div>
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Add Leave
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <ul class="nav nav-pills mb-3">
+        <li class="nav-item">
+            <a class="nav-link @(currentStatus == "" ? "active" : "")" asp-action="Index">All</a>
+        </li>
+        @foreach (var s in ScheduleExceptionStatus.All)
+        {
+            <li class="nav-item">
+                <a class="nav-link @(currentStatus == s ? "active" : "")" asp-action="Index" asp-route-status="@s">@s</a>
+            </li>
+        }
+    </ul>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Doctor</th>
+                            <th>Branch - Department</th>
+                            <th>Type</th>
+                            <th>Dates</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                            <th>Reviewed By</th>
+                            <th style="width:200px">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Any())
+                        {
+                            @foreach (var item in Model)
+                            {
+                                var a = item.DoctorBranchDepartment;
+                                <tr>
+                                    <td>@(a?.Doctor?.FullName ?? "N/A")</td>
+                                    <td>@(a?.BranchDepartment?.Branch?.BranchName) - @(a?.BranchDepartment?.Department?.DepartmentName)</td>
+                                    <td>@ScheduleExceptionTypes.DisplayName(item.ExceptionType)</td>
+                                    <td>
+                                        @item.StartDate.ToString("dd MMM yyyy")
+                                        @if (item.EndDate.Date != item.StartDate.Date)
+                                        {
+                                            <text> → @item.EndDate.ToString("dd MMM yyyy")</text>
+                                        }
+                                        @if (item.StartTime.HasValue)
+                                        {
+                                            <div class="small text-muted">@Time(item.StartTime) - @Time(item.EndTime)</div>
+                                        }
+                                    </td>
+                                    <td>@item.Reason</td>
+                                    <td><span class="badge @StatusBadge(item.Status)">@item.Status</span></td>
+                                    <td>@(item.ApprovedByUser?.Email ?? "-")</td>
+                                    <td>
+                                        <div class="d-flex gap-1 flex-wrap">
+                                            @if (item.Status == ScheduleExceptionStatus.Pending)
+                                            {
+                                                <form asp-action="Approve" asp-route-id="@item.ScheduleExceptionId" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                                                </form>
+                                                <form asp-action="Reject" asp-route-id="@item.ScheduleExceptionId" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                                                </form>
+                                            }
+                                            @if (item.Status == ScheduleExceptionStatus.Pending || item.Status == ScheduleExceptionStatus.Approved)
+                                            {
+                                                <form asp-action="Cancel" asp-route-id="@item.ScheduleExceptionId" method="post"
+                                                      onsubmit="return confirm('Cancel this leave?');">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="btn btn-sm btn-secondary">Cancel</button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="8" class="text-center text-muted">No leave records found.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

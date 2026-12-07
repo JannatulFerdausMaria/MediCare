@@ -1,0 +1,179 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.PrescriptionPrintViewModel
+
+@{
+    Layout = null;
+    var d = Model.Details;
+    var rx = d.Prescription;
+    var p = rx.Patient;
+    var doc = rx.Doctor;
+    var v = d.LastVitals;
+    int? age = p?.DateOfBirth is null ? null : (int)((DateTime.Today - p.DateOfBirth.Value).TotalDays / 365.25);
+    var allergies = d.AllergyNotes.SelectMany(a => MedicineSafety.SplitAllergies(a.Text)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    var cancelled = rx.Status == PrescriptionStatus.Cancelled;
+    var cc = d.Note(ClinicalNoteType.ChiefComplaint);
+    var dx = d.Note(ClinicalNoteType.Diagnosis);
+    var plan = d.Note(ClinicalNoteType.Plan);
+    var followUp = d.Consultation?.FollowUpDate;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@rx.PrescriptionNo - MediCare</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: "Segoe UI", Arial, sans-serif; color: #222; background: #eef1f4; margin: 0; }
+        .toolbar { max-width: 210mm; margin: 16px auto 0; display: flex; gap: 8px; }
+        .toolbar a, .toolbar button { padding: 8px 16px; border-radius: 6px; border: 1px solid #0d6efd; background: #fff; color: #0d6efd; text-decoration: none; font-size: 14px; cursor: pointer; }
+        .toolbar button { background: #0d6efd; color: #fff; }
+        .paper { position: relative; background: #fff; max-width: 210mm; min-height: 270mm; margin: 12px auto 24px; padding: 14mm 14mm 20mm; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+        .head { display: flex; justify-content: space-between; border-bottom: 3px solid #087f8c; padding-bottom: 10px; }
+        .head h1 { margin: 0; font-size: 24px; color: #087f8c; }
+        .head .small, .small { font-size: 12px; color: #555; }
+        .doctor { text-align: right; }
+        .doctor .name { font-size: 18px; font-weight: 700; }
+        .patient { display: flex; flex-wrap: wrap; gap: 6px 24px; border-bottom: 1px solid #ccc; padding: 8px 0; font-size: 14px; }
+        .patient b { font-weight: 600; }
+        .body { display: flex; gap: 16px; margin-top: 12px; }
+        .left { width: 34%; border-right: 1px solid #ddd; padding-right: 12px; font-size: 13px; }
+        .left h4 { margin: 10px 0 2px; font-size: 13px; color: #087f8c; text-transform: uppercase; }
+        .left p { margin: 0; white-space: pre-wrap; }
+        .right { flex: 1; }
+        .rx { font-size: 34px; font-weight: 700; font-family: Georgia, serif; color: #087f8c; margin: 0 0 6px; }
+        ol.meds { padding-left: 20px; margin: 0; }
+        ol.meds li { margin-bottom: 10px; font-size: 14px; }
+        ol.meds .med { font-weight: 700; font-size: 15px; }
+        .allergy { border: 2px solid #c62828; color: #c62828; padding: 4px 8px; font-weight: 700; font-size: 13px; margin-top: 8px; }
+        .advice { margin-top: 14px; border-top: 1px dashed #bbb; padding-top: 8px; font-size: 14px; white-space: pre-wrap; }
+        .foot { position: absolute; left: 14mm; right: 14mm; bottom: 10mm; display: flex; justify-content: space-between; align-items: flex-end; font-size: 12px; color: #555; }
+        .sign { text-align: center; border-top: 1px solid #333; padding-top: 4px; min-width: 60mm; color: #222; }
+        .stamp { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%) rotate(-25deg); font-size: 72px; font-weight: 800; color: rgba(198,40,40,.18); border: 8px solid rgba(198,40,40,.18); padding: 4px 24px; pointer-events: none; }
+        @@media print {
+            body { background: #fff; }
+            .toolbar { display: none; }
+            .paper { box-shadow: none; margin: 0; max-width: none; min-height: 0; height: 100vh; padding: 10mm; }
+            @@page { size: A4; margin: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <a href="@Model.BackUrl">&larr; Back</a>
+        @if (!cancelled)
+        {
+            <button type="button" onclick="window.print()">Print</button>
+        }
+    </div>
+
+    <div class="paper">
+        @if (cancelled)
+        {
+            <div class="stamp">CANCELLED</div>
+        }
+
+        <div class="head">
+            <div>
+                <h1>MediCare</h1>
+                <div class="small">@d.BranchName</div>
+                <div class="small">@d.BranchAddress</div>
+                <div class="small">@(string.IsNullOrEmpty(d.BranchPhone) ? "" : "Phone: " + d.BranchPhone)</div>
+            </div>
+            <div class="doctor">
+                <div class="name">@doc?.FullName</div>
+                <div class="small">@doc?.Qualification</div>
+                <div class="small">@d.DepartmentName</div>
+                <div class="small">Reg. No: @doc?.RegistrationNumber</div>
+            </div>
+        </div>
+
+        <div class="patient">
+            <div><b>Name:</b> @p?.FullName</div>
+            <div><b>ID:</b> @p?.PatientNo</div>
+            <div><b>Age:</b> @(age.HasValue ? $"{age} y" : "-")</div>
+            <div><b>Sex:</b> @p?.Gender</div>
+            <div><b>Date:</b> @((rx.FinalizedAt ?? rx.IssuedAt).ToString("dd MMM yyyy"))</div>
+            <div><b>Rx No:</b> @rx.PrescriptionNo</div>
+        </div>
+
+        <div class="body">
+            <div class="left">
+                @if (!string.IsNullOrWhiteSpace(cc))
+                {
+                    <h4>Chief Complaint</h4>
+                    <p>@cc</p>
+                }
+                @if (v is not null)
+                {
+                    <h4>Vitals</h4>
+                    <p>@string.Join("\n", new[]
+                       {
+                           v.BloodPressure is null ? null : $"BP: {v.BloodPressure} mmHg",
+                           v.Pulse is null ? null : $"Pulse: {v.Pulse:0} /min",
+                           v.Temperature is null ? null : $"Temp: {v.Temperature:0.#} °F",
+                           v.SpO2 is null ? null : $"SpO2: {v.SpO2:0} %",
+                           v.Weight is null ? null : $"Weight: {v.Weight:0.#} kg"
+                       }.Where(x => x is not null))</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(dx))
+                {
+                    <h4>Diagnosis</h4>
+                    <p>@dx</p>
+                }
+                @if (allergies.Any())
+                {
+                    <div class="allergy">ALLERGY: @string.Join(", ", allergies)</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(plan))
+                {
+                    <h4>Plan / Investigation</h4>
+                    <p>@plan</p>
+                }
+            </div>
+
+            <div class="right">
+                <div class="rx">&#8478;</div>
+                <ol class="meds">
+                    @foreach (var i in rx.PrescriptionItems.OrderBy(i => i.PrescriptionItemId))
+                    {
+                        <li>
+                            <span class="med">@i.MedicineName @i.Strength</span>
+                            <div>@i.Dose &nbsp;·&nbsp; @i.Frequency &nbsp;·&nbsp; @i.DurationDays day@(i.DurationDays == 1 ? "" : "s") &nbsp;·&nbsp; Qty @i.Quantity.ToString("0.##")</div>
+                            @if (!string.IsNullOrWhiteSpace(i.Instructions))
+                            {
+                                <div class="small">@i.Instructions</div>
+                            }
+                        </li>
+                    }
+                </ol>
+
+                @if (!string.IsNullOrWhiteSpace(rx.Notes))
+                {
+                    <div class="advice"><b>Advice:</b>
+@rx.Notes</div>
+                }
+                @if (followUp.HasValue)
+                {
+                    <div class="advice"><b>Follow-up:</b> @followUp.Value.ToString("dd MMM yyyy")</div>
+                }
+            </div>
+        </div>
+
+        <div class="foot">
+            <div>
+                Valid until: @(rx.ValidUntil?.ToString("dd MMM yyyy") ?? "-")<br />
+                @if (cancelled)
+                {
+                    <span style="color:#c62828">This prescription was cancelled and replaced. Do not use.</span>
+                }
+                else
+                {
+                    <span>Computer generated prescription · @rx.PrescriptionNo</span>
+                }
+            </div>
+            <div class="sign">@doc?.FullName<br /><span class="small">Signature</span></div>
+        </div>
+    </div>
+</body>
+</html>

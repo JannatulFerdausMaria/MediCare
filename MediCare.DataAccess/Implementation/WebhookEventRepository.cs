@@ -35,6 +35,28 @@ public class WebhookEventRepository : IWebhookEventRepository
         await _context.SaveChangesAsync();
     }
 
+    // ---------------- Payment & Refund module (Task 11) ----------------
+
+    public async Task<WebhookEvent?> FindAsync(string providerName, string eventId)
+    {
+        return await _context.Set<WebhookEvent>()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(e => e.ProviderName == providerName && e.EventId == eventId);
+    }
+
+    public async Task<List<WebhookEvent>> GetRecentAsync(int count)
+    {
+        return await _context.Set<WebhookEvent>()
+            .AsNoTracking()
+            .OrderByDescending(e => e.WebhookEventId)
+            .Take(count)
+            .ToListAsync();
+    }
+
+    public void Add(WebhookEvent webhookEvent) => _context.Set<WebhookEvent>().Add(webhookEvent);
+
+    public Task SaveAsync() => _context.SaveChangesAsync();
+
     public async Task DeleteAsync(long webhookEventId)
     {
         var entity = await _context.Set<WebhookEvent>().FindAsync(webhookEventId);

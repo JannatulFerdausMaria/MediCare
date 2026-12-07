@@ -1,0 +1,45 @@
+@model MediCare.Web.UI.Models.SpecialtyFormViewModel
+@{
+    var isEdit = Model.SpecialtyId > 0;
+    ViewData["Title"] = isEdit ? "Edit Specialty" : "Add Specialty";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <h2 class="fw-bold mb-1">@ViewData["Title"]</h2>
+    <p class="text-muted">For example: CARD - Cardiology.</p>
+
+    <div class="card border-0 shadow-sm" style="max-width:720px">
+        <div class="card-body">
+            <form method="post" asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@(isEdit ? Model.SpecialtyId : null)">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="SpecialtyCode" class="form-label"></label>
+                    <input asp-for="SpecialtyCode" class="form-control" />
+                    <span asp-validation-for="SpecialtyCode" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="SpecialtyName" class="form-label"></label>
+                    <input asp-for="SpecialtyName" class="form-control" />
+                    <span asp-validation-for="SpecialtyName" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Save</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

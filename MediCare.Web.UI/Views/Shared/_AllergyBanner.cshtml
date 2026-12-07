@@ -1,0 +1,22 @@
+@model List<MediCare.Facade.Models.KnownAllergy>
+@* Drug allergies of the patient (Task 9). Written in the "Drug Allergies" note of a consultation. *@
+@{
+    var real = Model.Where(a => MediCare.Framework.MedicineSafety.SplitAllergies(a.Text).Any()).ToList();
+}
+@if (real.Any())
+{
+    <div class="alert alert-danger py-2 mb-3">
+        <i class="bi bi-exclamation-octagon-fill"></i>
+        <strong>Drug allergy:</strong>
+        @string.Join("; ", real.Select(a => a.Text).Distinct())
+        <span class="small">(recorded @real.First().RecordedAt.ToString("dd MMM yyyy"))</span>
+    </div>
+}
+else if (Model.Any())
+{
+    <div class="alert alert-light border py-2 mb-3 small"><i class="bi bi-check-circle text-success"></i> No known drug allergy (@Model.First().Text).</div>
+}
+else
+{
+    <div class="alert alert-light border py-2 mb-3 small text-muted"><i class="bi bi-question-circle"></i> Drug allergies not recorded yet. Ask the patient and write it in the "Drug Allergies" note.</div>
+}

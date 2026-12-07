@@ -265,6 +265,16 @@
 
                         @Html.AntiForgeryToken()
 
+                        <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+
+                        @if (!string.IsNullOrEmpty(ViewData["ReturnUrl"] as string))
+                        {
+                            <div class="alert alert-info small">
+                                Your selected doctor and time are saved.
+                                After registration you will go straight to the booking.
+                            </div>
+                        }
+
                         <div asp-validation-summary="ModelOnly"
                              class="text-danger small mb-3"></div>
 
@@ -447,6 +457,7 @@
                         </span>
                         <a asp-controller="Account"
                            asp-action="Login"
+                           asp-route-returnUrl="@ViewData["ReturnUrl"]"
                            class="login-link ms-1">
                             Sign In
                         </a>

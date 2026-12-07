@@ -1,0 +1,56 @@
+@model MediCare.Web.UI.Models.DoctorScheduleViewModel
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3"></div>
+
+<div class="mb-3">
+    <label asp-for="DoctorBranchDepartmentId" class="form-label"></label>
+    <select asp-for="DoctorBranchDepartmentId" asp-items="ViewBag.Assignments" class="form-select">
+        <option value="">-- Select Doctor Assignment --</option>
+    </select>
+    <span asp-validation-for="DoctorBranchDepartmentId" class="text-danger"></span>
+    <div class="form-text">Only active doctor assignments are listed (Doctors → Doctor Assignments).</div>
+</div>
+
+<div class="row">
+    <div class="col-md-4 mb-3">
+        <label asp-for="DayOfWeek" class="form-label"></label>
+        <select asp-for="DayOfWeek" asp-items="ViewBag.Days" class="form-select"></select>
+        <span asp-validation-for="DayOfWeek" class="text-danger"></span>
+    </div>
+    <div class="col-md-4 mb-3">
+        <label asp-for="StartTime" class="form-label"></label>
+        <input asp-for="StartTime" type="time" class="form-control" />
+        <span asp-validation-for="StartTime" class="text-danger"></span>
+    </div>
+    <div class="col-md-4 mb-3">
+        <label asp-for="EndTime" class="form-label"></label>
+        <input asp-for="EndTime" type="time" class="form-control" />
+        <span asp-validation-for="EndTime" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="SlotDurationMinutes" class="form-label"></label>
+        <input asp-for="SlotDurationMinutes" class="form-control" />
+        <span asp-validation-for="SlotDurationMinutes" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="Capacity" class="form-label"></label>
+        <input asp-for="Capacity" class="form-control" />
+        <span asp-validation-for="Capacity" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="EffectiveFrom" class="form-label"></label>
+        <input asp-for="EffectiveFrom" class="form-control" />
+        <span asp-validation-for="EffectiveFrom" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="EffectiveTo" class="form-label"></label>
+        <input asp-for="EffectiveTo" class="form-control" />
+        <span asp-validation-for="EffectiveTo" class="text-danger"></span>
+    </div>
+</div>

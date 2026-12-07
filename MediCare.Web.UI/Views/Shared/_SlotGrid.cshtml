@@ -1,0 +1,61 @@
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.SlotGridViewModel
+
+@*
+    Slot buttons grouped by day.
+    Green = free (click to book), Grey = blocked / past / full.
+*@
+
+@if (!Model.Slots.Any())
+{
+    <div class="alert alert-warning">
+        No slots in these days. The doctor has no schedule here, or try the next week.
+    </div>
+}
+
+@foreach (var day in Model.Slots.GroupBy(s => s.Date).OrderBy(g => g.Key))
+{
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white d-flex justify-content-between">
+            <strong>@day.Key.ToString("dddd, dd MMM yyyy")</strong>
+            <span class="text-muted small">@day.Count(s => s.CanBook) of @day.Count() slots free</span>
+        </div>
+        <div class="card-body d-flex flex-wrap gap-2">
+            @foreach (var slot in day.OrderBy(s => s.StartTime))
+            {
+                var label = AppointmentHelper.Time(slot.StartTime);
+
+                if (slot.ScheduleSlotId == Model.CurrentSlotId)
+                {
+                    <span class="btn btn-sm btn-primary disabled" title="Current appointment time">@label (current)</span>
+                }
+                else if (slot.CanBook)
+                {
+                    <form method="post" action="@Model.ActionUrl" class="d-inline"
+                          onsubmit="return confirm('@Model.ConfirmText.Replace("'", "") (@label)');">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="scheduleSlotId" value="@slot.ScheduleSlotId" />
+                        @foreach (var field in Model.Hidden)
+                        {
+                            <input type="hidden" name="@field.Key" value="@field.Value" />
+                        }
+                        <button type="submit"
+                                class="btn btn-sm btn-success @(slot.ScheduleSlotId == Model.SelectedSlotId ? "border border-3 border-warning fw-bold" : "")"
+                                title="@slot.Remaining of @slot.Capacity place(s) left">
+                            @label
+                            @if (slot.Capacity > 1)
+                            {
+                                <span class="badge bg-light text-dark ms-1">@slot.Remaining</span>
+                            }
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    var why = slot.IsBlocked ? slot.BlockReason : slot.IsPast ? "Time passed" : "Full";
+                    <span class="btn btn-sm btn-outline-secondary disabled" title="@why">@label - @why</span>
+                }
+            }
+        </div>
+    </div>
+}

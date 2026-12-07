@@ -1,0 +1,181 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.InvoicePrintViewModel
+
+@{
+    Layout = null;
+    var d = Model.Details;
+    var inv = d.Invoice;
+    var p = inv.Patient;
+    var cancelled = inv.Status == InvoiceStatus.Cancelled;
+    var paid = inv.Status == InvoiceStatus.Paid;
+    int? age = p?.DateOfBirth is null ? null : (int)((DateTime.Today - p.DateOfBirth.Value).TotalDays / 365.25);
+    var n = 0;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@inv.InvoiceNo - MediCare</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: "Segoe UI", Arial, sans-serif; color: #222; background: #eef1f4; margin: 0; }
+        .toolbar { max-width: 210mm; margin: 16px auto 0; display: flex; gap: 8px; }
+        .toolbar a, .toolbar button { padding: 8px 16px; border-radius: 6px; border: 1px solid #0d6efd; background: #fff; color: #0d6efd; text-decoration: none; font-size: 14px; cursor: pointer; }
+        .toolbar button { background: #0d6efd; color: #fff; }
+        .paper { position: relative; background: #fff; max-width: 210mm; min-height: 270mm; margin: 12px auto 24px; padding: 14mm 14mm 20mm; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+        .head { display: flex; justify-content: space-between; border-bottom: 3px solid #087f8c; padding-bottom: 10px; }
+        .head h1 { margin: 0; font-size: 24px; color: #087f8c; }
+        .small { font-size: 12px; color: #555; }
+        .title { text-align: right; }
+        .title .big { font-size: 22px; font-weight: 700; letter-spacing: 2px; }
+        .info { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid #ccc; font-size: 13px; }
+        .info div { line-height: 1.6; }
+        table.items { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
+        table.items th { background: #e8f4f5; text-align: left; padding: 6px; border-bottom: 2px solid #087f8c; }
+        table.items td { padding: 6px; border-bottom: 1px solid #e3e3e3; vertical-align: top; }
+        .r { text-align: right; }
+        table.totals { margin: 12px 0 0 auto; font-size: 14px; border-collapse: collapse; min-width: 75mm; }
+        table.totals td { padding: 4px 6px; }
+        table.totals .grand td { border-top: 2px solid #222; font-weight: 700; font-size: 16px; }
+        .words { margin-top: 10px; font-size: 12px; color: #555; }
+        .foot { position: absolute; left: 14mm; right: 14mm; bottom: 10mm; display: flex; justify-content: space-between; align-items: flex-end; font-size: 12px; color: #555; }
+        .sign { text-align: center; border-top: 1px solid #333; padding-top: 4px; min-width: 55mm; color: #222; }
+        .stamp { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%) rotate(-25deg); font-size: 72px; font-weight: 800; padding: 4px 24px; pointer-events: none; }
+        .stamp.cancel { color: rgba(198,40,40,.18); border: 8px solid rgba(198,40,40,.18); }
+        .stamp.paid { color: rgba(46,125,50,.18); border: 8px solid rgba(46,125,50,.18); }
+        @@media print {
+            body { background: #fff; }
+            .toolbar { display: none; }
+            .paper { box-shadow: none; margin: 0; max-width: none; min-height: 0; height: 100vh; padding: 10mm; }
+            @@page { size: A4; margin: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <a href="@Model.BackUrl">&larr; Back</a>
+        <button type="button" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+
+    <div class="paper">
+        @if (cancelled)
+        {
+            <div class="stamp cancel">CANCELLED</div>
+        }
+        else if (paid)
+        {
+            <div class="stamp paid">PAID</div>
+        }
+
+        <div class="head">
+            <div>
+                <h1>MediCare</h1>
+                <div class="small">@d.BranchName</div>
+                <div class="small">@d.BranchAddress</div>
+            </div>
+            <div class="title">
+                <div class="big">INVOICE</div>
+                <div><b>@inv.InvoiceNo</b></div>
+                <div class="small">Date: @((inv.FinalizedAt ?? inv.IssuedAt).ToString("dd MMM yyyy hh:mm tt"))</div>
+                <div class="small">Status: @InvoiceStatus.Label(inv.Status)</div>
+            </div>
+        </div>
+
+        <div class="info">
+            <div>
+                <b>Bill to</b><br />
+                @p?.FullName<br />
+                Patient No: @p?.PatientNo<br />
+                @p?.Phone @(age.HasValue ? $" · {age} y" : "") @(string.IsNullOrWhiteSpace(p?.Gender) ? "" : $" · {p!.Gender}")
+            </div>
+            <div class="r">
+                @if (d.Appointment is not null)
+                {
+                    <text>Visit: @d.Appointment.AppointmentNo<br /></text>
+                    <text>Doctor: @d.DoctorName<br /></text>
+                    <text>Department: @d.DepartmentName<br /></text>
+                }
+                @if (inv.DueDate.HasValue)
+                {
+                    <text>Due: @inv.DueDate.Value.ToString("dd MMM yyyy")</text>
+                }
+            </div>
+        </div>
+
+        <table class="items">
+            <thead>
+                <tr><th>#</th><th>Description</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Discount</th><th class="r">Tax</th><th class="r">Amount</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var i in d.Items)
+                {
+                    n++;
+                    <tr>
+                        <td>@n</td>
+                        <td>@i.Description<div class="small">@i.ItemType</div></td>
+                        <td class="r">@BillingHelper.Qty(i.Quantity)</td>
+                        <td class="r">@BillingHelper.Money(i.UnitPrice)</td>
+                        <td class="r">@(i.DiscountAmount == 0 ? "-" : BillingHelper.Money(i.DiscountAmount))</td>
+                        <td class="r">@(i.TaxAmount == 0 ? "-" : BillingHelper.Money(i.TaxAmount))</td>
+                        <td class="r">@BillingHelper.Money(i.LineTotal)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <table class="totals">
+            <tr><td>Subtotal</td><td class="r">@BillingHelper.Money(inv.Subtotal)</td></tr>
+            @if (inv.DiscountAmount > 0)
+            {
+                <tr><td>Discount (@d.DiscountPercent.ToString("0.##")%)</td><td class="r">- @BillingHelper.Money(inv.DiscountAmount)</td></tr>
+            }
+            <tr><td>Tax / VAT</td><td class="r">+ @BillingHelper.Money(inv.TaxAmount)</td></tr>
+            <tr class="grand"><td>Total (BDT)</td><td class="r">@BillingHelper.Money(inv.TotalAmount)</td></tr>
+            @if (!cancelled)
+            {
+                <tr><td>Paid</td><td class="r">@BillingHelper.Money(d.Balance.Paid - d.Balance.Refunded)</td></tr>
+                <tr><td><b>Balance due</b></td><td class="r"><b>@BillingHelper.Money(d.Balance.Outstanding)</b></td></tr>
+            }
+        </table>
+
+        @{
+            var received = inv.Payments.Where(x => x.Status == PaymentStatus.Successful).OrderBy(x => x.PaymentId).ToList();
+        }
+        @if (received.Any())
+        {
+            <table class="items" style="margin-top:18px">
+                <thead><tr><th>Payment</th><th>Date</th><th>Method</th><th>Reference</th><th class="r">Amount</th><th class="r">Refunded</th></tr></thead>
+                <tbody>
+                    @foreach (var pay in received)
+                    {
+                        var back = pay.Refunds.Where(r => r.Status == RefundStatus.Completed).Sum(r => r.RefundAmount);
+                        <tr>
+                            <td>@PaymentRules.ReceiptNo(pay.PaymentId)</td>
+                            <td>@((pay.PaidAt ?? pay.CreatedAt).ToString("dd MMM yyyy"))</td>
+                            <td>@PaymentMethod.Label(pay.PaymentMethod)</td>
+                            <td style="word-break:break-all">@pay.GatewayTxnId</td>
+                            <td class="r">@BillingHelper.Money(pay.Amount)</td>
+                            <td class="r">@(back == 0 ? "-" : BillingHelper.Money(back))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+
+        @if (cancelled)
+        {
+            <div class="words">This invoice was cancelled. Reason: @d.CancelReason</div>
+        }
+
+        <div class="foot">
+            <div>
+                Computer generated invoice · printed @DateTime.Now.ToString("dd MMM yyyy hh:mm tt")<br />
+                Thank you for choosing MediCare.
+            </div>
+            <div class="sign">Authorized signature</div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,112 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Entities.Appointment
+
+@*
+    Appointment summary + status history. Used by patient and staff Details pages.
+*@
+@{
+    var slot = Model.ScheduleSlot;
+    var assignment = slot.DoctorBranchDepartment;
+}
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+                <h5 class="mb-1">@Model.AppointmentNo</h5>
+                <span class="badge @AppointmentHelper.StatusBadge(Model.Status)">@Model.Status</span>
+            </div>
+            <div class="text-end">
+                <div class="fs-5 fw-bold">@slot.SlotDate.ToString("ddd, dd MMM yyyy")</div>
+                <div>@AppointmentHelper.Time(slot.StartTime) - @AppointmentHelper.Time(slot.EndTime)</div>
+            </div>
+        </div>
+
+        @if (Model.Status == AppointmentStatus.Pending && Model.ExpiresAt.HasValue)
+        {
+            <div class="alert alert-warning">
+                This slot is held for you until <strong>@Model.ExpiresAt.Value.ToString("hh:mm tt")</strong>.
+                Time left: <strong id="hold-countdown">--:--</strong>.
+                Press <strong>Confirm</strong> before that, otherwise the booking expires.
+            </div>
+            <script>
+                (function () {
+                    var seconds = @((int)Math.Max(0, (Model.ExpiresAt.Value - DateTime.Now).TotalSeconds));
+                    var box = document.getElementById('hold-countdown');
+                    function tick() {
+                        var m = Math.floor(seconds / 60), s = seconds % 60;
+                        box.textContent = m + ':' + (s < 10 ? '0' : '') + s;
+                        if (seconds <= 0) { location.reload(); return; }
+                        seconds--;
+                        setTimeout(tick, 1000);
+                    }
+                    tick();
+                })();
+            </script>
+        }
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="text-muted small">Patient</div>
+                <div>@Model.Patient?.FullName (@Model.Patient?.PatientNo)</div>
+                <div class="small text-muted">@Model.Patient?.Phone</div>
+            </div>
+            <div class="col-md-6">
+                <div class="text-muted small">Doctor</div>
+                <div>@assignment?.Doctor?.FullName</div>
+                <div class="small text-muted">
+                    @assignment?.BranchDepartment?.Branch?.BranchName - @assignment?.BranchDepartment?.Department?.DepartmentName
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-muted small">Fee</div>
+                <div>@Model.ConsultationFee.ToString("0.00")</div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-muted small">Booked via</div>
+                <div>@Model.BookingSource</div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-muted small">Booked at</div>
+                <div>@Model.CreatedAt.ToString("dd MMM yyyy hh:mm tt")</div>
+            </div>
+            @if (!string.IsNullOrEmpty(Model.CancellationReason))
+            {
+                <div class="col-md-3">
+                    <div class="text-muted small">Cancel reason</div>
+                    <div>@Model.CancellationReason</div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white"><strong>Status History</strong></div>
+    <div class="card-body p-0">
+        <table class="table table-sm mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>When</th>
+                    <th>From</th>
+                    <th>To</th>
+                    <th>By</th>
+                    <th>Note</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var h in Model.AppointmentStatusHistories.OrderBy(h => h.ChangedAt).ThenBy(h => h.AppointmentStatusHistoryId))
+                {
+                    <tr>
+                        <td>@h.ChangedAt.ToString("dd MMM yyyy hh:mm tt")</td>
+                        <td>@(h.OldStatus ?? "-")</td>
+                        <td><span class="badge @AppointmentHelper.StatusBadge(h.NewStatus)">@h.NewStatus</span></td>
+                        <td>@(h.ChangedByUser?.Email ?? "System")</td>
+                        <td>@h.Reason</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

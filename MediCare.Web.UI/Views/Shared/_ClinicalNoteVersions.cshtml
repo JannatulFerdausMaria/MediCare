@@ -1,0 +1,34 @@
+@using MediCare.Framework
+@model (MediCare.Facade.Models.ConsultationDetails Details, string NoteType)
+@*
+    Version history of one note type (only shown when the note was amended).
+    Old versions are never changed: they are listed here, newest first.
+*@
+@if (Model.Details.Versions.TryGetValue(Model.NoteType, out var versions))
+{
+    var collapseId = $"v-{Model.Details.Consultation.ConsultationId}-{Model.NoteType}";
+    <a class="small" data-bs-toggle="collapse" href="#@collapseId" role="button">
+        <i class="bi bi-clock-history"></i> @versions.Count versions
+    </a>
+    <div class="collapse mt-2" id="@collapseId">
+        <ul class="list-group list-group-flush small">
+            @foreach (var v in versions)
+            {
+                <li class="list-group-item px-0">
+                    <div class="d-flex justify-content-between">
+                        <span>
+                            <span class="badge @(v.ApprovalStatus == ClinicalNoteStatus.Superseded ? "bg-secondary" : "bg-primary")">v@(v.VersionNumber)</span>
+                            @(v.ApprovalStatus == ClinicalNoteStatus.Superseded ? "Old version" : "Current")
+                        </span>
+                        <span class="text-muted">@v.AuthorUser?.FullName, @v.CreatedAt.ToString("dd MMM yyyy hh:mm tt")</span>
+                    </div>
+                    @if (Model.Details.AmendReasons.TryGetValue(v.ClinicalNoteId, out var reason))
+                    {
+                        <div class="text-warning-emphasis"><i class="bi bi-pencil-square"></i> Reason: @reason</div>
+                    }
+                    <div class="@(v.ApprovalStatus == ClinicalNoteStatus.Superseded ? "text-muted text-decoration-line-through" : "")" style="white-space: pre-wrap">@v.Content</div>
+                </li>
+            }
+        </ul>
+    </div>
+}

@@ -174,17 +174,17 @@ namespace MediCare.DataAccess
             // ==========================================
 
             // AI Interaction Log
-            modelBuilder.Entity<AIInteractionLog>().HasOne(e => e.ApprovedByUser).WithMany().HasForeignKey(e => e.ApprovedByUserId).OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<AIInteractionLog>().HasOne(e => e.ApprovedByUser).WithMany(u => u.AIInteractionLogs).HasForeignKey(e => e.ApprovedByUserId).OnDelete(DeleteBehavior.NoAction);
             modelBuilder.Entity<AIInteractionLog>().HasOne(e => e.Consultation).WithMany(c => c.AIInteractionLogs).HasForeignKey(e => e.ConsultationId).OnDelete(DeleteBehavior.NoAction);
 
             // Appointment
-            modelBuilder.Entity<Appointment>().HasOne(e => e.BookedByUser).WithMany().HasForeignKey(e => e.BookedByUserId).OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<Appointment>().HasOne(e => e.BookedByUser).WithMany(u => u.Appointments).HasForeignKey(e => e.BookedByUserId).OnDelete(DeleteBehavior.NoAction);
             modelBuilder.Entity<Appointment>().HasOne(e => e.Patient).WithMany(p => p.Appointments).HasForeignKey(e => e.PatientId).OnDelete(DeleteBehavior.NoAction);
             modelBuilder.Entity<Appointment>().HasOne(e => e.ScheduleSlot).WithMany(s => s.Appointments).HasForeignKey(e => e.ScheduleSlotId).OnDelete(DeleteBehavior.NoAction);
 
             // Appointment Status History
             modelBuilder.Entity<AppointmentStatusHistory>().HasOne(e => e.Appointment).WithMany(a => a.AppointmentStatusHistories).HasForeignKey(e => e.AppointmentId).OnDelete(DeleteBehavior.NoAction);
-            modelBuilder.Entity<AppointmentStatusHistory>().HasOne(e => e.ChangedByUser).WithMany().HasForeignKey(e => e.ChangedByUserId).OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<AppointmentStatusHistory>().HasOne(e => e.ChangedByUser).WithMany(u => u.AppointmentStatusHistories).HasForeignKey(e => e.ChangedByUserId).OnDelete(DeleteBehavior.NoAction);
 
             // Appointment Waitlist
             modelBuilder.Entity<AppointmentWaitlist>().HasOne(e => e.DoctorBranchDepartment).WithMany(d => d.AppointmentWaitlists).HasForeignKey(e => e.DoctorBranchDepartmentId).OnDelete(DeleteBehavior.NoAction);
@@ -282,7 +282,7 @@ namespace MediCare.DataAccess
             modelBuilder.Entity<RolePermission>().HasOne(e => e.Role).WithMany(r => r.RolePermissions).HasForeignKey(e => e.RoleId).OnDelete(DeleteBehavior.NoAction);
 
             // Schedule
-            modelBuilder.Entity<ScheduleException>().HasOne(e => e.ApprovedByUser).WithMany().HasForeignKey(e => e.ApprovedByUserId).OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<ScheduleException>().HasOne(e => e.ApprovedByUser).WithMany(u => u.ScheduleExceptions).HasForeignKey(e => e.ApprovedByUserId).OnDelete(DeleteBehavior.NoAction);
             modelBuilder.Entity<ScheduleException>().HasOne(e => e.DoctorBranchDepartment).WithMany(d => d.ScheduleExceptions).HasForeignKey(e => e.DoctorBranchDepartmentId).OnDelete(DeleteBehavior.NoAction);
             modelBuilder.Entity<ScheduleSlot>().HasOne(e => e.DoctorBranchDepartment).WithMany(d => d.ScheduleSlots).HasForeignKey(e => e.DoctorBranchDepartmentId).OnDelete(DeleteBehavior.NoAction);
 
@@ -303,7 +303,7 @@ namespace MediCare.DataAccess
 
             // Vital Sign
             modelBuilder.Entity<VitalSign>().HasOne(e => e.Consultation).WithMany(c => c.VitalSigns).HasForeignKey(e => e.ConsultationId).OnDelete(DeleteBehavior.NoAction);
-            modelBuilder.Entity<VitalSign>().HasOne(e => e.RecordedByUser).WithMany().HasForeignKey(e => e.RecordedByUserId).OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<VitalSign>().HasOne(e => e.RecordedByUser).WithMany(u => u.VitalSigns).HasForeignKey(e => e.RecordedByUserId).OnDelete(DeleteBehavior.NoAction);
 
 
 

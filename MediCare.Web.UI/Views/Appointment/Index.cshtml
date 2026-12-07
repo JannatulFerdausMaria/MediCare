@@ -1,0 +1,89 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model List<MediCare.Entities.Appointment>
+
+@{
+    ViewData["Title"] = "Appointments";
+    Layout = "_PrivateLayout";
+    string currentStatus = ViewBag.Status as string ?? "";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3>Appointments</h3>
+            <p class="text-muted mb-0">All bookings. Filter by date, doctor or status.</p>
+        </div>
+        <a asp-action="Book" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Book for Patient
+        </a>
+    </div>
+
+    <partial name="_AppointmentAlerts" />
+
+    <form method="get" asp-action="Index" class="row g-2 mb-3">
+        <div class="col-md-3">
+            <input type="date" name="date" value="@ViewBag.Date" class="form-control" />
+        </div>
+        <div class="col-md-4">
+            <select name="assignmentId" asp-items="ViewBag.Assignments" class="form-select">
+                <option value="">-- All doctors --</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="status" class="form-select">
+                <option value="">-- All status --</option>
+                @foreach (var s in AppointmentStatus.All)
+                {
+                    <option value="@s" selected="@(s == currentStatus)">@s</option>
+                }
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a asp-action="Index" asp-route-date="@DateTime.Today.ToString("yyyy-MM-dd")" class="btn btn-outline-secondary">Today</a>
+            <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+        </div>
+    </form>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>No</th>
+                            <th>Date &amp; Time</th>
+                            <th>Patient</th>
+                            <th>Doctor</th>
+                            <th>Branch / Department</th>
+                            <th>Source</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="8" class="text-center text-muted">No appointments found.</td></tr>
+                        }
+                        @foreach (var a in Model)
+                        {
+                            var d = a.ScheduleSlot.DoctorBranchDepartment;
+                            <tr>
+                                <td>@a.AppointmentNo</td>
+                                <td>@a.ScheduleSlot.SlotDate.ToString("dd MMM yyyy") @AppointmentHelper.Time(a.ScheduleSlot.StartTime)</td>
+                                <td>@a.Patient?.FullName<div class="small text-muted">@a.Patient?.Phone</div></td>
+                                <td>@d?.Doctor?.FullName</td>
+                                <td>@d?.BranchDepartment?.Branch?.BranchName - @d?.BranchDepartment?.Department?.DepartmentName</td>
+                                <td>@a.BookingSource</td>
+                                <td><span class="badge @AppointmentHelper.StatusBadge(a.Status)">@a.Status</span></td>
+                                <td><a asp-action="Details" asp-route-id="@a.AppointmentId" class="btn btn-sm btn-outline-primary">View</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

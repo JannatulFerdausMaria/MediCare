@@ -1,0 +1,104 @@
+@model MediCare.Web.UI.Models.WalkInPatientViewModel
+
+@{
+    ViewData["Title"] = "Register Walk-in Patient";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3>Register Walk-in Patient</h3>
+            <p class="text-muted mb-0">For a patient who has no online account. No login is created. They can register online later.</p>
+        </div>
+        <a asp-action="WalkIn" class="btn btn-secondary">Back</a>
+    </div>
+
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+    @if (Model.Duplicates.Any())
+    {
+        <div class="card border-warning shadow-sm mb-4">
+            <div class="card-header bg-warning-subtle fw-semibold">Same phone number already registered</div>
+            <div class="card-body">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Patient No</th><th>Name</th><th>Gender</th><th>Date of Birth</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.Duplicates)
+                        {
+                            <tr>
+                                <td>@p.PatientNo</td>
+                                <td>@p.FullName</td>
+                                <td>@p.Gender</td>
+                                <td>@p.DateOfBirth?.ToString("dd MMM yyyy")</td>
+                                <td><a asp-action="WalkIn" asp-route-patientId="@p.PatientId" class="btn btn-sm btn-primary">Use this patient</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <form method="post" asp-action="NewPatient" class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="FullName" class="form-label">Full Name <span class="text-danger">*</span></label>
+                    <input asp-for="FullName" class="form-control" />
+                    <span asp-validation-for="FullName" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Phone" class="form-label">Phone <span class="text-danger">*</span></label>
+                    <input asp-for="Phone" class="form-control" />
+                    <span asp-validation-for="Phone" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Gender" class="form-label">Gender <span class="text-danger">*</span></label>
+                    <select asp-for="Gender" class="form-select">
+                        <option value="">Select Gender</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <span asp-validation-for="Gender" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="DateOfBirth" class="form-label"></label>
+                    <input asp-for="DateOfBirth" type="date" class="form-control" />
+                    <span asp-validation-for="DateOfBirth" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="City" class="form-label"></label>
+                    <input asp-for="City" class="form-control" />
+                </div>
+                <div class="col-12">
+                    <label asp-for="Address" class="form-label"></label>
+                    <input asp-for="Address" class="form-control" />
+                </div>
+
+                @if (Model.Duplicates.Any())
+                {
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input asp-for="IgnoreDuplicates" class="form-check-input" />
+                            <label asp-for="IgnoreDuplicates" class="form-check-label">
+                                Still create a new patient (for example a family member using the same phone)
+                            </label>
+                        </div>
+                    </div>
+                }
+
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Save and continue</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

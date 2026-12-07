@@ -1,0 +1,56 @@
+@model MediCare.Web.UI.Models.DoctorSpecialtiesViewModel
+@{
+    ViewData["Title"] = "Doctor Specialties";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <h2 class="fw-bold mb-1">Specialties of @Model.Doctor.FullName</h2>
+    <p class="text-muted">Tick the specialties. Choose one as the main specialty (shown first on the website).</p>
+
+    <div class="card border-0 shadow-sm" style="max-width:720px">
+        <div class="card-body">
+            @if (!Model.Specialties.Any())
+            {
+                <div class="alert alert-warning">
+                    No specialty yet. <a asp-action="Create">Add a specialty</a> first.
+                </div>
+            }
+            else
+            {
+                <form method="post" asp-action="DoctorSpecialties" asp-route-doctorId="@Model.Doctor.DoctorId">
+                    @Html.AntiForgeryToken()
+                    <table class="table align-middle">
+                        <thead class="table-light">
+                            <tr><th>Has</th><th>Specialty</th><th class="text-center">Main</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var s in Model.Specialties)
+                            {
+                                <tr>
+                                    <td>
+                                        <input type="checkbox" class="form-check-input" name="selectedIds" value="@s.SpecialtyId"
+                                               id="sp-@s.SpecialtyId" checked="@Model.SelectedIds.Contains(s.SpecialtyId)" />
+                                    </td>
+                                    <td>
+                                        <label for="sp-@s.SpecialtyId">@s.SpecialtyName</label>
+                                        @if (!s.IsActive)
+                                        {
+                                            <span class="badge bg-secondary ms-1">Inactive</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        <input type="radio" class="form-check-input" name="primaryId" value="@s.SpecialtyId"
+                                               checked="@(Model.PrimaryId == s.SpecialtyId)" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <a asp-controller="Doctor" asp-action="Index" class="btn btn-outline-secondary">Back to Doctors</a>
+                </form>
+            }
+        </div>
+    </div>
+</div>

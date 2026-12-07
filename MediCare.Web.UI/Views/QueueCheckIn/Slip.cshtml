@@ -1,0 +1,67 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.TokenSlipViewModel
+
+@{
+    Layout = null;
+    var t = Model.Token;
+    var d = t.DoctorBranchDepartment;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>Token #@t.TokenNumber - MediCare</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; }
+        .slip { width: 280px; margin: 0 auto; border: 1px dashed #333; padding: 16px; text-align: center; }
+        .brand { font-weight: bold; font-size: 18px; }
+        .token { font-size: 64px; font-weight: bold; margin: 8px 0; }
+        .urgent { display: inline-block; background: #dc2626; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+        .row { font-size: 13px; margin: 4px 0; }
+        .muted { color: #555; font-size: 12px; }
+        .actions { text-align: center; margin-top: 16px; }
+        @@media print { .actions { display: none; } .slip { border: none; } }
+    </style>
+</head>
+<body>
+    <div class="slip">
+        <div class="brand">MediCare</div>
+        <div class="muted">@d.BranchDepartment?.Branch?.BranchName</div>
+        <hr />
+        <div class="muted">YOUR TOKEN</div>
+        <div class="token">@t.TokenNumber</div>
+        @if (t.Priority == QueuePriority.Urgent)
+        {
+            <div class="urgent">URGENT</div>
+        }
+        <div class="row"><b>@d.Doctor?.FullName</b></div>
+        <div class="row">@d.BranchDepartment?.Department?.DepartmentName</div>
+        <div class="row">@t.Patient?.FullName (@t.Patient?.PatientNo)</div>
+        @if (t.Appointment is not null)
+        {
+            <div class="row">Appointment @t.Appointment.AppointmentNo, @DateTime.Today.Add(t.Appointment.ScheduleSlot.StartTime).ToString("hh:mm tt")</div>
+        }
+        else
+        {
+            <div class="row">Walk-in</div>
+        }
+        <hr />
+        <div class="row">@t.TokenDate.ToString("dd MMM yyyy"), given at @t.CreatedAt.ToString("hh:mm tt")</div>
+        @if (t.Status == QueueStatus.Waiting)
+        {
+            <div class="row">Patients before you: <b>@Model.Ahead</b></div>
+        }
+        else
+        {
+            <div class="row">Status: <b>@t.Status</b></div>
+        }
+        <div class="muted" style="margin-top:8px">Please wait until your number is shown on the screen.</div>
+    </div>
+
+    <div class="actions">
+        <button onclick="window.print()">Print</button>
+        <button onclick="window.close()">Close</button>
+    </div>
+</body>
+</html>

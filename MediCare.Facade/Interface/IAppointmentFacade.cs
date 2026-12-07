@@ -3,6 +3,7 @@ namespace MediCare.Facade.Interface;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using MediCare.Entities;
+using MediCare.Facade.Models;
 
 public interface IAppointmentFacade
 {
@@ -11,4 +12,36 @@ public interface IAppointmentFacade
     Task AddAsync(Appointment entity);
     Task UpdateAsync(Appointment entity);
     Task DeleteAsync(long appointmentId);
+
+    /// <summary>
+    /// Creates the real ScheduleSlot rows from the weekly schedule (if missing)
+    /// and returns them with the number of places left.
+    /// </summary>
+    Task<List<BookableSlot>> GetBookableSlotsAsync(int doctorBranchDepartmentId, DateTime fromDate, int days);
+
+    /// <summary>
+    /// Patient books online: the slot is HELD (status Pending) for a few minutes.
+    /// The patient must confirm before ExpiresAt.
+    /// </summary>
+    Task<AppointmentResult> HoldAsync(int patientId, long scheduleSlotId, string? userId);
+
+    /// <summary>
+    /// Receptionist/Admin books for a patient: confirmed at once.
+    /// </summary>
+    Task<AppointmentResult> BookByStaffAsync(int patientId, long scheduleSlotId, string staffUserId);
+
+    /// <summary>Pending (held) -> Confirmed. ownerPatientId: pass the patient's id to check ownership.</summary>
+    Task<AppointmentResult> ConfirmAsync(long appointmentId, string? userId, int? ownerPatientId);
+
+    /// <summary>Pending/Confirmed -> Cancelled. The place in the slot is released.</summary>
+    Task<AppointmentResult> CancelAsync(long appointmentId, string reason, string? userId, int? ownerPatientId);
+
+    /// <summary>Moves the appointment to another slot of the same doctor, in one transaction.</summary>
+    Task<AppointmentResult> RescheduleAsync(long appointmentId, long newScheduleSlotId, string? userId, int? ownerPatientId);
+
+    /// <summary>Marks Pending holds whose time is over as Expired. Returns how many.</summary>
+    Task<int> ExpireOverdueHoldsAsync();
+
+    Task<Appointment?> GetDetailsAsync(long appointmentId);
+    Task<List<Appointment>> SearchAsync(int? patientId, DateTime? date, string? status, int? doctorBranchDepartmentId);
 }

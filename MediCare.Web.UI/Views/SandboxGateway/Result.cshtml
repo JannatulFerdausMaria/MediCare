@@ -1,0 +1,84 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.SandboxResultViewModel
+
+@{
+    Layout = null;
+    var c = Model.Completion;
+    var answer = c.Answer;
+    var good = answer is not null && answer.StatusCode == 200 && answer.Status != "failed";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SandboxPay - Result</title>
+    <partial name="_GatewayStyle" />
+</head>
+<body>
+    <div class="test-bar">TEST MODE · SandboxPay is a fake gateway for development. No real money is taken.</div>
+
+    <div class="box wide">
+        <div class="top">
+            <div class="brand">SandboxPay</div>
+            <div class="merchant">Merchant: <b>MediCare</b></div>
+        </div>
+        <div class="body">
+            @if (!c.Sent)
+            {
+                <h3 class="bad">Could not finish</h3>
+                <p>@c.Error</p>
+            }
+            else
+            {
+                <h3 class="@(Model.Paid ? "ok" : "bad")">@(Model.Paid ? "Payment approved by SandboxPay" : "Card declined (test)")</h3>
+
+                <div style="font-size:13px;color:#555">Webhook sent to MediCare (server to server). MediCare answered:</div>
+                <div class="answer">
+                    <b class="@(good ? "ok" : "bad")">HTTP @answer!.StatusCode · @answer.Status</b><br />
+                    @answer.Message
+                </div>
+
+                <details style="margin-top:14px">
+                    <summary style="cursor:pointer;font-size:14px">Developer: webhook details and idempotency test</summary>
+                    <div style="font-size:13px;margin-top:8px">
+                        <div>POST <code>@Model.WebhookUrl</code></div>
+                        <div>Header <code>@SandboxGateway.SignatureHeader: @c.Signature</code></div>
+                        <pre id="eventBody">@c.EventBody</pre>
+                        <p>Real gateways sometimes send the same webhook again. Press the button: MediCare must answer
+                            <b>duplicate</b> and the payment must not be counted twice.</p>
+                        <button type="button" class="btn cancel" id="resend">Send the same webhook again</button>
+                        <button type="button" class="btn cancel" id="badsig">Send it with a wrong signature</button>
+                        <div class="answer" id="resendAnswer" style="display:none"></div>
+                    </div>
+                </details>
+            }
+
+            <a class="btn pay" href="@Model.ReturnUrl">Return to MediCare</a>
+        </div>
+    </div>
+
+    @if (c.Sent)
+    {
+        <script>
+            (function () {
+                var body = document.getElementById('eventBody').textContent;
+                var box = document.getElementById('resendAnswer');
+                function send(signature) {
+                    box.style.display = 'block';
+                    box.textContent = 'Sending...';
+                    fetch('@Model.WebhookUrl', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', '@SandboxGateway.SignatureHeader': signature },
+                        body: body
+                    })
+                    .then(function (r) { return r.text().then(function (t) { box.textContent = 'HTTP ' + r.status + ' ' + t; }); })
+                    .catch(function (e) { box.textContent = 'Error: ' + e; });
+                }
+                document.getElementById('resend').addEventListener('click', function () { send('@c.Signature'); });
+                document.getElementById('badsig').addEventListener('click', function () { send('sha256=0000'); });
+            })();
+        </script>
+    }
+</body>
+</html>

@@ -1,0 +1,105 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.RefundListViewModel
+
+@{
+    ViewData["Title"] = "Refunds";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="mb-3">
+        <h3>Billing</h3>
+        <p class="text-muted mb-0">
+            Refunds are asked from the invoice screen (Payments box). A Branch Manager / Admin who did not ask approves them.
+            The money is given back only after approval.
+        </p>
+    </div>
+
+    <partial name="~/Views/Invoice/_BillingTabs.cshtml" />
+    <partial name="_AppointmentAlerts" />
+
+    <div class="btn-group mb-3">
+        <a asp-action="Refunds" asp-route-status="@RefundStatus.Requested" class="btn btn-outline-primary @(Model.Status == RefundStatus.Requested ? "active" : "")">Waiting for approval</a>
+        <a asp-action="Refunds" asp-route-status="@RefundStatus.Completed" class="btn btn-outline-primary @(Model.Status == RefundStatus.Completed ? "active" : "")">Completed</a>
+        <a asp-action="Refunds" asp-route-status="@RefundStatus.Rejected" class="btn btn-outline-primary @(Model.Status == RefundStatus.Rejected ? "active" : "")">Rejected</a>
+        <a asp-action="Refunds" asp-route-status="" class="btn btn-outline-primary @(Model.Status is null ? "active" : "")">All</a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Asked</th><th>Invoice / Receipt</th><th>Patient</th><th>Method</th><th class="text-end">Amount</th><th>Reason</th><th>Asked by</th><th>Status</th><th style="min-width:260px"></th></tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Items.Any())
+                        {
+                            <tr><td colspan="9" class="text-center text-muted py-4">No refunds.</td></tr>
+                        }
+                        @foreach (var r in Model.Items)
+                        {
+                            var p = r.Payment;
+                            var mine = r.RequestedByUserId == Model.CurrentUserId;
+                            <tr>
+                                <td class="text-nowrap">@r.RequestedAt.ToString("dd MMM hh:mm tt")</td>
+                                <td>
+                                    <a asp-controller="Invoice" asp-action="Details" asp-route-id="@p.InvoiceId">@p.Invoice.InvoiceNo</a>
+                                    <div class="small text-muted">@PaymentRules.ReceiptNo(p.PaymentId) (@BillingHelper.Money(p.Amount))</div>
+                                </td>
+                                <td>@p.Invoice.Patient?.FullName</td>
+                                <td>@PaymentMethod.Label(p.PaymentMethod)</td>
+                                <td class="text-end fw-semibold">@BillingHelper.Money(r.RefundAmount)</td>
+                                <td class="small">@r.Reason</td>
+                                <td class="small">@PaymentHelper.UserName(r.RequestedByUser)</td>
+                                <td>
+                                    <span class="badge @PaymentHelper.RefundBadge(r.Status)">@r.Status</span>
+                                    @if (r.ApprovedAt.HasValue)
+                                    {
+                                        <div class="small text-muted">@PaymentHelper.UserName(r.ApprovedByUser), @r.ApprovedAt.Value.ToString("dd MMM hh:mm tt")</div>
+                                    }
+                                    @if (!string.IsNullOrEmpty(r.GatewayRefundId))
+                                    {
+                                        <div class="small text-muted text-break">@r.GatewayRefundId</div>
+                                    }
+                                </td>
+                                <td>
+                                    @if (r.Status == RefundStatus.Requested)
+                                    {
+                                        if (Model.CanApprove && !mine)
+                                        {
+                                            <form method="post" asp-action="ApproveRefund" asp-route-refundId="@r.RefundId" class="d-flex gap-1 mb-1"
+                                                  onsubmit="return confirm('Approve this refund of @BillingHelper.Money(r.RefundAmount)? The money must be given back.');">
+                                                <input type="hidden" name="back" value="refunds" />
+                                                <input type="text" name="note" class="form-control form-control-sm" maxlength="300" placeholder="Note (optional)" />
+                                                <button type="submit" class="btn btn-sm btn-success text-nowrap"><i class="bi bi-check-lg"></i> Approve</button>
+                                            </form>
+                                            <form method="post" asp-action="RejectRefund" asp-route-refundId="@r.RefundId" class="d-flex gap-1">
+                                                <input type="hidden" name="back" value="refunds" />
+                                                <input type="text" name="reason" class="form-control form-control-sm" maxlength="300" required placeholder="Reason for rejecting" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap"><i class="bi bi-x-lg"></i> Reject</button>
+                                            </form>
+                                        }
+                                        else if (mine)
+                                        {
+                                            <form method="post" asp-action="RejectRefund" asp-route-refundId="@r.RefundId">
+                                                <input type="hidden" name="back" value="refunds" />
+                                                <button type="submit" class="btn btn-sm btn-outline-secondary">Withdraw my request</button>
+                                            </form>
+                                            <div class="small text-muted">Another Branch Manager / Admin must approve.</div>
+                                        }
+                                        else
+                                        {
+                                            <span class="small text-muted">Waiting for a Branch Manager / Admin.</span>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

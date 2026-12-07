@@ -1,0 +1,100 @@
+@using MediCare.Framework
+@model List<MediCare.Facade.Models.QueueDisplayItem>
+
+@{
+    Layout = null;
+    var branchName = ViewBag.BranchName as string;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="refresh" content="@QueueRules.DisplayRefreshSeconds" />
+    <title>Queue Display - MediCare</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+    <style>
+        body { background: #0f172a; color: #e2e8f0; font-family: Arial, sans-serif; }
+        .top { background: #172554; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+        .top h1 { font-size: 26px; margin: 0; font-weight: bold; }
+        .clock { font-size: 26px; font-weight: bold; }
+        .doc-card { background: #1e293b; border-radius: 12px; padding: 18px; height: 100%; }
+        .doc-name { font-size: 22px; font-weight: bold; color: #fff; }
+        .dept { color: #94a3b8; font-size: 14px; }
+        .now-label { color: #38bdf8; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; margin-top: 10px; }
+        .now { font-size: 88px; font-weight: bold; line-height: 1; color: #4ade80; }
+        .now.none { font-size: 40px; color: #64748b; }
+        .urgent { background: #dc2626; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 13px; }
+        .next span { display: inline-block; background: #334155; border-radius: 6px; padding: 4px 12px; margin: 2px; font-size: 22px; font-weight: bold; }
+        .filter { opacity: .35; } .filter:hover { opacity: 1; }
+        .fresh { animation: blink 1s 3; }
+        @@keyframes blink { 50% { opacity: .2; } }
+    </style>
+</head>
+<body>
+    <div class="top">
+        <h1><i class="bi bi-hospital"></i> MediCare @(branchName is null ? "" : "- " + branchName)</h1>
+        <form method="get" class="filter d-flex gap-2">
+            <select name="branchId" class="form-select form-select-sm" asp-items="ViewBag.Branches" onchange="this.form.submit()">
+                <option value="">All branches</option>
+            </select>
+        </form>
+        <div class="clock">@DateTime.Now.ToString("hh:mm tt")</div>
+    </div>
+
+    <div class="container-fluid p-4">
+        @if (!Model.Any())
+        {
+            <div class="text-center mt-5">
+                <i class="bi bi-ticket-perforated" style="font-size:80px;color:#475569"></i>
+                <h2 class="mt-3">No tokens yet today</h2>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4">
+                @foreach (var item in Model)
+                {
+                    // Number called in the last 30 seconds blinks so patients notice it.
+                    var fresh = item.CalledAt.HasValue && (DateTime.Now - item.CalledAt.Value).TotalSeconds < 30;
+                    <div class="col-md-6 col-xl-4">
+                        <div class="doc-card">
+                            <div class="doc-name">@item.DoctorName</div>
+                            <div class="dept">@item.DepartmentName · @item.BranchName</div>
+
+                            <div class="now-label">Now serving</div>
+                            @if (item.NowServing.HasValue)
+                            {
+                                <div class="now @(fresh ? "fresh" : "")">@item.NowServing</div>
+                                @if (item.NowServingUrgent)
+                                {
+                                    <span class="urgent">URGENT</span>
+                                }
+                            }
+                            else
+                            {
+                                <div class="now none">--</div>
+                            }
+
+                            <div class="now-label">Next</div>
+                            <div class="next">
+                                @if (!item.Next.Any())
+                                {
+                                    <span style="background:none;color:#64748b">--</span>
+                                }
+                                @foreach (var n in item.Next)
+                                {
+                                    <span>@n</span>
+                                }
+                            </div>
+                            <div class="dept mt-2">Waiting: @item.WaitingCount · Done: @item.CompletedCount</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</body>
+</html>

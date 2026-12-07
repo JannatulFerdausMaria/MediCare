@@ -1,0 +1,332 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.InvoiceScreenViewModel
+
+@{
+    var d = Model.Details;
+    var inv = d.Invoice;
+    var p = inv.Patient;
+    var isDraft = d.IsDraft;
+    var isPending = inv.Status == InvoiceStatus.PendingApproval;
+    var isCancelled = inv.Status == InvoiceStatus.Cancelled;
+    var canCancel = !isCancelled && (!d.IsFinalized || Model.CanApprove);
+    var hasConsultation = d.Items.Any(i => i.ItemType == InvoiceItemType.Consultation);
+    ViewData["Title"] = $"Invoice {inv.InvoiceNo}";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+        <div>
+            <h3 class="mb-1">
+                Invoice <span class="text-muted fs-5">@inv.InvoiceNo</span>
+                <span class="badge @BillingHelper.BadgeClass(inv.Status) fs-6 align-middle">@InvoiceStatus.Label(inv.Status)</span>
+            </h3>
+            <div class="text-muted">
+                <b>@p?.FullName</b> (@p?.PatientNo, @p?.Phone) ·
+                @d.BranchName
+                @if (d.Appointment is not null)
+                {
+                    <text> · @d.Appointment.AppointmentNo · @d.DoctorName</text>
+                }
+                @if (inv.FinalizedAt.HasValue)
+                {
+                    <text> · finalized @inv.FinalizedAt.Value.ToString("dd MMM yyyy hh:mm tt")</text>
+                }
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Invoices</a>
+            @if (inv.FinalizedAt.HasValue)
+            {
+                <a asp-action="Print" asp-route-id="@inv.InvoiceId" target="_blank" class="btn btn-primary"><i class="bi bi-printer"></i> Print</a>
+            }
+            @if (canCancel)
+            {
+                <button class="btn btn-outline-danger" type="button" data-bs-toggle="collapse" data-bs-target="#cancelBox">
+                    <i class="bi bi-x-circle"></i> Cancel Invoice
+                </button>
+            }
+        </div>
+    </div>
+
+    <partial name="_AppointmentAlerts" />
+
+    @if (Model.Error is not null)
+    {
+        <div class="alert alert-danger">@Model.Error</div>
+    }
+
+    @if (canCancel)
+    {
+        <div class="collapse mb-3" id="cancelBox">
+            <div class="card border-danger">
+                <div class="card-body">
+                    <form method="post" asp-action="Cancel" asp-route-id="@inv.InvoiceId" class="row g-2 align-items-end"
+                          onsubmit="return confirm('Cancel this invoice? It stays in history and cannot be used again.');">
+                        <div class="col-md-9">
+                            <label class="form-label">Reason for cancelling</label>
+                            <input type="text" name="reason" class="form-control" maxlength="300" required placeholder="e.g. Patient left without the service" />
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-danger w-100">Cancel Invoice</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (isCancelled)
+    {
+        <div class="alert alert-secondary"><b>Cancelled.</b> Reason: @d.CancelReason</div>
+    }
+
+    @if (isPending && d.PendingDiscount is not null)
+    {
+        var r = d.PendingDiscount;
+        <div class="card border-info mb-3">
+            <div class="card-header bg-info-subtle fw-semibold"><i class="bi bi-hourglass-split"></i> Discount waiting for approval</div>
+            <div class="card-body">
+                <p class="mb-2">
+                    <b>@BillingHelper.Money(r.Amount)</b> (@r.Percent.ToString("0.##")% of @BillingHelper.Money(inv.Subtotal)),
+                    asked by <b>@r.RequestedByName</b> at @r.RequestedAt.ToString("dd MMM hh:mm tt") (their limit @r.RequesterLimit.ToString("0.##")%).
+                    <br />Reason: <i>@r.Reason</i>
+                </p>
+                <p class="small text-muted">The invoice cannot change until someone answers. Totals below are without this discount.</p>
+
+                @if (Model.CanApprove && !Model.IsRequester)
+                {
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <form method="post" asp-action="ApproveDiscount" asp-route-id="@inv.InvoiceId">
+                                <input type="text" name="note" class="form-control mb-2" maxlength="300" placeholder="Note (optional)" />
+                                <button type="submit" class="btn btn-success"><i class="bi bi-check-lg"></i> Approve</button>
+                            </form>
+                        </div>
+                        <div class="col-md-6">
+                            <form method="post" asp-action="RejectDiscount" asp-route-id="@inv.InvoiceId">
+                                <input type="text" name="reason" class="form-control mb-2" maxlength="300" required placeholder="Reason for rejecting" />
+                                <button type="submit" class="btn btn-outline-danger"><i class="bi bi-x-lg"></i> Reject</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+                else if (Model.IsRequester)
+                {
+                    <form method="post" asp-action="RejectDiscount" asp-route-id="@inv.InvoiceId" class="d-inline">
+                        <button type="submit" class="btn btn-outline-secondary">Withdraw my request</button>
+                    </form>
+                    <span class="text-muted small ms-2">Another Branch Manager / Admin must approve it.</span>
+                }
+                else
+                {
+                    <span class="text-muted">Waiting for a Branch Manager / Admin.</span>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="row g-3">
+        <div class="@(isDraft ? "col-xl-8" : "col-12")">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white fw-semibold">Items</div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th><th>Item</th><th class="text-end">Qty</th><th class="text-end">Unit price</th>
+                                    <th class="text-end">Discount</th><th class="text-end">Tax</th><th class="text-end">Amount</th>
+                                    @if (isDraft) { <th></th> }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (!d.Items.Any())
+                                {
+                                    <tr><td colspan="8" class="text-center text-muted py-3">No items yet.</td></tr>
+                                }
+                                @{ var n = 0; }
+                                @foreach (var i in d.Items)
+                                {
+                                    n++;
+                                    <tr>
+                                        <td>@n</td>
+                                        <td>@i.Description <div class="small text-muted">@i.ItemType</div></td>
+                                        <td class="text-end">@BillingHelper.Qty(i.Quantity)</td>
+                                        <td class="text-end">@BillingHelper.Money(i.UnitPrice)</td>
+                                        <td class="text-end">@(i.DiscountAmount == 0 ? "-" : "-" + BillingHelper.Money(i.DiscountAmount))</td>
+                                        <td class="text-end">@(i.TaxAmount == 0 ? "-" : BillingHelper.Money(i.TaxAmount))</td>
+                                        <td class="text-end fw-semibold">@BillingHelper.Money(i.LineTotal)</td>
+                                        @if (isDraft)
+                                        {
+                                            <td class="text-end">
+                                                <form method="post" asp-action="RemoveItem" asp-route-id="@inv.InvoiceId" asp-route-itemId="@i.InvoiceItemId">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove"><i class="bi bi-x-lg"></i></button>
+                                                </form>
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer bg-white">
+                    <div class="row justify-content-end">
+                        <div class="col-md-6 col-lg-5">
+                            <table class="table table-sm mb-0">
+                                <tr><td>Subtotal</td><td class="text-end">@BillingHelper.Money(inv.Subtotal)</td></tr>
+                                <tr><td>Discount @(inv.DiscountAmount > 0 ? $"({d.DiscountPercent:0.##}%)" : "")</td><td class="text-end">- @BillingHelper.Money(inv.DiscountAmount)</td></tr>
+                                <tr><td>Tax (VAT @d.TaxPercent.ToString("0.##")%, consultation exempt)</td><td class="text-end">+ @BillingHelper.Money(inv.TaxAmount)</td></tr>
+                                <tr class="fw-bold fs-5"><td>Total</td><td class="text-end">@BillingHelper.Money(inv.TotalAmount)</td></tr>
+                                @if (d.IsFinalized)
+                                {
+                                    <tr><td>Paid</td><td class="text-end">@BillingHelper.Money(d.Balance.Paid - d.Balance.Refunded)</td></tr>
+                                    <tr class="fw-semibold text-danger"><td>Outstanding</td><td class="text-end">@BillingHelper.Money(d.Balance.Outstanding)</td></tr>
+                                }
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @if (isDraft)
+            {
+                <form method="post" asp-action="FinalizeInvoice" asp-route-id="@inv.InvoiceId"
+                      onsubmit="return confirm('Finalize this invoice? After this nothing can be changed.');" class="mb-3">
+                    <button type="submit" class="btn btn-success btn-lg" @(d.Items.Any() ? "" : "disabled")>
+                        <i class="bi bi-lock"></i> Finalize Invoice
+                    </button>
+                    <span class="text-muted small ms-2">Locks the invoice. After this, payment can be taken.</span>
+                </form>
+            }
+        </div>
+
+        @if (isDraft)
+        {
+            <div class="col-xl-4">
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header bg-white fw-semibold">Add from price list</div>
+                    <div class="card-body">
+                        @if (!Model.Services.Any())
+                        {
+                            <p class="text-muted small mb-2">No services in the price list of @d.BranchName.</p>
+                            @if (Model.CanApprove)
+                            {
+                                <a asp-controller="ServicePrice" asp-action="Index" asp-route-branchId="@inv.BranchId" class="btn btn-sm btn-outline-primary">Open Price List</a>
+                            }
+                        }
+                        else
+                        {
+                            <form method="post" asp-action="AddService" asp-route-id="@inv.InvoiceId" class="row g-2">
+                                <div class="col-12">
+                                    <select name="branchServiceId" class="form-select" asp-items="Model.Services" required>
+                                        <option value="">-- choose service --</option>
+                                    </select>
+                                </div>
+                                <div class="col-5">
+                                    <input type="number" name="quantity" value="1" min="0.01" max="1000" step="0.01" class="form-control" required />
+                                </div>
+                                <div class="col-7">
+                                    <button type="submit" class="btn btn-primary w-100">Add</button>
+                                </div>
+                            </form>
+                        }
+                        @if (!hasConsultation && d.Appointment is not null)
+                        {
+                            <form method="post" asp-action="AddConsultation" asp-route-id="@inv.InvoiceId" class="mt-2">
+                                <button type="submit" class="btn btn-sm btn-outline-primary">+ Consultation fee</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header bg-white fw-semibold">Add other charge</div>
+                    <div class="card-body">
+                        <form method="post" asp-action="AddManual" asp-route-id="@inv.InvoiceId" class="row g-2">
+                            <div class="col-12">
+                                <select name="ManualItem.ItemType" class="form-select">
+                                    @foreach (var t in InvoiceItemType.Manual)
+                                    {
+                                        <option value="@t" selected="@(Model.ManualItem.ItemType == t)">@t</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <input type="text" name="ManualItem.Description" value="@Model.ManualItem.Description" class="form-control" maxlength="500" required placeholder="e.g. CBC test, Napa 500 mg x 10" />
+                            </div>
+                            <div class="col-5">
+                                <label class="form-label small mb-0">Qty</label>
+                                <input type="number" name="ManualItem.Quantity" value="@Model.ManualItem.Quantity.ToString("0.##")" min="0.01" max="1000" step="0.01" class="form-control" required />
+                            </div>
+                            <div class="col-7">
+                                <label class="form-label small mb-0">Unit price</label>
+                                <input type="number" name="ManualItem.UnitPrice" value="@Model.ManualItem.UnitPrice.ToString("0.##")" min="0" max="1000000" step="0.01" class="form-control" required />
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-outline-primary w-100">Add</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header bg-white fw-semibold">Discount</div>
+                    <div class="card-body">
+                        <p class="small text-muted">
+                            Your limit: <b>@Model.DiscountLimit.ToString("0.##")%</b> of the subtotal. More than that goes to a Branch Manager for approval.
+                            Give the discount after adding all items (changing items removes it). Write 0 to remove it.
+                        </p>
+                        <form method="post" asp-action="Discount" asp-route-id="@inv.InvoiceId" class="row g-2">
+                            <div class="col-5">
+                                <select name="Discount.DiscountType" class="form-select">
+                                    <option value="@DiscountType.Percent" selected="@(Model.Discount.DiscountType == DiscountType.Percent)">%</option>
+                                    <option value="@DiscountType.Amount" selected="@(Model.Discount.DiscountType == DiscountType.Amount)">Amount</option>
+                                </select>
+                            </div>
+                            <div class="col-7">
+                                <input type="number" name="Discount.Value" value="@Model.Discount.Value.ToString("0.##")" min="0" step="0.01" class="form-control" required />
+                            </div>
+                            <div class="col-12">
+                                <input type="text" name="Discount.Reason" value="@Model.Discount.Reason" class="form-control" maxlength="300" placeholder="Reason (e.g. Staff family, poor patient)" />
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-outline-warning w-100">Apply Discount</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (inv.FinalizedAt.HasValue)
+    {
+        <partial name="_InvoicePayments" model="Model" />
+    }
+
+    @if (d.History.Any())
+    {
+        <div class="card shadow-sm mt-2">
+            <div class="card-header bg-white fw-semibold">History</div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light"><tr><th>When</th><th>What</th><th>Who</th><th>Details</th></tr></thead>
+                    <tbody>
+                        @foreach (var h in d.History)
+                        {
+                            <tr>
+                                <td class="text-nowrap">@h.At.ToString("dd MMM yyyy hh:mm tt")</td>
+                                <td>@h.Action</td>
+                                <td>@h.By</td>
+                                <td class="small">@h.Text</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

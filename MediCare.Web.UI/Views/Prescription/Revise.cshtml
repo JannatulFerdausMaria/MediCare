@@ -1,0 +1,45 @@
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.PrescriptionReviseViewModel
+
+@{
+    var rx = Model.Details!.Prescription;
+    ViewData["Title"] = $"Revise {rx.PrescriptionNo}";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container py-4" style="max-width: 760px">
+    <h3>Revise prescription <span class="text-muted fs-5">@rx.PrescriptionNo</span></h3>
+    <p class="text-muted">
+        @rx.Patient?.FullName · finalized @rx.FinalizedAt?.ToString("dd MMM yyyy hh:mm tt")
+    </p>
+
+    <div class="alert alert-info small">
+        A finalized prescription is never changed. <strong>Revise</strong> will:
+        <ol class="mb-0">
+            <li>mark @rx.PrescriptionNo as <strong>Cancelled</strong> (it stays in the history with your reason),</li>
+            <li>make a <strong>new draft</strong> with the same medicines, so you can correct it and finalize again.</li>
+        </ol>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-body small">
+            <ol class="mb-0 ps-3">
+                @foreach (var i in rx.PrescriptionItems.OrderBy(i => i.PrescriptionItemId))
+                {
+                    <li>@PrescriptionHelper.Line(i)</li>
+                }
+            </ol>
+        </div>
+    </div>
+
+    <form method="post" asp-action="Revise" asp-route-id="@rx.PrescriptionId">
+        <div asp-validation-summary="All" class="text-danger"></div>
+        <div class="mb-3">
+            <label asp-for="Reason" class="form-label fw-semibold"></label>
+            <input asp-for="Reason" class="form-control" maxlength="300" placeholder="e.g. Wrong dose of Amoxicillin" />
+            <span asp-validation-for="Reason" class="text-danger small"></span>
+        </div>
+        <button type="submit" class="btn btn-warning"><i class="bi bi-pencil-square"></i> Cancel old &amp; make new draft</button>
+        <a asp-action="Details" asp-route-id="@rx.PrescriptionId" class="btn btn-outline-secondary">Back</a>
+    </form>
+</div>

@@ -1,0 +1,134 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.DoctorProfileViewModel
+@{
+    var d = Model.Doctor;
+    ViewData["Title"] = d.FullName;
+    var days = AppointmentRules.SlotPageDays;
+    var lastDay = DateTime.Today.AddDays(AppointmentRules.MaxBookingDaysAhead);
+}
+
+@section Styles {
+    <partial name="_PublicStyles" />
+}
+
+<section class="page-hero">
+    <div class="container">
+        <a asp-action="Index" class="text-white-50 small text-decoration-none">&laquo; Find a Doctor</a>
+        <div class="d-flex flex-wrap gap-4 align-items-center mt-3">
+            @if (!string.IsNullOrWhiteSpace(d.ProfileImage))
+            {
+                <img src="@d.ProfileImage" alt="@d.FullName" class="doctor-avatar lg object-fit-cover" />
+            }
+            else
+            {
+                <div class="doctor-avatar lg">@d.Initials</div>
+            }
+            <div>
+                <h2 class="fw-bold mb-1">@d.FullName</h2>
+                <div class="mb-2">@d.Qualification</div>
+                @foreach (var s in d.Specialties)
+                {
+                    <span class="badge rounded-pill bg-light text-dark me-1">@s</span>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container py-4">
+    <partial name="_AppointmentAlerts" />
+
+    <div class="row g-4">
+
+        <!-- About -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3">About</h6>
+                    <ul class="list-unstyled small mb-3">
+                        <li class="mb-2"><i class="bi bi-award me-2 text-success"></i>@d.YearsOfExperience years experience</li>
+                        <li class="mb-2"><i class="bi bi-cash-coin me-2 text-success"></i>Consultation fee <strong>@d.ConsultationFee.ToString("0") Tk</strong></li>
+                        <li class="mb-2"><i class="bi bi-person me-2 text-success"></i>@d.Gender</li>
+                    </ul>
+                    @if (!string.IsNullOrWhiteSpace(d.Bio))
+                    {
+                        <p class="small text-muted mb-0">@d.Bio</p>
+                    }
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3">Chambers</h6>
+                    @foreach (var loc in d.Locations)
+                    {
+                        <div class="mb-3 small">
+                            <div class="fw-semibold">@loc.DepartmentName</div>
+                            <div><i class="bi bi-geo-alt me-1"></i>@loc.BranchName</div>
+                            <div class="text-muted">@loc.BranchAddress</div>
+                            <div class="text-muted"><i class="bi bi-telephone me-1"></i>@loc.BranchPhone</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Free times -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-1">Book an appointment</h5>
+                    <p class="text-muted small mb-3">
+                        Click a green time. You will log in (or register), then confirm.
+                    </p>
+
+                    @if (Model.Location is null)
+                    {
+                        <div class="alert alert-warning mb-0">This doctor is not taking online bookings right now.</div>
+                    }
+                    else
+                    {
+                        @if (d.Locations.Count > 1)
+                        {
+                            <ul class="nav nav-pills mb-3">
+                                @foreach (var loc in d.Locations)
+                                {
+                                    <li class="nav-item">
+                                        <a class="nav-link @(loc.AssignmentId == Model.Location.AssignmentId ? "active" : "")"
+                                           asp-action="Profile" asp-route-id="@d.DoctorId" asp-route-at="@loc.AssignmentId">
+                                            @loc.Display
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        else
+                        {
+                            <div class="mb-3"><span class="badge specialty-badge">@Model.Location.Display</span></div>
+                        }
+
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <strong>@Model.FromDate.ToString("dd MMM") - @Model.FromDate.AddDays(days - 1).ToString("dd MMM yyyy")</strong>
+                            <div class="d-flex gap-2">
+                                @if (Model.FromDate > DateTime.Today)
+                                {
+                                    <a asp-action="Profile" asp-route-id="@d.DoctorId" asp-route-at="@Model.Location.AssignmentId"
+                                       asp-route-fromDate="@Model.FromDate.AddDays(-days).ToString("yyyy-MM-dd")"
+                                       class="btn btn-sm btn-outline-secondary">&laquo; Previous</a>
+                                }
+                                @if (Model.FromDate.AddDays(days) <= lastDay)
+                                {
+                                    <a asp-action="Profile" asp-route-id="@d.DoctorId" asp-route-at="@Model.Location.AssignmentId"
+                                       asp-route-fromDate="@Model.FromDate.AddDays(days).ToString("yyyy-MM-dd")"
+                                       class="btn btn-sm btn-outline-secondary">Next @days days &raquo;</a>
+                                }
+                            </div>
+                        </div>
+
+                        <partial name="_SlotGrid" model="Model.Grid" />
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

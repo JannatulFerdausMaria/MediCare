@@ -1,0 +1,65 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.SandboxCheckoutViewModel
+
+@{
+    Layout = null;
+    var pay = Model.Checkout.Payment;
+    var open = pay.Status == PaymentStatus.Pending && !Model.Checkout.Expired;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SandboxPay - Checkout</title>
+    <partial name="_GatewayStyle" />
+</head>
+<body>
+    <div class="test-bar">TEST MODE · SandboxPay is a fake gateway for development. No real money is taken. Do not type a real card.</div>
+
+    <div class="box">
+        <div class="top">
+            <div class="brand">SandboxPay</div>
+            <div class="merchant">Pay to <b>MediCare</b><br />@pay.Invoice.Branch?.BranchName</div>
+        </div>
+        <div class="body">
+            <div style="font-size:13px;color:#555">Invoice @pay.Invoice.InvoiceNo</div>
+            <div class="amount">@pay.Currency @BillingHelper.Money(pay.Amount)</div>
+
+            @if (!open)
+            {
+                <p class="bad">
+                    @(pay.Status == PaymentStatus.Pending
+                        ? "This payment link has expired. Please start the payment again from MediCare."
+                        : $"This payment is already {pay.Status.ToLower()}.")
+                </p>
+                <a class="btn cancel" href="@Model.ReturnUrl">Back to MediCare</a>
+            }
+            else
+            {
+                <form method="post" asp-action="Pay" asp-route-sessionId="@pay.GatewayTxnId" id="payForm">
+                    <input type="hidden" name="from" value="@Model.From" />
+                    <label>Card number (test)</label>
+                    <input type="text" value="4242 4242 4242 4242" readonly />
+                    <div class="row">
+                        <div><label>Expiry</label><input type="text" value="12/30" readonly /></div>
+                        <div><label>CVC</label><input type="text" value="123" readonly /></div>
+                    </div>
+
+                    <button type="submit" name="paid" value="true" class="btn pay">Pay @pay.Currency @BillingHelper.Money(pay.Amount)</button>
+                    <button type="submit" name="paid" value="false" class="btn fail">Test: card declined</button>
+                </form>
+                <form method="post" asp-action="Cancel" asp-route-sessionId="@pay.GatewayTxnId">
+                    <input type="hidden" name="from" value="@Model.From" />
+                    <button type="submit" class="btn cancel">Cancel and go back</button>
+                </form>
+                <div class="note">
+                    Link valid until @Model.Checkout.ExpiresAt.ToString("hh:mm tt").
+                    After you pay, SandboxPay tells MediCare by a signed webhook. MediCare marks the bill paid only then.
+                </div>
+            }
+        </div>
+    </div>
+</body>
+</html>

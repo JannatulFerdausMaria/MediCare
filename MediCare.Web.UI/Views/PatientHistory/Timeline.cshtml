@@ -1,0 +1,119 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.PatientHistoryViewModel
+
+@{
+    var h = Model.History!;
+    var p = h.Patient;
+    ViewData["Title"] = $"History - {p.FullName}";
+    Layout = "_PrivateLayout";
+    int? age = p.DateOfBirth is null ? null : (int)((DateTime.Today - p.DateOfBirth.Value).TotalDays / 365.25);
+}
+
+<style>
+    .timeline { border-left: 3px solid #dee2e6; margin-left: .75rem; padding-left: 1.5rem; }
+    .timeline-item { position: relative; }
+    .timeline-item::before { content: ""; position: absolute; left: -2.05rem; top: 1.1rem; width: 1rem; height: 1rem; border-radius: 50%; background: #0d6efd; border: 3px solid #fff; box-shadow: 0 0 0 2px #0d6efd; }
+    .timeline-item.in-progress::before { background: #ffc107; box-shadow: 0 0 0 2px #ffc107; }
+</style>
+
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+        <div>
+            <h3 class="mb-1">Patient History</h3>
+            <div class="fs-5">@p.FullName <span class="text-muted small">@p.PatientNo</span></div>
+            <div class="text-muted small">@p.Gender @(age.HasValue ? $"· {age} y" : "") · Blood group @(p.BloodGroup ?? "-") · @p.Phone</div>
+        </div>
+        <div class="d-flex gap-2">
+            @if (Model.FromConsultationId.HasValue)
+            {
+                <a asp-controller="Consultation" asp-action="Details" asp-route-id="@Model.FromConsultationId" class="btn btn-primary"><i class="bi bi-arrow-left"></i> Back to Consultation</a>
+            }
+            <a asp-action="Index" class="btn btn-outline-secondary">Find another patient</a>
+        </div>
+    </div>
+
+    <partial name="_AllergyBanner" model="Model.Allergies" />
+
+    @if (!h.Visits.Any())
+    {
+        <div class="card shadow-sm"><div class="card-body text-muted">No consultations yet.</div></div>
+    }
+    else
+    {
+        <p class="text-muted small">@h.Visits.Count consultation(s), newest first.</p>
+        <div class="timeline">
+            @foreach (var v in h.Visits)
+            {
+                var c = v.Consultation;
+                var inProgress = c.Status == ConsultationStatus.InProgress;
+                var current = Model.FromConsultationId == c.ConsultationId;
+                <div class="timeline-item mb-4 @(inProgress ? "in-progress" : "")">
+                    <div class="card shadow-sm @(current ? "border-primary" : "")">
+                        <div class="card-header bg-white d-flex flex-wrap justify-content-between gap-2">
+                            <div>
+                                <span class="fw-semibold">@c.StartedAt.ToString("dd MMM yyyy, hh:mm tt")</span>
+                                · @c.Doctor?.FullName · @v.DepartmentName · @v.BranchName
+                                · @(v.IsWalkIn ? "Walk-in" : "Appointment")
+                            </div>
+                            <div>
+                                <span class="badge @(inProgress ? "bg-warning text-dark" : "bg-success")">@(inProgress ? "In progress" : "Finalized")</span>
+                                @if (v.IsAmended)
+                                {
+                                    <span class="badge bg-info text-dark">Amended</span>
+                                }
+                                @if (current)
+                                {
+                                    <span class="badge bg-primary">This visit</span>
+                                }
+                                <a asp-controller="Consultation" asp-action="Details" asp-route-id="@c.ConsultationId" class="btn btn-sm btn-outline-primary ms-1">Open</a>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-lg-7">
+                                    @foreach (var type in ClinicalNoteType.All)
+                                    {
+                                        if (!v.Current.TryGetValue(type, out var note)) continue;
+                                        <div class="mb-2">
+                                            <div class="small text-muted fw-semibold">
+                                                @ClinicalNoteType.Label(type)
+                                                @if (note.ApprovalStatus == ClinicalNoteStatus.Draft)
+                                                {
+                                                    <span class="badge bg-light text-dark border">Draft</span>
+                                                }
+                                            </div>
+                                            <div style="white-space: pre-wrap">@note.Content</div>
+                                            <partial name="_ClinicalNoteVersions" model="(v, type)" />
+                                        </div>
+                                    }
+                                    @if (!v.Current.Any())
+                                    {
+                                        <div class="text-muted small">No notes written.</div>
+                                    }
+                                    @if (c.FollowUpDate.HasValue)
+                                    {
+                                        <div class="small"><i class="bi bi-calendar-event"></i> Follow-up: <strong>@c.FollowUpDate.Value.ToString("dd MMM yyyy")</strong></div>
+                                    }
+                                </div>
+                                <div class="col-lg-5">
+                                    <div class="small text-muted fw-semibold mb-1">Vitals</div>
+                                    <partial name="_VitalsTable" model="v.Vitals" />
+                                </div>
+                                @{
+                                    var visitRx = Model.Prescriptions.Where(x => x.ConsultationId == c.ConsultationId).ToList();
+                                }
+                                @if (visitRx.Any())
+                                {
+                                    <div class="col-12">
+                                        <div class="small text-muted fw-semibold mb-1"><i class="bi bi-capsule"></i> Prescription</div>
+                                        <partial name="_PrescriptionList" model="visitRx" />
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

@@ -1,0 +1,308 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.PrescriptionScreenViewModel
+
+@{
+    var d = Model.Details;
+    var rx = d.Prescription;
+    var p = rx.Patient;
+    var isDraft = rx.Status == PrescriptionStatus.Draft;
+    var canEdit = isDraft && Model.CanWrite;
+    ViewData["Title"] = $"Prescription {rx.PrescriptionNo}";
+    Layout = "_PrivateLayout";
+    int? age = p?.DateOfBirth is null ? null : (int)((DateTime.Today - p.DateOfBirth.Value).TotalDays / 365.25);
+    var items = rx.PrescriptionItems.OrderBy(i => i.PrescriptionItemId).ToList();
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+        <div>
+            <h3 class="mb-1">
+                Prescription <span class="text-muted fs-5">@rx.PrescriptionNo</span>
+                <span class="badge @PrescriptionHelper.BadgeClass(rx.Status) fs-6 align-middle">@PrescriptionHelper.StatusText(rx.Status)</span>
+            </h3>
+            <div class="text-muted">
+                @rx.Doctor?.FullName · @d.BranchName · @d.DepartmentName ·
+                consultation @d.Consultation?.StartedAt.ToString("dd MMM yyyy hh:mm tt")
+                @if (rx.FinalizedAt.HasValue)
+                {
+                    <text> · finalized @rx.FinalizedAt.Value.ToString("dd MMM yyyy hh:mm tt")</text>
+                }
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-controller="Consultation" asp-action="Details" asp-route-id="@rx.ConsultationId" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to Consultation
+            </a>
+            @if (!isDraft)
+            {
+                <a asp-action="Print" asp-route-id="@rx.PrescriptionId" target="_blank" class="btn btn-primary"><i class="bi bi-printer"></i> Print</a>
+            }
+            @if (rx.Status == PrescriptionStatus.Finalized && Model.CanWrite)
+            {
+                <a asp-action="Revise" asp-route-id="@rx.PrescriptionId" class="btn btn-outline-warning"><i class="bi bi-pencil-square"></i> Revise</a>
+            }
+            @if (canEdit)
+            {
+                <form method="post" asp-action="Discard" asp-route-id="@rx.PrescriptionId" class="d-inline"
+                      onsubmit="return confirm('Discard this draft? All medicines in it will be removed.');">
+                    <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash"></i> Discard Draft</button>
+                </form>
+            }
+        </div>
+    </div>
+
+    <partial name="_AppointmentAlerts" />
+
+    @if (Model.Error is not null)
+    {
+        <div class="alert alert-danger">@Model.Error</div>
+    }
+
+    @if (rx.Status == PrescriptionStatus.Cancelled)
+    {
+        <div class="alert alert-secondary">
+            <i class="bi bi-x-circle"></i> This prescription was <strong>cancelled</strong> and replaced by a revised one. It is kept for the record.
+            @if (d.CancelReason is not null)
+            {
+                <div><strong>Reason:</strong> @d.CancelReason</div>
+            }
+        </div>
+    }
+
+    @* ---------- Patient ---------- *@
+    <div class="card shadow-sm mb-3">
+        <div class="card-body d-flex flex-wrap gap-4 align-items-center">
+            <div>
+                <div class="fs-5 fw-semibold">@p?.FullName</div>
+                <div class="text-muted small">@p?.PatientNo</div>
+            </div>
+            <div><span class="text-muted small d-block">Gender / Age</span>@p?.Gender @(age.HasValue ? $"/ {age} y" : "")</div>
+            <div><span class="text-muted small d-block">Diagnosis</span>@(d.Note(ClinicalNoteType.Diagnosis) ?? "-")</div>
+        </div>
+    </div>
+
+    <partial name="_AllergyBanner" model="d.AllergyNotes" />
+
+    @* ---------- Finalize warnings (need confirmation) ---------- *@
+    @if (Model.FinalizeWarnings.Any())
+    {
+        <div class="alert alert-warning border-warning">
+            <h5 class="alert-heading"><i class="bi bi-exclamation-triangle-fill"></i> Please check before finalizing</h5>
+            <ul class="mb-2">
+                @foreach (var w in Model.FinalizeWarnings)
+                {
+                    <li>@w</li>
+                }
+            </ul>
+            <div class="small mb-2">If this is correct (for example the doctor checked the allergy), press <strong>Finalize anyway</strong>. Your confirmation is saved in the audit log.</div>
+            <form method="post" asp-action="Finalize" asp-route-id="@rx.PrescriptionId" class="d-inline">
+                <input type="hidden" name="confirm" value="true" />
+                <button type="submit" class="btn btn-warning"><i class="bi bi-check2-all"></i> Finalize anyway</button>
+            </form>
+            <a asp-action="Details" asp-route-id="@rx.PrescriptionId" class="btn btn-outline-secondary">Go back and change</a>
+        </div>
+    }
+    else if (isDraft && d.Warnings.Any())
+    {
+        <div class="alert alert-warning">
+            <strong><i class="bi bi-exclamation-triangle"></i> Warnings</strong>
+            <ul class="mb-0">
+                @foreach (var w in d.Warnings)
+                {
+                    <li>@w</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <div class="row g-4">
+        <div class="col-xl-8">
+            @* ---------- Medicines ---------- *@
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white fw-semibold d-flex justify-content-between">
+                    <span><i class="bi bi-capsule"></i> Medicines (Rx)</span>
+                    @if (!isDraft)
+                    {
+                        <span class="small text-muted"><i class="bi bi-lock"></i> Locked. Use Revise to change (the old one is kept).</span>
+                    }
+                </div>
+                <div class="card-body p-0">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>#</th><th>Medicine</th><th>Dose</th><th>Frequency</th><th>Days</th><th>Qty</th><th>Instructions</th>@if (canEdit) { <th></th> }</tr>
+                        </thead>
+                        <tbody>
+                            @if (!items.Any())
+                            {
+                                <tr><td colspan="8" class="text-center text-muted">No medicine yet. Add below.</td></tr>
+                            }
+                            @for (var n = 0; n < items.Count; n++)
+                            {
+                                var i = items[n];
+                                <tr>
+                                    <td>@(n + 1)</td>
+                                    <td class="fw-semibold">@i.MedicineName <span class="text-muted fw-normal">@i.Strength</span></td>
+                                    <td>@i.Dose</td>
+                                    <td>@i.Frequency</td>
+                                    <td>@i.DurationDays</td>
+                                    <td>@i.Quantity.ToString("0.##")</td>
+                                    <td class="small">@i.Instructions</td>
+                                    @if (canEdit)
+                                    {
+                                        <td class="text-end">
+                                            <form method="post" asp-action="RemoveItem" asp-route-id="@rx.PrescriptionId" asp-route-itemId="@i.PrescriptionItemId">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove"><i class="bi bi-x-lg"></i></button>
+                                            </form>
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            @* ---------- Add medicine ---------- *@
+            @if (canEdit)
+            {
+                var f = Model.NewItem;
+                <div class="card shadow-sm mb-4 @(Model.ItemWarnings.Any() ? "border-warning" : "")">
+                    <div class="card-header bg-white fw-semibold"><i class="bi bi-plus-circle"></i> Add medicine</div>
+                    <div class="card-body">
+                        @if (Model.ItemWarnings.Any())
+                        {
+                            <div class="alert alert-warning">
+                                <strong><i class="bi bi-exclamation-triangle-fill"></i> Not added yet. Please check:</strong>
+                                <ul class="mb-1">
+                                    @foreach (var w in Model.ItemWarnings)
+                                    {
+                                        <li>@w</li>
+                                    }
+                                </ul>
+                                <div class="small">Change the medicine, or press <strong>Add anyway</strong> if it is correct.</div>
+                            </div>
+                        }
+                        <form method="post" asp-action="AddItem" asp-route-id="@rx.PrescriptionId" class="row g-2">
+                            <div class="col-md-5">
+                                <label class="form-label small mb-0" for="NewItem_MedicineName">Medicine name *</label>
+                                <input id="NewItem_MedicineName" name="NewItem.MedicineName" value="@f.MedicineName" class="form-control" maxlength="200" placeholder="e.g. Paracetamol / Napa" required />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small mb-0" for="NewItem_Strength">Strength</label>
+                                <input id="NewItem_Strength" name="NewItem.Strength" value="@f.Strength" class="form-control" maxlength="100" placeholder="e.g. 500 mg" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small mb-0" for="NewItem_Dose">Dose (each time) *</label>
+                                <input id="NewItem_Dose" name="NewItem.Dose" value="@f.Dose" list="dose-list" class="form-control" maxlength="100" placeholder="e.g. 1 tablet" required />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small mb-0" for="NewItem_Frequency">Frequency *</label>
+                                <input id="NewItem_Frequency" name="NewItem.Frequency" value="@f.Frequency" list="freq-list" class="form-control" maxlength="100" placeholder="1+0+1" required />
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small mb-0" for="NewItem_DurationDays">Days *</label>
+                                <input id="NewItem_DurationDays" name="NewItem.DurationDays" value="@(f.DurationDays > 0 ? f.DurationDays.ToString() : "")" type="number"
+                                       min="@PrescriptionRules.MinDurationDays" max="@PrescriptionRules.MaxDurationDays" class="form-control" required />
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small mb-0" for="NewItem_Quantity">Quantity</label>
+                                <input id="NewItem_Quantity" name="NewItem.Quantity" value="@f.Quantity" type="number" step="0.01" min="0.01" max="@PrescriptionRules.MaxQuantity" class="form-control" placeholder="auto" />
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label small mb-0" for="NewItem_Instructions">Instructions</label>
+                                <input id="NewItem_Instructions" name="NewItem.Instructions" value="@f.Instructions" list="instr-list" class="form-control" maxlength="500" placeholder="e.g. After meal" />
+                            </div>
+                            <div class="col-12">
+                                @if (Model.ItemWarnings.Any())
+                                {
+                                    <button type="submit" name="confirm" value="true" class="btn btn-warning"><i class="bi bi-exclamation-triangle"></i> Add anyway</button>
+                                    <button type="submit" class="btn btn-outline-success">Check again</button>
+                                }
+                                else
+                                {
+                                    <button type="submit" class="btn btn-success"><i class="bi bi-plus-circle"></i> Add</button>
+                                }
+                                <span class="small text-muted ms-2">Leave Quantity empty for tablets / capsules: it is calculated (dose x frequency x days).</span>
+                            </div>
+                        </form>
+                        <datalist id="dose-list">@foreach (var x in PrescriptionRules.DosePresets) { <option value="@x"></option> }</datalist>
+                        <datalist id="freq-list">@foreach (var x in PrescriptionRules.FrequencyPresets) { <option value="@x"></option> }</datalist>
+                        <datalist id="instr-list">@foreach (var x in PrescriptionRules.InstructionPresets) { <option value="@x"></option> }</datalist>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="col-xl-4">
+            @* ---------- Advice + validity ---------- *@
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white fw-semibold"><i class="bi bi-chat-left-text"></i> Advice &amp; validity</div>
+                <div class="card-body">
+                    @if (canEdit)
+                    {
+                        <form method="post" asp-action="SaveNotes" asp-route-id="@rx.PrescriptionId">
+                            <div class="mb-2">
+                                <label class="form-label small mb-0" for="notes">Advice (printed under the medicines)</label>
+                                <textarea id="notes" name="notes" rows="4" maxlength="1000" class="form-control" placeholder="e.g. Drink plenty of water. Avoid oily food.">@rx.Notes</textarea>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small mb-0" for="validUntil">Valid until</label>
+                                <input id="validUntil" name="validUntil" type="date" class="form-control" value="@rx.ValidUntil?.ToString("yyyy-MM-dd")"
+                                       min="@DateTime.Today.ToString("yyyy-MM-dd")" max="@DateTime.Today.AddDays(PrescriptionRules.MaxValidDays).ToString("yyyy-MM-dd")" />
+                                <div class="form-text">Empty = @PrescriptionRules.DefaultValidDays days after finalize.</div>
+                            </div>
+                            <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-save"></i> Save</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <div style="white-space: pre-wrap">@(rx.Notes ?? "-")</div>
+                        <div class="small text-muted mt-2">Valid until: @(rx.ValidUntil?.ToString("dd MMM yyyy") ?? "-")</div>
+                    }
+                </div>
+            </div>
+
+            @if (canEdit && !Model.FinalizeWarnings.Any())
+            {
+                <div class="card shadow-sm mb-4 border-success">
+                    <div class="card-body">
+                        <form method="post" asp-action="Finalize" asp-route-id="@rx.PrescriptionId"
+                              onsubmit="return confirm('Finalize this prescription? It will be locked and ready to print. Later changes need Revise with a reason.');">
+                            <button type="submit" class="btn btn-success w-100" @(items.Any() ? "" : "disabled")><i class="bi bi-check2-all"></i> Finalize Prescription</button>
+                        </form>
+                        <div class="small text-muted mt-2">Save the advice first. After finalize the prescription is locked and can be printed.</div>
+                    </div>
+                </div>
+            }
+            else if (isDraft && !Model.CanWrite)
+            {
+                <div class="alert alert-info small">Draft. Only the doctor can change and finalize it.</div>
+            }
+
+            @* ---------- Other valid prescriptions of the patient ---------- *@
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-semibold"><i class="bi bi-collection"></i> Other valid prescriptions</div>
+                <div class="card-body small">
+                    @if (!d.ActiveElsewhere.Any())
+                    {
+                        <span class="text-muted">None.</span>
+                    }
+                    @foreach (var other in d.ActiveElsewhere)
+                    {
+                        <div class="mb-2">
+                            <a asp-action="Details" asp-route-id="@other.PrescriptionId" class="fw-semibold">@other.PrescriptionNo</a>
+                            <span class="text-muted">until @(other.ValidUntil?.ToString("dd MMM yyyy") ?? "-")</span>
+                            <ul class="mb-0 ps-3">
+                                @foreach (var i in other.PrescriptionItems.OrderBy(i => i.PrescriptionItemId))
+                                {
+                                    <li>@PrescriptionHelper.Line(i)</li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,14 +1,38 @@
+using MediCare.Facade.Interface;
+using MediCare.Facade.Models;
 using MediCare.Web.UI.Models;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 
 namespace MediCare.Web.UI.Controllers
 {
+    /// <summary>
+    /// Public home page: search box, departments, featured doctors.
+    /// </summary>
     public class HomeController : Controller
     {
-        public IActionResult Index()
+        private readonly IDoctorDirectoryFacade _directoryFacade;
+
+        public HomeController(IDoctorDirectoryFacade directoryFacade)
         {
-            return View();
+            _directoryFacade = directoryFacade;
+        }
+
+        public async Task<IActionResult> Index()
+        {
+            var options = await _directoryFacade.GetFilterOptionsAsync();
+
+            var model = new HomeViewModel
+            {
+                Options = options,
+                Departments = await _directoryFacade.GetDepartmentsAsync(),
+                DoctorCount = await _directoryFacade.CountDoctorsAsync(),
+                BranchCount = options.Branches.Count,
+                FeaturedDoctors = (await _directoryFacade.SearchAsync(
+                    new DoctorSearchFilter { Sort = "experience" }, 6)).Doctors
+            };
+
+            return View(model);
         }
 
         public IActionResult Privacy()

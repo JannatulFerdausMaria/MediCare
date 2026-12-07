@@ -1,0 +1,45 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.AmendNoteViewModel
+
+@{
+    ViewData["Title"] = "Amend Note";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4" style="max-width: 900px">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h3 class="mb-1">Amend: @ClinicalNoteType.Label(Model.NoteType)</h3>
+            <p class="text-muted mb-0">@Model.PatientName · consultation of @Model.ConsultationDate.ToString("dd MMM yyyy")</p>
+        </div>
+        <a asp-action="Details" asp-route-id="@Model.ConsultationId" class="btn btn-secondary">Back</a>
+    </div>
+
+    <div class="alert alert-warning small">
+        <i class="bi bi-info-circle"></i>
+        This consultation is finalized. Saving creates <strong>version @(Model.CurrentVersion + 1)</strong>.
+        The current text (version @Model.CurrentVersion) is <strong>not deleted</strong>; it stays in the history with your reason.
+    </div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white fw-semibold">Current text @(Model.CurrentVersion > 0 ? $"(version {Model.CurrentVersion})" : "")</div>
+        <div class="card-body" style="white-space: pre-wrap">@(Model.CurrentContent ?? "Not written. Your text will be added as an addendum.")</div>
+    </div>
+
+    <form method="post" asp-action="Amend" asp-route-id="@Model.ConsultationId" asp-route-noteType="@Model.NoteType">
+        <div asp-validation-summary="All" class="text-danger mb-2"></div>
+        <input type="hidden" asp-for="BaseNoteId" />
+
+        <div class="mb-3">
+            <label asp-for="NewContent" class="form-label fw-semibold"></label>
+            <textarea asp-for="NewContent" class="form-control" rows="5" maxlength="@ConsultationRules.MaxNoteLength"></textarea>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Reason" class="form-label fw-semibold"></label>
+            <input asp-for="Reason" class="form-control" maxlength="@ConsultationRules.MaxAmendReasonLength" placeholder="e.g. Lab report came, diagnosis corrected" />
+        </div>
+
+        <button type="submit" class="btn btn-warning"><i class="bi bi-pencil-square"></i> Save Amendment</button>
+    </form>
+</div>

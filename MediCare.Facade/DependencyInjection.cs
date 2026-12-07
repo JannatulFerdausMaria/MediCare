@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<IDoctorBranchDepartmentRepository, DoctorBranchDepartmentRepository>();
         services.AddScoped<IDoctorScheduleRepository, DoctorScheduleRepository>();
         services.AddScoped<IDoctorSpecialtyRepository, DoctorSpecialtyRepository>();
+        services.AddScoped<IDoctorDirectoryRepository, DoctorDirectoryRepository>();
         services.AddScoped<IFeedbackRepository, FeedbackRepository>();
         services.AddScoped<IInsuranceClaimRepository, InsuranceClaimRepository>();
         services.AddScoped<IInsurancePolicyRepository, InsurancePolicyRepository>();
@@ -85,6 +86,7 @@ public static class DependencyInjection
         services.AddScoped<IDoctorFacade, DoctorFacade>();
         services.AddScoped<IDoctorScheduleFacade, DoctorScheduleFacade>();
         services.AddScoped<IDoctorSpecialtyFacade, DoctorSpecialtyFacade>();
+        services.AddScoped<IDoctorDirectoryFacade, DoctorDirectoryFacade>();
         services.AddScoped<IFeedbackFacade, FeedbackFacade>();
         services.AddScoped<IInsuranceClaimFacade, InsuranceClaimFacade>();
         services.AddScoped<IInsurancePolicyFacade, InsurancePolicyFacade>();

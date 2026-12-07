@@ -1,0 +1,41 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.InvoiceListViewModel
+
+@{
+    ViewData["Title"] = "Invoices";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="mb-3">
+        <h3>Billing</h3>
+        <p class="text-muted mb-0">All amounts are calculated by the system. Start a new invoice from <a asp-action="ToBill">Bill a Visit</a>.</p>
+    </div>
+
+    <partial name="_BillingTabs" />
+    <partial name="_AppointmentAlerts" />
+
+    <form method="get" asp-action="Index" class="row g-2 mb-3">
+        <div class="col-auto">
+            <input type="date" name="date" value="@Model.Date?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-auto">
+            <select name="status" class="form-select">
+                <option value="">All status</option>
+                @foreach (var s in InvoiceStatus.All)
+                {
+                    <option value="@s" selected="@(Model.Status == s)">@InvoiceStatus.Label(s)</option>
+                }
+            </select>
+        </div>
+        <div class="col-auto">
+            <input type="text" name="q" value="@Model.Search" class="form-control" placeholder="Invoice no / patient / phone" />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a asp-action="Index" asp-route-all="true" class="btn btn-outline-secondary">All dates</a>
+        </div>
+    </form>
+
+    <partial name="_InvoiceTable" model="Model.Items" />
+</div>

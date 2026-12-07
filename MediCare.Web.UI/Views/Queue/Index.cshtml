@@ -1,0 +1,238 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.QueueScreenViewModel
+
+@{
+    ViewData["Title"] = "Patient Queue";
+    Layout = "_PrivateLayout";
+    var b = Model.Board;
+    // Task 8: Admin / Doctor / Nurse can open the consultation of a token.
+    var canConsult = User.IsInRole(AppRoles.SystemAdministrator) || User.IsInRole(AppRoles.Doctor) || User.IsInRole(AppRoles.Nurse);
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h3>Patient Queue</h3>
+            <p class="text-muted mb-0">Today, @DateTime.Today.ToString("dddd, dd MMM yyyy"). Call the next patient, then press Done (or Skip if they do not come).</p>
+        </div>
+        <a asp-controller="QueueDisplay" asp-action="Index" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-tv"></i> Waiting-room Display</a>
+    </div>
+
+    <partial name="_AppointmentAlerts" />
+
+    <form method="get" asp-action="Index" class="row g-2 mb-4">
+        <div class="col-md-6">
+            <select name="assignmentId" asp-items="ViewBag.Assignments" class="form-select" onchange="this.form.submit()">
+                <option value="">-- Choose doctor --</option>
+            </select>
+        </div>
+        @if (Model.AssignmentId.HasValue)
+        {
+            <div class="col-auto">
+                <a asp-action="Index" asp-route-assignmentId="@Model.AssignmentId" class="btn btn-outline-secondary"><i class="bi bi-arrow-clockwise"></i> Refresh</a>
+            </div>
+        }
+    </form>
+
+    @if (b is null)
+    {
+        <div class="card shadow-sm"><div class="card-body text-muted">Choose a doctor to see today's queue.</div></div>
+    }
+    else
+    {
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="card shadow-sm mb-4 border-success">
+                    <div class="card-header bg-success text-white fw-semibold">Now with the doctor</div>
+                    <div class="card-body text-center">
+                        @if (b.Current is null)
+                        {
+                            <p class="text-muted mb-3">Nobody is called.</p>
+                            <form method="post" asp-action="CallNext">
+                                <input type="hidden" name="assignmentId" value="@b.DoctorBranchDepartmentId" />
+                                <button type="submit" class="btn btn-lg btn-success" disabled="@(!b.Waiting.Any())">
+                                    <i class="bi bi-megaphone"></i> Call Next
+                                </button>
+                            </form>
+                            @if (!b.Waiting.Any())
+                            {
+                                <div class="small text-muted mt-2">Nobody is waiting.</div>
+                            }
+                        }
+                        else
+                        {
+                            var c = b.Current;
+                            <div class="display-3 fw-bold">#@c.TokenNumber</div>
+                            @if (c.Priority == QueuePriority.Urgent)
+                            {
+                                <span class="badge bg-danger mb-2">Urgent</span>
+                            }
+                            <div class="fs-5">@c.Patient?.FullName</div>
+                            <div class="text-muted small mb-3">
+                                @c.Patient?.PatientNo · @c.Patient?.Gender
+                                @if (c.Patient?.DateOfBirth is not null)
+                                {
+                                    <text>· Age @((int)((DateTime.Today - c.Patient.DateOfBirth.Value).TotalDays / 365.25))</text>
+                                }
+                                · @(c.AppointmentId is null ? "Walk-in" : "Appointment")
+                                · called @c.CalledAt?.ToString("hh:mm tt")
+                            </div>
+                            <div class="d-flex flex-wrap justify-content-center gap-2">
+                                @if (canConsult)
+                                {
+                                    <form method="post" asp-controller="Consultation" asp-action="Open">
+                                        <input type="hidden" name="queueTokenId" value="@c.QueueTokenId" />
+                                        <input type="hidden" name="assignmentId" value="@b.DoctorBranchDepartmentId" />
+                                        <button type="submit" class="btn btn-success"><i class="bi bi-journal-medical"></i> Open Consultation</button>
+                                    </form>
+                                }
+                                <form method="post" asp-action="Done" asp-route-id="@c.QueueTokenId">
+                                    <input type="hidden" name="assignmentId" value="@b.DoctorBranchDepartmentId" />
+                                    <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Done</button>
+                                </form>
+                                <form method="post" asp-action="Skip" asp-route-id="@c.QueueTokenId">
+                                    <input type="hidden" name="assignmentId" value="@b.DoctorBranchDepartmentId" />
+                                    <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-skip-forward"></i> Skip (not here)</button>
+                                </form>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="row g-2 text-center">
+                    <div class="col"><div class="card"><div class="card-body p-2"><div class="fs-4 fw-bold">@b.Waiting.Count</div><div class="small text-muted">Waiting</div></div></div></div>
+                    <div class="col"><div class="card"><div class="card-body p-2"><div class="fs-4 fw-bold">@b.Skipped.Count</div><div class="small text-muted">Skipped</div></div></div></div>
+                    <div class="col"><div class="card"><div class="card-body p-2"><div class="fs-4 fw-bold">@b.Completed.Count</div><div class="small text-muted">Done</div></div></div></div>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-white fw-semibold">Waiting (calling order)</div>
+                    <div class="card-body p-0">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light"><tr><th>Token</th><th>Patient</th><th>Type</th><th>Arrived</th><th></th></tr></thead>
+                            <tbody>
+                                @if (!b.Waiting.Any())
+                                {
+                                    <tr><td colspan="5" class="text-center text-muted">Nobody is waiting.</td></tr>
+                                }
+                                @foreach (var t in b.Waiting)
+                                {
+                                    <tr>
+                                        <td>
+                                            <span class="fw-bold">#@t.TokenNumber</span>
+                                            @if (t.Priority == QueuePriority.Urgent)
+                                            {
+                                                <span class="badge bg-danger">Urgent</span>
+                                            }
+                                        </td>
+                                        <td>@t.Patient?.FullName</td>
+                                        <td>
+                                            @if (t.Appointment is not null)
+                                            {
+                                                <text>Appt @AppointmentHelper.Time(t.Appointment.ScheduleSlot.StartTime)</text>
+                                            }
+                                            else
+                                            {
+                                                <text>Walk-in</text>
+                                            }
+                                        </td>
+                                        <td>@t.CreatedAt.ToString("hh:mm tt")</td>
+                                        <td class="text-end">
+                                            @if (b.Current is null)
+                                            {
+                                                <form method="post" asp-action="Call" asp-route-id="@t.QueueTokenId">
+                                                    <input type="hidden" name="assignmentId" value="@b.DoctorBranchDepartmentId" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-success">Call</button>
+                                                </form>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-white fw-semibold">Skipped (did not come when called)</div>
+                    <div class="card-body p-0">
+                        <table class="table align-middle mb-0">
+                            <tbody>
+                                @if (!b.Skipped.Any())
+                                {
+                                    <tr><td class="text-center text-muted">None.</td></tr>
+                                }
+                                @foreach (var t in b.Skipped)
+                                {
+                                    <tr>
+                                        <td class="fw-bold">#@t.TokenNumber</td>
+                                        <td>@t.Patient?.FullName</td>
+                                        <td>last called @t.CalledAt?.ToString("hh:mm tt")</td>
+                                        <td class="text-end">
+                                            @if (b.Current is null)
+                                            {
+                                                <form method="post" asp-action="Recall" asp-route-id="@t.QueueTokenId">
+                                                    <input type="hidden" name="assignmentId" value="@b.DoctorBranchDepartmentId" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat"></i> Recall</button>
+                                                </form>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white fw-semibold">Done today</div>
+                    <div class="card-body p-0">
+                        <table class="table align-middle mb-0">
+                            <tbody>
+                                @if (!b.Completed.Any())
+                                {
+                                    <tr><td colspan="4" class="text-center text-muted">None yet.</td></tr>
+                                }
+                                @foreach (var t in b.Completed)
+                                {
+                                    <tr>
+                                        <td class="fw-bold">#@t.TokenNumber</td>
+                                        <td>@t.Patient?.FullName</td>
+                                        <td>@t.CalledAt?.ToString("hh:mm tt") - @t.CompletedAt?.ToString("hh:mm tt")</td>
+                                        <td class="text-end">
+                                            @if (canConsult)
+                                            {
+                                                <form method="post" asp-controller="Consultation" asp-action="Open">
+                                                    <input type="hidden" name="queueTokenId" value="@t.QueueTokenId" />
+                                                    <input type="hidden" name="assignmentId" value="@b.DoctorBranchDepartmentId" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-primary">Consultation</button>
+                                                </form>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    @if (b is not null)
+    {
+        <script>
+            // Reload now and then so new check-ins appear. Not while the user is typing or a button was just pressed.
+            setTimeout(function () {
+                if (!document.activeElement || document.activeElement === document.body) {
+                    window.location.reload();
+                }
+            }, @(QueueRules.QueueRefreshSeconds * 1000));
+        </script>
+    }
+}

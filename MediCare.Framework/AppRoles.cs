@@ -1,4 +1,4 @@
-﻿namespace MediCare.Framework
+namespace MediCare.Framework
 {
     /// <summary>
     /// Role names used across the application.
@@ -16,6 +16,31 @@
         // Comma-separated list for [Authorize(Roles = AppRoles.Staff)].
         // ASP.NET Core treats a comma-separated list as "any of these roles".
         public const string Staff = BranchManager + "," + Doctor + "," + Receptionist + "," + Nurse;
+
+        // Roles that can book, cancel and reschedule appointments for a patient.
+        public const string AppointmentDesk = SystemAdministrator + "," + BranchManager + "," + Receptionist;
+
+        // Roles that check patients in, give queue tokens and register walk-in patients.
+        public const string QueueDesk = AppointmentDesk;
+
+        // Roles that run a doctor's queue (call / skip / recall / done).
+        public const string QueueCaller = SystemAdministrator + "," + BranchManager + "," + Doctor + "," + Nurse;
+
+        // Roles that open consultations, record vitals and read patient history (Task 8).
+        public const string ClinicalTeam = SystemAdministrator + "," + Doctor + "," + Nurse;
+
+        // Roles that write / finalize / amend clinical notes (chief complaint, notes, diagnosis, plan).
+        // Nurses record vitals only.
+        public const string ClinicalWriter = SystemAdministrator + "," + Doctor;
+
+        // Billing desk (Task 10): make invoices, add items, give discount within own limit, finalize, print.
+        public const string BillingDesk = SystemAdministrator + "," + BranchManager + "," + Receptionist;
+
+        // Approve / reject a discount above the desk limit, cancel a finalized invoice, edit the price list.
+        public const string BillingApprover = SystemAdministrator + "," + BranchManager;
+
+        // Everyone who works in the hospital (can open the waiting-room display).
+        public const string AllStaff = SystemAdministrator + "," + Staff;
 
         // Display-friendly role name for the UI.
         public static string DisplayName(string role) => role switch

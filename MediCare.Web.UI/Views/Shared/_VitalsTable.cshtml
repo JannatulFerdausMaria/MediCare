@@ -1,0 +1,33 @@
+@model List<MediCare.Entities.VitalSign>
+@if (!Model.Any())
+{
+    <p class="text-muted small mb-0">No vitals recorded.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+            <thead class="table-light">
+                <tr><th>Time</th><th>BP</th><th>Pulse</th><th>Temp °F</th><th>SpO2</th><th>Wt kg</th><th>Ht cm</th><th>BMI</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var v in Model)
+                {
+                    decimal? bmi = v.Weight.HasValue && v.Height is > 0
+                        ? Math.Round(v.Weight.Value / ((v.Height.Value / 100m) * (v.Height.Value / 100m)), 1)
+                        : null;
+                    <tr>
+                        <td title="by @v.RecordedByUser?.FullName">@v.RecordedAt.ToString("hh:mm tt")</td>
+                        <td>@(v.BloodPressure ?? "-")</td>
+                        <td>@(v.Pulse?.ToString("0.#") ?? "-")</td>
+                        <td>@(v.Temperature?.ToString("0.#") ?? "-")</td>
+                        <td>@(v.SpO2?.ToString("0.#") ?? "-")</td>
+                        <td>@(v.Weight?.ToString("0.#") ?? "-")</td>
+                        <td>@(v.Height?.ToString("0.#") ?? "-")</td>
+                        <td>@(bmi?.ToString("0.0") ?? "-")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

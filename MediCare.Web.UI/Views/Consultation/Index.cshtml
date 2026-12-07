@@ -1,0 +1,70 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.ConsultationListViewModel
+
+@{
+    ViewData["Title"] = "Consultations";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h3>Consultations</h3>
+            <p class="text-muted mb-0">Open a consultation from <a asp-controller="Queue" asp-action="Index">Patient Queue</a> (Call the patient, then "Open Consultation").</p>
+        </div>
+        <a asp-controller="PatientHistory" asp-action="Index" class="btn btn-outline-primary"><i class="bi bi-clock-history"></i> Patient History</a>
+    </div>
+
+    <partial name="_AppointmentAlerts" />
+
+    <form method="get" asp-action="Index" class="row g-2 mb-3">
+        <div class="col-auto">
+            <input type="date" name="date" value="@Model.Date?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-auto">
+            <select name="status" class="form-select">
+                <option value="">All status</option>
+                <option value="@ConsultationStatus.InProgress" selected="@(Model.Status == ConsultationStatus.InProgress)">In progress</option>
+                <option value="@ConsultationStatus.Completed" selected="@(Model.Status == ConsultationStatus.Completed)">Finalized</option>
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a asp-action="Index" asp-route-all="true" class="btn btn-outline-secondary">All dates</a>
+        </div>
+    </form>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Started</th><th>Patient</th><th>Doctor</th><th>Department</th><th>Visit</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Items.Any())
+                    {
+                        <tr><td colspan="7" class="text-center text-muted">No consultations.</td></tr>
+                    }
+                    @foreach (var c in Model.Items)
+                    {
+                        <tr>
+                            <td>@c.StartedAt.ToString("dd MMM yyyy hh:mm tt")</td>
+                            <td>@c.Patient?.FullName <div class="small text-muted">@c.Patient?.PatientNo</div></td>
+                            <td>@c.Doctor?.FullName</td>
+                            <td>@c.Appointment?.ScheduleSlot?.DoctorBranchDepartment?.BranchDepartment?.Department?.DepartmentName</td>
+                            <td>@(c.Appointment?.AppointmentType == AppointmentTypes.WalkIn ? "Walk-in" : "Appointment")</td>
+                            <td>
+                                <span class="badge @(c.Status == ConsultationStatus.InProgress ? "bg-warning text-dark" : "bg-success")">
+                                    @(c.Status == ConsultationStatus.InProgress ? "In progress" : "Finalized")
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-id="@c.ConsultationId" class="btn btn-sm btn-outline-primary">Open</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -45,4 +45,48 @@ public class ScheduleSlotRepository : IScheduleSlotRepository
             await _context.SaveChangesAsync();
         }
     }
+
+    public async Task<List<ScheduleSlot>> GetByAssignmentInRangeAsync(
+        int doctorBranchDepartmentId, DateTime fromDate, DateTime toDate)
+    {
+        var from = fromDate.Date;
+        var to = toDate.Date;
+
+        return await _context.Set<ScheduleSlot>()
+            .Where(x => x.DoctorBranchDepartmentId == doctorBranchDepartmentId &&
+                        x.SlotDate >= from && x.SlotDate <= to)
+            .ToListAsync();
+    }
+
+    public async Task SaveSlotsAsync(IEnumerable<ScheduleSlot> newSlots)
+    {
+        await _context.Set<ScheduleSlot>().AddRangeAsync(newSlots);
+
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // Two users opened the same doctor's slots at the same moment and both
+            // tried to create the same slot. The unique index (Doctor, Date, StartTime)
+            // stopped the second insert. Forget our copies; the caller reloads.
+            _context.ChangeTracker.Clear();
+        }
+    }
+
+    public async Task<ScheduleSlot?> GetWithDetailsAsync(long scheduleSlotId)
+    {
+        return await _context.Set<ScheduleSlot>()
+            .AsNoTracking()
+            .Include(x => x.DoctorBranchDepartment)
+                .ThenInclude(a => a.Doctor)
+            .Include(x => x.DoctorBranchDepartment)
+                .ThenInclude(a => a.BranchDepartment!)
+                    .ThenInclude(bd => bd.Branch)
+            .Include(x => x.DoctorBranchDepartment)
+                .ThenInclude(a => a.BranchDepartment!)
+                    .ThenInclude(bd => bd.Department)
+            .FirstOrDefaultAsync(x => x.ScheduleSlotId == scheduleSlotId);
+    }
 }

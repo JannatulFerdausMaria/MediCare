@@ -1,0 +1,81 @@
+@* Shared styles for the public website pages. *@
+<style>
+    .page-hero {
+        background: linear-gradient(135deg, #087f8c, #07516b);
+        color: #fff;
+        padding: 42px 0 36px;
+    }
+
+        .page-hero p {
+            color: #d8eff0;
+        }
+
+    .doctor-card {
+        border-radius: 16px;
+        transition: transform .15s, box-shadow .15s;
+    }
+
+        .doctor-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(7, 81, 107, .14) !important;
+        }
+
+    .doctor-avatar {
+        width: 64px;
+        height: 64px;
+        min-width: 64px;
+        border-radius: 50%;
+        background: #e6f6f5;
+        color: #087f8c;
+        font-weight: 800;
+        font-size: 22px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .doctor-avatar.lg {
+            width: 110px;
+            height: 110px;
+            min-width: 110px;
+            font-size: 38px;
+        }
+
+    .specialty-badge {
+        background: #e6f6f5;
+        color: #07516b;
+        font-weight: 600;
+    }
+
+    .doctor-fee {
+        color: #087f8c;
+    }
+
+    .dept-card {
+        border-radius: 16px;
+        transition: transform .15s;
+    }
+
+        .dept-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .dept-card .dept-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: #e6f6f5;
+            color: #087f8c;
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+    .search-panel {
+        background: #fff;
+        border-radius: 18px;
+        box-shadow: 0 14px 40px rgba(7, 81, 107, .18);
+        padding: 18px;
+    }
+</style>

@@ -1,4 +1,4 @@
-﻿using MediCare.DataAccess;
+using MediCare.DataAccess;
 using MediCare.Entities;
 using MediCare.Framework;
 using MediCare.Web.UI.ViewModels;
@@ -102,8 +102,9 @@ public class AccountController : Controller
     // Display the registration page.
     [AllowAnonymous]
     [HttpGet]
-    public IActionResult Register()
+    public IActionResult Register(string? returnUrl = null)
     {
+        ViewData["ReturnUrl"] = returnUrl;
         return View();
     }
 
@@ -111,8 +112,10 @@ public class AccountController : Controller
     [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Register(RegisterViewModel model)
+    public async Task<IActionResult> Register(RegisterViewModel model, string? returnUrl = null)
     {
+        ViewData["ReturnUrl"] = returnUrl;
+
         if (!ModelState.IsValid)
             return View(model);
 
@@ -189,6 +192,15 @@ public class AccountController : Controller
         await _context.SaveChangesAsync();
 
         await transaction.CommitAsync();
+
+        // Came from the public website (a doctor/time was picked): sign in and
+        // continue the booking straight away.
+        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+        {
+            await _signInManager.SignInAsync(user, isPersistent: false);
+            TempData["SuccessMessage"] = "Registration successful. Now confirm your booking.";
+            return Redirect(returnUrl);
+        }
 
         TempData["SuccessMessage"] =
             "Registration successful. Please log in.";
