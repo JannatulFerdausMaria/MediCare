@@ -14,6 +14,7 @@
         </div>
         <div class="d-flex gap-2">
             <a asp-controller="PatientDashboard" asp-action="Index" class="btn btn-outline-secondary">Dashboard</a>
+            <a asp-controller="PatientFeedback" asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-star"></i> Feedback</a>
             <a asp-action="Book" class="btn btn-primary">+ Book Appointment</a>
         </div>
     </div>
@@ -49,7 +50,13 @@
                                 <td>@d?.Doctor?.FullName</td>
                                 <td>@d?.BranchDepartment?.Branch?.BranchName - @d?.BranchDepartment?.Department?.DepartmentName</td>
                                 <td><span class="badge @AppointmentHelper.StatusBadge(a.Status)">@a.Status</span></td>
-                                <td><a asp-action="Details" asp-route-id="@a.AppointmentId" class="btn btn-sm btn-outline-primary">View</a></td>
+                                <td class="text-nowrap">
+                                    <a asp-action="Details" asp-route-id="@a.AppointmentId" class="btn btn-sm btn-outline-primary">View</a>
+                                    @if (a.Status == MediCare.Framework.AppointmentStatus.Completed)
+                                    {
+                                        <a asp-controller="PatientFeedback" asp-action="Give" asp-route-appointmentId="@a.AppointmentId" class="btn btn-sm btn-outline-warning" title="Give feedback"><i class="bi bi-star"></i></a>
+                                    }
+                                </td>
                             </tr>
                         }
                     </tbody>

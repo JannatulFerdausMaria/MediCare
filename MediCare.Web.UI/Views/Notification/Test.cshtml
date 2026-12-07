@@ -1,0 +1,66 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.NotificationTestViewModel
+
+@{
+    ViewData["Title"] = "Send Test Message";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="mb-3">
+        <h3>SMS &amp; Email Notifications</h3>
+        <p class="text-muted mb-0">Send one message now through the provider, to check that it works.</p>
+    </div>
+
+    <partial name="_NotificationTabs" />
+    <partial name="_AppointmentAlerts" />
+
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <form asp-action="Test" method="post" class="card shadow-sm">
+                @Html.AntiForgeryToken()
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Channel</label>
+                        <select name="Channel" class="form-select">
+                            @foreach (var c in NotificationChannel.All)
+                            {
+                                <option value="@c" selected="@(Model.Channel == c)">@c</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">To (mobile number or email)</label>
+                        <input type="text" name="Recipient" value="@Model.Recipient" class="form-control" placeholder="01712345678 or test@example.com" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Template (optional, filled with sample data)</label>
+                        <select name="TemplateCode" class="form-select">
+                            <option value="">Simple test text</option>
+                            @foreach (var t in Model.Templates)
+                            {
+                                <option value="@t.TemplateCode" selected="@(Model.TemplateCode == t.TemplateCode)">@t.TemplateCode</option>
+                            }
+                        </select>
+                        <div class="form-text">Pick a template of the same channel.</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i> Send now</button>
+                </div>
+            </form>
+        </div>
+        <div class="col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-semibold"><i class="bi bi-box"></i> Sandbox provider (no real SMS / email)</div>
+                <div class="card-body small">
+                    <p>Messages are written to files in this folder:</p>
+                    <code class="d-block mb-3" style="word-break:break-all">@Model.OutboxFolder</code>
+                    <ul class="mb-0">
+                        <li>SMS: <code>sms-yyyy-MM-dd.log</code> (all SMS of the day).</li>
+                        <li>Email: one <code>.eml</code> file per email (open with Notepad or Outlook).</li>
+                        <li><b>Test a failure + retry:</b> SMS to a number ending with <code>@Model.FailPhoneSuffix</code> (e.g. 0171234@Model.FailPhoneSuffix), or an email starting with <code>@Model.FailEmailPrefix</code> (e.g. @(Model.FailEmailPrefix)@@test.com).</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

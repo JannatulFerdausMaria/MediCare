@@ -39,6 +39,10 @@ builder.Services.AddFacade();
 // Every minute: unconfirmed appointment holds become Expired and the slot is freed.
 builder.Services.AddHostedService<AppointmentExpiryService>();
 
+// Task 12: SMS & Email notifications (templates, sandbox sender, retry, delivery log, background job).
+// Settings: "Notifications" section in appsettings / User Secrets (optional, safe defaults).
+builder.Services.AddNotifications(builder.Configuration, builder.Environment);
+
 // First admin account settings (email/password) come from configuration.
 // Development: User Secrets. Production: environment variables.
 // Used only when the database has no System Administrator yet.
@@ -52,6 +56,9 @@ using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
     await IdentitySeeder.SeedRolesAsync(services);
+
+    // Default SMS / email templates (only the missing ones).
+    await NotificationSetup.SeedNotificationTemplatesAsync(services);
 }
 
 if (!app.Environment.IsDevelopment())

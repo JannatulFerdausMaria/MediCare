@@ -1,0 +1,164 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@using MediCare.Web.UI.Models
+@model MediCare.Facade.Models.FeedbackReport
+
+@{
+    ViewData["Title"] = "Patient Feedback";
+    ViewData["ReportTab"] = "Feedback";
+    Layout = "_PrivateLayout";
+
+    var f = Model.Filter;
+    var hasAnyBranch = ViewBag.HasAnyBranch as bool? ?? false;
+    var filterModel = new ReportFilterViewModel
+    {
+        Action = "Feedback",
+        Filter = f,
+        AllBranches = User.IsInRole(AppRoles.SystemAdministrator),
+        ShowFeedbackFields = true,
+        Branches = Model.Branches,
+        Departments = Model.Departments,
+        Doctors = Model.Doctors
+    };
+    ViewData["ExportReports"] = new[] { ReportType.Feedback };
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+            <h3 class="mb-1">Patient Feedback</h3>
+            <p class="text-muted mb-0">
+                Patients rate a visit (1 to 5 stars) after it is <b>Completed</b>, from <i>My Appointments &rarr; Feedback</i>.
+                @f.From.ToString("dd MMM yyyy") to @f.To.ToString("dd MMM yyyy").
+            </p>
+        </div>
+        @if (hasAnyBranch)
+        {
+            <partial name="_ExportMenu" model="f" />
+        }
+    </div>
+
+    <partial name="_ReportTabs" />
+
+    @if (!hasAnyBranch)
+    {
+        <div class="alert alert-warning">
+            No branch is given to you yet. Ask the System Administrator to add your branch in <b>Reports &rarr; Manager Branches</b>.
+        </div>
+    }
+    else
+    {
+        <partial name="_ReportFilter" model="filterModel" />
+
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-lg-3">
+                <div class="card shadow-sm h-100"><div class="card-body">
+                    <div class="text-muted small">Average rating</div>
+                    <div class="fs-3 fw-bold">@(Model.Average?.ToString("0.0") ?? "-") <small class="fs-6 text-muted">/ 5</small></div>
+                </div></div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card shadow-sm h-100"><div class="card-body">
+                    <div class="text-muted small">Feedback received</div>
+                    <div class="fs-3 fw-bold">@Model.Rows.Count</div>
+                </div></div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card shadow-sm h-100"><div class="card-body">
+                    <div class="text-muted small">Response rate</div>
+                    <div class="fs-3 fw-bold">@Model.ResponseRate.ToString("0.0")%</div>
+                    <div class="small text-muted">of @Model.CompletedVisits completed visits</div>
+                </div></div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card shadow-sm h-100"><div class="card-body">
+                    <div class="text-muted small">Complaints (@FeedbackRules.LowRating star or less)</div>
+                    <div class="fs-3 fw-bold @(Model.LowCount > 0 ? "text-danger" : "")">@Model.LowCount</div>
+                    <div class="small"><a asp-action="Feedback" asp-all-route-data="@ReportHelper.RouteValues(f)" asp-route-Rating="1">See 1 star</a></div>
+                </div></div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-lg-4">
+                <div class="card shadow-sm h-100"><div class="card-body">
+                    <h6 class="fw-bold">Ratings</h6>
+                    <div style="height:220px"><canvas id="chartStars" aria-label="Feedback count by star rating"></canvas></div>
+                </div></div>
+            </div>
+            <div class="col-lg-4">
+                <div class="card shadow-sm h-100"><div class="card-body">
+                    <h6 class="fw-bold">Average rating by category (lowest first)</h6>
+                    <div style="height:220px"><canvas id="chartCategory" aria-label="Average rating by category"></canvas></div>
+                </div></div>
+            </div>
+            <div class="col-lg-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body pb-0"><h6 class="fw-bold">By doctor</h6></div>
+                    <div class="table-responsive" style="max-height:230px">
+                        <table class="table table-sm small mb-0">
+                            <thead class="table-light"><tr><th>Doctor</th><th class="text-end">Feedback</th><th class="text-end">Average</th></tr></thead>
+                            <tbody>
+                                @if (!Model.ByDoctor.Any())
+                                {
+                                    <tr><td colspan="3" class="text-muted text-center py-3">No feedback yet.</td></tr>
+                                }
+                                @foreach (var d in Model.ByDoctor)
+                                {
+                                    <tr><td>@d.Name</td><td class="text-end">@d.FeedbackCount</td><td class="text-end">@d.AverageRating?.ToString("0.0")</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white"><b>All feedback</b> <span class="text-muted small">(newest first)</span></div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr><th>Date</th><th>Patient</th><th>Visit</th><th>Doctor / Branch</th><th>Rating</th><th>Category</th><th>Comment</th></tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Rows.Any())
+                        {
+                            <tr><td colspan="7" class="text-center text-muted py-4">No feedback for this filter.</td></tr>
+                        }
+                        @foreach (var r in Model.Rows.Take(ReportRules.MaxExportRows))
+                        {
+                            <tr>
+                                <td class="text-nowrap">@r.CreatedAt.ToString("dd MMM yyyy")</td>
+                                <td>@r.PatientName<div class="text-muted">@r.PatientNo</div></td>
+                                <td>@(r.AppointmentNo ?? "-")<div class="text-muted">@r.VisitDate?.ToString("dd MMM yyyy")</div></td>
+                                <td>@(r.DoctorName ?? "-")<div class="text-muted">@r.BranchName @(r.DepartmentName is null ? "" : "- " + r.DepartmentName)</div></td>
+                                <td class="text-nowrap"><span class="badge @ReportHelper.RatingBadge(r.Rating)">@r.Rating</span> <span class="text-warning">@ReportHelper.Stars(r.Rating)</span></td>
+                                <td>@FeedbackCategory.Label(r.Category)</td>
+                                <td style="max-width:420px; white-space:pre-wrap">@r.Comment</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    @if (hasAnyBranch)
+    {
+        <script src="~/lib/chartjs/chart.umd.min.js"></script>
+        <script src="~/js/reports.js" asp-append-version="true"></script>
+        <script>
+            (function () {
+                var p = mcCharts.palette;
+                mcCharts.bar('chartStars', ['1 star', '2 stars', '3 stars', '4 stars', '5 stars'], 'Feedback',
+                    @Html.Raw(ReportHelper.Json(Model.Stars)), p.blue);
+                var chart = mcCharts.bar('chartCategory', @Html.Raw(ReportHelper.Json(Model.CategoryAverage.Select(x => x.Label))), 'Average rating',
+                    @Html.Raw(ReportHelper.Json(Model.CategoryAverage.Select(x => x.Value))), p.blue, { horizontal: true, money: true });
+                if (chart) { chart.options.scales.x.max = 5; chart.update(); }
+            })();
+        </script>
+    }
+}

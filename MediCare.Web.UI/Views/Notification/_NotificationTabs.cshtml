@@ -1,0 +1,15 @@
+@using MediCare.Framework
+@{
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    string Active(params string[] actions) =>
+        actions.Any(a => string.Equals(action, a, StringComparison.OrdinalIgnoreCase)) ? "active" : "";
+    var admin = User.IsInRole(AppRoles.SystemAdministrator);
+}
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link @Active("Index", "Details")" asp-controller="Notification" asp-action="Index"><i class="bi bi-list-check"></i> Delivery Log</a></li>
+    @if (admin)
+    {
+        <li class="nav-item"><a class="nav-link @Active("Templates", "EditTemplate")" asp-controller="Notification" asp-action="Templates"><i class="bi bi-file-earmark-text"></i> Templates</a></li>
+        <li class="nav-item"><a class="nav-link @Active("Test")" asp-controller="Notification" asp-action="Test"><i class="bi bi-send"></i> Send Test</a></li>
+    }
+</ul>

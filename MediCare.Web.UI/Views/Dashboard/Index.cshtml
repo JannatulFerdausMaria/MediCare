@@ -1,5 +1,11 @@
-﻿@{
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Facade.Models.AdminDashboard
+
+@{
+    ViewData["Title"] = "Dashboard";
     Layout = "_PrivateLayout";
+    var c = Model.Counts;
 }
 
 <div class="container-fluid">
@@ -8,85 +14,164 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h2 class="fw-bold">Dashboard</h2>
-            <p class="text-muted">Welcome to MediCare Management System</p>
+            <p class="text-muted mb-0">Welcome to MediCare Management System &middot; @DateTime.Now.ToString("dddd, dd MMM yyyy")</p>
         </div>
-
-        <div>
-            <span class="badge bg-success p-2">System Active</span>
-        </div>
+        <a asp-controller="Report" asp-action="Index" class="btn btn-primary"><i class="bi bi-bar-chart"></i> Full reports</a>
     </div>
 
-    <!-- Statistics Cards -->
+    <!-- Statistics Cards (live numbers) -->
     <div class="row g-4">
-
         <div class="col-md-6 col-lg-3">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body">
-                    <h6 class="text-muted">Total Patients</h6>
-                    <h2 class="fw-bold text-primary">500</h2>
-                    <small class="text-success">Registered Patients</small>
-                </div>
-            </div>
+            <div class="card border-0 shadow-sm"><div class="card-body">
+                <h6 class="text-muted">Total Patients</h6>
+                <h2 class="fw-bold text-primary">@c.ActivePatients.ToString("#,##0")</h2>
+                <small class="text-muted">Active registered patients</small>
+            </div></div>
         </div>
-
         <div class="col-md-6 col-lg-3">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body">
-                    <h6 class="text-muted">Total Doctors</h6>
-                    <h2 class="fw-bold text-success">35</h2>
-                    <small class="text-muted">Available Doctors</small>
-                </div>
-            </div>
+            <div class="card border-0 shadow-sm"><div class="card-body">
+                <h6 class="text-muted">Total Doctors</h6>
+                <h2 class="fw-bold text-success">@c.ActiveDoctors</h2>
+                <small class="text-muted">Active doctors</small>
+            </div></div>
         </div>
-
         <div class="col-md-6 col-lg-3">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body">
-                    <h6 class="text-muted">Total Branches</h6>
-                    <h2 class="fw-bold text-warning">5</h2>
-                    <small class="text-muted">Active Branches</small>
-                </div>
-            </div>
+            <div class="card border-0 shadow-sm"><div class="card-body">
+                <h6 class="text-muted">Branches</h6>
+                <h2 class="fw-bold text-warning">@c.ActiveBranches</h2>
+                <small class="text-muted">Active (@c.TotalBranches total)</small>
+            </div></div>
         </div>
-
         <div class="col-md-6 col-lg-3">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body">
-                    <h6 class="text-muted">Total Appointments</h6>
-                    <h2 class="fw-bold text-danger">120</h2>
-                    <small class="text-muted">All Appointments</small>
-                </div>
-            </div>
+            <div class="card border-0 shadow-sm"><div class="card-body">
+                <h6 class="text-muted">Today's Appointments</h6>
+                <h2 class="fw-bold text-danger">@c.TodayAppointments</h2>
+                <small class="text-muted">@c.TodayCompleted completed &middot; @c.UpcomingConfirmed confirmed upcoming</small>
+            </div></div>
         </div>
-
     </div>
 
-    <!-- Recent Activity -->
-    <div class="row mt-4">
+    <div class="row mt-4 g-4">
         <div class="col-lg-8">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body">
-                    <h5 class="fw-bold mb-3">Recent Activities</h5>
-
-                    <p class="text-muted">
-                        No recent activities available.
-                    </p>
-                </div>
-            </div>
+            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                <h5 class="fw-bold mb-3">Last 7 days</h5>
+                <div style="height:260px"><canvas id="chart7Days" aria-label="Appointments and collection, last 7 days"></canvas></div>
+                <table class="table table-sm small mt-3 mb-0">
+                    <thead class="table-light">
+                        <tr><th>Day</th><th class="text-end">Appointments</th><th class="text-end">Completed</th><th class="text-end">Revenue</th><th class="text-end">Collected</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in Model.Last7Days)
+                        {
+                            <tr>
+                                <td>@d.Date.ToString("ddd dd MMM")</td>
+                                <td class="text-end">@d.Appointments</td>
+                                <td class="text-end">@d.Completed</td>
+                                <td class="text-end">@ReportHelper.Money(d.Revenue)</td>
+                                <td class="text-end">@ReportHelper.Money(d.Collected)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div></div>
         </div>
 
         <div class="col-lg-4">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body">
-                    <h5 class="fw-bold mb-3">Quick Overview</h5>
+            <div class="card border-0 shadow-sm mb-4"><div class="card-body">
+                <h5 class="fw-bold mb-3">Quick Overview</h5>
+                <p class="mb-2">Today's Revenue: <strong>@ReportRules.Currency @ReportHelper.Money(c.TodayRevenue)</strong></p>
+                <p class="mb-2">Today's Collection: <strong>@ReportRules.Currency @ReportHelper.Money(c.TodayCollection)</strong></p>
+                <p class="mb-2">Pending holds (not confirmed): <strong>@c.PendingHolds</strong></p>
+                <p class="mb-2">
+                    <a asp-controller="Invoice" asp-action="Approvals">Discount approvals waiting</a>:
+                    <strong class="@(c.DiscountApprovals > 0 ? "text-danger" : "")">@c.DiscountApprovals</strong>
+                </p>
+                <p class="mb-2">
+                    <a asp-controller="Payment" asp-action="Index">Refund requests waiting</a>:
+                    <strong class="@(c.RefundRequests > 0 ? "text-danger" : "")">@c.RefundRequests</strong>
+                </p>
+                <p class="mb-2">
+                    <a asp-controller="Notification" asp-action="Index" asp-route-status="@NotificationStatus.Failed">Failed SMS / email</a>:
+                    <strong class="@(c.FailedNotifications > 0 ? "text-danger" : "")">@c.FailedNotifications</strong>
+                </p>
+                <p class="mb-0">
+                    <a asp-controller="Report" asp-action="Feedback">Patient rating (7 days)</a>:
+                    <strong>@(Model.AverageRating?.ToString("0.0") ?? "-")</strong> / 5 <span class="text-muted small">(@Model.FeedbackCount feedback)</span>
+                </p>
+            </div></div>
 
-                    <p>Today's Appointments: <strong>25</strong></p>
-                    <p>Pending Appointments: <strong>10</strong></p>
-                    <p>Today's Revenue: <strong>৳15,000</strong></p>
-                </div>
-            </div>
+            <div class="card border-0 shadow-sm"><div class="card-body">
+                <h5 class="fw-bold mb-3">Top departments (7 days)</h5>
+                @if (!Model.TopDepartments.Any())
+                {
+                    <p class="text-muted mb-0">No appointments in the last 7 days.</p>
+                }
+                @foreach (var d in Model.TopDepartments)
+                {
+                    <div class="d-flex justify-content-between border-bottom py-1 small"><span>@d.Label</span><b>@d.Value.ToString("0")</b></div>
+                }
+            </div></div>
         </div>
     </div>
 
+    <!-- Recent Activity -->
+    <div class="row mt-4 g-4">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                <h5 class="fw-bold mb-3">Latest bookings</h5>
+                @if (!Model.RecentAppointments.Any())
+                {
+                    <p class="text-muted mb-0">No appointments yet.</p>
+                }
+                else
+                {
+                    <table class="table table-sm small mb-0">
+                        <thead class="table-light"><tr><th>No</th><th>Patient</th><th>Doctor</th><th>Visit</th><th>Status</th></tr></thead>
+                        <tbody>
+                            @foreach (var a in Model.RecentAppointments)
+                            {
+                                <tr>
+                                    <td>@a.AppointmentNo</td>
+                                    <td>@a.PatientName</td>
+                                    <td>@a.DoctorName<div class="text-muted">@a.BranchName</div></td>
+                                    <td>@a.SlotDate.ToString("dd MMM") @AppointmentHelper.Time(a.StartTime)</td>
+                                    <td><span class="badge @AppointmentHelper.StatusBadge(a.Status)">@a.Status</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div></div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                <h5 class="fw-bold mb-3">Recent Activities</h5>
+                @if (!Model.RecentActivity.Any())
+                {
+                    <p class="text-muted mb-0">No recent activities available.</p>
+                }
+                @foreach (var log in Model.RecentActivity)
+                {
+                    <div class="d-flex justify-content-between border-bottom py-1 small">
+                        <span><b>@log.Action</b> <span class="text-muted">@log.EntityName @log.EntityId</span></span>
+                        <span class="text-muted text-nowrap ms-2">@log.CreatedAt.ToString("dd MMM hh:mm tt")</span>
+                    </div>
+                }
+            </div></div>
+        </div>
+    </div>
 </div>
 
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.min.js"></script>
+    <script src="~/js/reports.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var p = mcCharts.palette;
+            mcCharts.groupedBar('chart7Days', @Html.Raw(ReportHelper.Json(Model.Last7Days.Select(d => d.Date.ToString("ddd dd")))), [
+                { label: 'Appointments', data: @Html.Raw(ReportHelper.Json(Model.Last7Days.Select(d => d.Appointments))), color: p.blue },
+                { label: 'Completed', data: @Html.Raw(ReportHelper.Json(Model.Last7Days.Select(d => d.Completed))), color: p.aqua }
+            ]);
+        })();
+    </script>
+}

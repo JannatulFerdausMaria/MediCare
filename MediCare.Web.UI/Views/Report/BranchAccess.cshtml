@@ -1,0 +1,89 @@
+@using MediCare.Entities
+@model List<MediCare.Facade.Models.BranchAccessRow>
+
+@{
+    ViewData["Title"] = "Manager Branches";
+    ViewData["ReportTab"] = "BranchAccess";
+    Layout = "_PrivateLayout";
+
+    var branches = ViewBag.Branches as List<Branch> ?? new List<Branch>();
+}
+
+<div class="container-fluid py-4">
+    <h3 class="mb-1">Manager Branches</h3>
+    <p class="text-muted">
+        A Branch Manager sees <b>only the branches given here</b> in Reports (BR-29). A manager with no branch sees nothing.
+        Saved in the <code>UserBranch</code> table. Every change is written to the audit log.
+    </p>
+
+    <partial name="_ReportTabs" />
+    <partial name="_AppointmentAlerts" />
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            No user has the <b>BranchManager</b> role yet. Give a user that role first (AspNetUserRoles), then come back here.
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Branch Manager</th><th>Branches they can see</th><th style="width:330px">Give a branch</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var m in Model)
+                        {
+                            var free = branches.Where(b => m.Branches.All(x => x.BranchId != b.BranchId)).ToList();
+                            <tr>
+                                <td>@m.Name<div class="small text-muted">@m.Email</div></td>
+                                <td>
+                                    @if (!m.Branches.Any())
+                                    {
+                                        <span class="text-danger small">No branch (sees nothing)</span>
+                                    }
+                                    @foreach (var b in m.Branches)
+                                    {
+                                        <form asp-action="RemoveBranch" method="post" class="d-inline-block me-1 mb-1"
+                                              onsubmit="return confirm('Remove @b.BranchName from @m.Name?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="userId" value="@m.UserId" />
+                                            <input type="hidden" name="branchId" value="@b.BranchId" />
+                                            <span class="badge bg-primary">
+                                                @b.BranchName
+                                                <button type="submit" class="btn btn-link btn-sm p-0 ms-1 text-white" title="Remove"><i class="bi bi-x-lg"></i></button>
+                                            </span>
+                                        </form>
+                                    }
+                                </td>
+                                <td>
+                                    @if (free.Any())
+                                    {
+                                        <form asp-action="GiveBranch" method="post" class="d-flex gap-2">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="userId" value="@m.UserId" />
+                                            <select name="branchId" class="form-select form-select-sm" required>
+                                                <option value="">Choose branch...</option>
+                                                @foreach (var b in free)
+                                                {
+                                                    <option value="@b.BranchId">@b.BranchName@(b.IsActive ? "" : " (inactive)")</option>
+                                                }
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-primary">Give</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="small text-muted">All branches given.</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

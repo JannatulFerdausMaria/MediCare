@@ -1,0 +1,28 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Facade.Models.ReportFilter
+@*
+    "Export" button: every report as CSV (Excel) or PDF, with the filter on the screen (FR-57).
+*@
+@{
+    var reports = (ViewData["ExportReports"] as string[]) ?? ReportType.All;
+}
+<div class="dropdown">
+    <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+        <i class="bi bi-download"></i> Export
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end">
+        @foreach (var r in reports)
+        {
+            <li class="dropdown-item-text small fw-semibold text-muted pt-2">@ReportType.Title(r)</li>
+            <li class="d-flex px-3 pb-1 gap-2">
+                <a class="btn btn-sm btn-light flex-fill" asp-controller="Report" asp-action="Export" asp-all-route-data="@ReportHelper.ExportValues(Model, r, ExportFormat.Csv)">
+                    <i class="bi bi-filetype-csv"></i> CSV
+                </a>
+                <a class="btn btn-sm btn-light flex-fill" asp-controller="Report" asp-action="Export" asp-all-route-data="@ReportHelper.ExportValues(Model, r, ExportFormat.Pdf)">
+                    <i class="bi bi-filetype-pdf"></i> PDF
+                </a>
+            </li>
+        }
+    </ul>
+</div>

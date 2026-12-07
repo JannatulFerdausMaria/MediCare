@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MediCare.Entities;
 using MediCare.DataAccess.Interface;
+using MediCare.Framework;
 
 namespace MediCare.DataAccess.Implementation;
 
@@ -45,4 +46,52 @@ public class FeedbackRepository : IFeedbackRepository
             await _context.SaveChangesAsync();
         }
     }
+
+    // ---- Patient feedback (Task 13, FR-60) ----
+
+    private IQueryable<Appointment> AppointmentsWithDetails() => _context.Appointments
+        .AsNoTracking()
+        .Include(a => a.ScheduleSlot).ThenInclude(s => s.DoctorBranchDepartment).ThenInclude(d => d!.Doctor)
+        .Include(a => a.ScheduleSlot).ThenInclude(s => s.DoctorBranchDepartment).ThenInclude(d => d!.BranchDepartment).ThenInclude(b => b!.Branch)
+        .Include(a => a.ScheduleSlot).ThenInclude(s => s.DoctorBranchDepartment).ThenInclude(d => d!.BranchDepartment).ThenInclude(b => b!.Department)
+        .AsSplitQuery();
+
+    public Task<List<Appointment>> GetCompletedAppointmentsAsync(int patientId, DateTime since)
+    {
+        var sinceDate = since.Date;
+
+        return AppointmentsWithDetails()
+            .Where(a => a.PatientId == patientId &&
+                        a.Status == AppointmentStatus.Completed &&
+                        a.ScheduleSlot.SlotDate >= sinceDate)
+            .OrderByDescending(a => a.ScheduleSlot.SlotDate).ThenByDescending(a => a.ScheduleSlot.StartTime)
+            .ToListAsync();
+    }
+
+    public Task<Appointment?> GetPatientAppointmentAsync(int patientId, long appointmentId)
+    {
+        return AppointmentsWithDetails()
+            .FirstOrDefaultAsync(a => a.AppointmentId == appointmentId && a.PatientId == patientId);
+    }
+
+    public Task<List<Feedback>> GetByPatientAsync(int patientId)
+    {
+        return _context.Feedbacks
+            .AsNoTracking()
+            .Include(f => f.Appointment).ThenInclude(a => a!.ScheduleSlot).ThenInclude(s => s.DoctorBranchDepartment).ThenInclude(d => d!.Doctor)
+            .Where(f => f.PatientId == patientId)
+            .OrderByDescending(f => f.CreatedAt)
+            .ToListAsync();
+    }
+
+    public Task<bool> ExistsForAppointmentAsync(long appointmentId)
+    {
+        return _context.Feedbacks.AnyAsync(f => f.AppointmentId == appointmentId);
+    }
+
+    public void Add(Feedback feedback) => _context.Feedbacks.Add(feedback);
+
+    public void Add(AuditLog auditLog) => _context.AuditLogs.Add(auditLog);
+
+    public Task SaveAsync() => _context.SaveChangesAsync();
 }

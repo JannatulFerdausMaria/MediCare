@@ -1,0 +1,147 @@
+@using MediCare.Framework
+@using MediCare.Facade.Models
+@model MediCare.Web.UI.Models.NotificationListViewModel
+
+@{
+    ViewData["Title"] = "Notifications";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+            <h3>SMS &amp; Email Notifications</h3>
+            <p class="text-muted mb-0">
+                Messages are queued automatically for bookings, reschedules, cancellations, reminders, payments, refunds and follow-ups.
+                A failed message is tried again up to <b>@Model.MaxAttempts</b> times with a growing wait.
+            </p>
+        </div>
+        @if (Model.CanManage)
+        {
+            <form asp-action="RunNow" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-primary"><i class="bi bi-play-circle"></i> Run job now</button>
+            </form>
+        }
+    </div>
+
+    <partial name="_NotificationTabs" />
+    <partial name="_AppointmentAlerts" />
+
+    @if (!Model.Enabled)
+    {
+        <div class="alert alert-warning">Notifications are switched off (<code>Notifications:Enabled = false</code>). Nothing is queued or sent.</div>
+    }
+
+    <div class="row g-3 mb-3">
+        @foreach (var s in new[] { NotificationStatus.Sent, NotificationStatus.Queued, NotificationStatus.Retrying, NotificationStatus.Failed })
+        {
+            <div class="col-6 col-md-3">
+                <a class="text-decoration-none" asp-action="Index" asp-route-status="@s">
+                    <div class="card shadow-sm">
+                        <div class="card-body py-2">
+                            <div class="text-muted small">@s (last 7 days)</div>
+                            <div class="fs-4 fw-bold"><span class="badge @NotificationStatus.Badge(s)">@Model.Count(s)</span></div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        }
+    </div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-body py-2 small">
+            <i class="bi bi-gear-wide-connected"></i> <b>Background job</b>
+            @if (Model.Job.LastRunAt.HasValue)
+            {
+                <span>last run @Model.Job.LastRunAt.Value.ToString("hh:mm:ss tt"): @Model.Job.LastResult</span>
+            }
+            else
+            {
+                <span>not run yet (starts with the app).</span>
+            }
+            @if (Model.Job.LastError is not null)
+            {
+                <div class="text-danger">Last error (@Model.Job.LastErrorAt?.ToString("dd MMM hh:mm tt")): @Model.Job.LastError</div>
+            }
+        </div>
+    </div>
+
+    <form method="get" asp-action="Index" class="row g-2 mb-3">
+        <div class="col-auto"><input type="date" name="date" value="@Model.Date?.ToString("yyyy-MM-dd")" class="form-control" /></div>
+        <div class="col-auto">
+            <select name="status" class="form-select">
+                <option value="">All status</option>
+                @foreach (var s in NotificationStatus.All)
+                {
+                    <option value="@s" selected="@(Model.Status == s)">@s</option>
+                }
+            </select>
+        </div>
+        <div class="col-auto">
+            <select name="channel" class="form-select">
+                <option value="">SMS + Email</option>
+                @foreach (var c in NotificationChannel.All)
+                {
+                    <option value="@c" selected="@(Model.Channel == c)">@c</option>
+                }
+            </select>
+        </div>
+        <div class="col-auto">
+            <select name="type" class="form-select">
+                <option value="">All types</option>
+                @foreach (var t in NotificationType.All)
+                {
+                    <option value="@t" selected="@(Model.Type == t)">@NotificationType.Label(t)</option>
+                }
+            </select>
+        </div>
+        <div class="col-auto"><input type="text" name="q" value="@Model.Search" class="form-control" placeholder="Phone, email, patient, subject" /></div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Search</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+        </div>
+    </form>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <table class="table table-hover table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th><th>Created</th><th>Type</th><th>Channel</th><th>To</th><th>Patient</th>
+                        <th>Status</th><th class="text-center">Attempts</th><th>Last answer</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr><td colspan="10" class="text-center text-muted py-4">No messages found.</td></tr>
+                    }
+                    @foreach (var n in Model.Items)
+                    {
+                        var last = n.NotificationDeliveries.OrderByDescending(d => d.AttemptNo).FirstOrDefault();
+                        <tr>
+                            <td>@n.NotificationId</td>
+                            <td class="small">@n.CreatedAt.ToString("dd MMM hh:mm tt")</td>
+                            <td class="small">@NotificationType.Label(n.NotificationType)</td>
+                            <td><i class="bi @NotificationChannel.Icon(n.Channel)"></i> @n.Channel</td>
+                            <td class="small">@n.Recipient</td>
+                            <td class="small">@n.Patient?.FullName</td>
+                            <td>
+                                <span class="badge @NotificationStatus.Badge(n.Status)">@n.Status</span>
+                                @if (NotificationStatus.Waiting.Contains(n.Status) && n.ScheduledAt > DateTime.Now)
+                                {
+                                    <div class="small text-muted">next @n.ScheduledAt.Value.ToString("hh:mm:ss tt")</div>
+                                }
+                            </td>
+                            <td class="text-center">@n.NotificationDeliveries.Count</td>
+                            <td class="small text-truncate" style="max-width:260px" title="@last?.ProviderResponse">@last?.ProviderResponse</td>
+                            <td><a asp-action="Details" asp-route-id="@n.NotificationId" class="btn btn-sm btn-outline-primary">Open</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <p class="small text-muted mt-2">Showing the newest 300 messages that match.</p>
+</div>

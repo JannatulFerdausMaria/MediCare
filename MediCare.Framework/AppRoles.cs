@@ -39,6 +39,19 @@ namespace MediCare.Framework
         // Approve / reject a discount above the desk limit, cancel a finalized invoice, edit the price list.
         public const string BillingApprover = SystemAdministrator + "," + BranchManager;
 
+        // SMS & Email notifications (Task 12): delivery log is visible to these roles.
+        public const string NotificationViewer = SystemAdministrator + "," + BranchManager;
+
+        // Templates, test message, retry / cancel: System Administrator only.
+        public const string NotificationAdmin = SystemAdministrator;
+
+        // Reports & Analytics (Task 13): dashboards and CSV / PDF export.
+        // Branch Manager sees only the branches given to them (UserBranch). Admin sees all branches.
+        public const string ReportViewer = SystemAdministrator + "," + BranchManager;
+
+        // Give / take away a Branch Manager's branches (report scope): System Administrator only.
+        public const string ReportAdmin = SystemAdministrator;
+
         // Everyone who works in the hospital (can open the waiting-room display).
         public const string AllStaff = SystemAdministrator + "," + Staff;
 

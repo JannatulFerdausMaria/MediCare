@@ -1,0 +1,68 @@
+@using MediCare.Web.UI.Infrastructure
+@model (string Label, List<MediCare.Facade.Models.SummaryRow> Rows, MediCare.Facade.Models.SummaryRow Total)
+@{
+    string Rating(decimal? r) => r?.ToString("0.0") ?? "-";
+}
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0 small">
+        <thead class="table-light">
+            <tr>
+                <th>@Model.Label</th>
+                <th class="text-end">Appts</th>
+                <th class="text-end">Completed</th>
+                <th class="text-end">Cancelled</th>
+                <th class="text-end" title="NoShow, or still Confirmed after the day passed">No-show</th>
+                <th class="text-end">No-show %</th>
+                <th class="text-end">Revenue</th>
+                <th class="text-end">Discount</th>
+                <th class="text-end">Collected</th>
+                <th class="text-end">Refunded</th>
+                <th class="text-end">Outstanding</th>
+                <th class="text-end">Rating</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Rows.Any())
+            {
+                <tr><td colspan="12" class="text-center text-muted py-3">No data for this period.</td></tr>
+            }
+            @foreach (var r in Model.Rows)
+            {
+                <tr>
+                    <td>@r.Name</td>
+                    <td class="text-end">@r.Appointments</td>
+                    <td class="text-end">@r.Completed</td>
+                    <td class="text-end">@r.Cancelled</td>
+                    <td class="text-end">@r.Missed</td>
+                    <td class="text-end">@r.NoShowRate.ToString("0.0")</td>
+                    <td class="text-end">@ReportHelper.Money(r.Revenue)</td>
+                    <td class="text-end">@ReportHelper.Money(r.Discount)</td>
+                    <td class="text-end">@ReportHelper.Money(r.Collected)</td>
+                    <td class="text-end">@ReportHelper.Money(r.Refunded)</td>
+                    <td class="text-end @(r.Outstanding > 0 ? "text-danger" : "")">@ReportHelper.Money(r.Outstanding)</td>
+                    <td class="text-end">@Rating(r.AverageRating)</td>
+                </tr>
+            }
+        </tbody>
+        @if (Model.Rows.Count > 1)
+        {
+            var t = Model.Total;
+            <tfoot class="table-light fw-semibold">
+                <tr>
+                    <td>Total</td>
+                    <td class="text-end">@t.Appointments</td>
+                    <td class="text-end">@t.Completed</td>
+                    <td class="text-end">@t.Cancelled</td>
+                    <td class="text-end">@t.Missed</td>
+                    <td class="text-end">@t.NoShowRate.ToString("0.0")</td>
+                    <td class="text-end">@ReportHelper.Money(t.Revenue)</td>
+                    <td class="text-end">@ReportHelper.Money(t.Discount)</td>
+                    <td class="text-end">@ReportHelper.Money(t.Collected)</td>
+                    <td class="text-end">@ReportHelper.Money(t.Refunded)</td>
+                    <td class="text-end">@ReportHelper.Money(t.Outstanding)</td>
+                    <td class="text-end">@Rating(t.AverageRating)</td>
+                </tr>
+            </tfoot>
+        }
+    </table>
+</div>

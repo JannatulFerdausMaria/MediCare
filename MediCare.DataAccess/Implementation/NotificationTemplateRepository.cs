@@ -45,4 +45,30 @@ public class NotificationTemplateRepository : INotificationTemplateRepository
             await _context.SaveChangesAsync();
         }
     }
+
+    // ---------------- SMS & Email Notification (Task 12) ----------------
+
+    public Task<NotificationTemplate?> GetByCodeAsync(string templateCode)
+    {
+        return _context.NotificationTemplates.FirstOrDefaultAsync(t => t.TemplateCode == templateCode);
+    }
+
+    public Task<List<NotificationTemplate>> GetAllOrderedAsync()
+    {
+        return _context.NotificationTemplates
+            .AsNoTracking()
+            .OrderBy(t => t.TemplateCode)
+            .ToListAsync();
+    }
+
+    public Task<List<string>> GetAllCodesAsync()
+    {
+        return _context.NotificationTemplates.Select(t => t.TemplateCode).ToListAsync();
+    }
+
+    public void Add(NotificationTemplate entity) => _context.NotificationTemplates.Add(entity);
+
+    public void Add(AuditLog log) => _context.AuditLogs.Add(log);
+
+    public Task SaveAsync() => _context.SaveChangesAsync();
 }

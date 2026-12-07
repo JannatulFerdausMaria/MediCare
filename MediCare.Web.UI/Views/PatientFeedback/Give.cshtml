@@ -1,0 +1,89 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Facade.Models.PatientFeedbackItem
+
+@{
+    ViewData["Title"] = "Give Feedback";
+    Layout = "_Layout";
+
+    var a = Model.Appointment;
+    var d = a.ScheduleSlot.DoctorBranchDepartment;
+    var rating = ViewBag.Rating as int? ?? 0;
+    var category = ViewBag.Category as string;
+    var comment = ViewBag.Comment as string;
+}
+
+<div class="container py-4" style="max-width:720px">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0">Feedback for your visit</h3>
+        <a asp-action="Index" class="btn btn-outline-secondary">My Feedback</a>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <b>@d?.Doctor?.FullName</b>
+            <div class="text-muted small">
+                @a.ScheduleSlot.SlotDate.ToString("dd MMM yyyy") @AppointmentHelper.Time(a.ScheduleSlot.StartTime)
+                &middot; @d?.BranchDepartment?.Branch?.BranchName - @d?.BranchDepartment?.Department?.DepartmentName
+                &middot; @a.AppointmentNo
+            </div>
+        </div>
+    </div>
+
+    @if (ViewBag.Error is string error)
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+
+    @if (Model.Feedback is not null)
+    {
+        <div class="alert alert-success">
+            You gave this visit <span class="text-warning">@ReportHelper.Stars(Model.Feedback.Rating)</span>
+            on @Model.Feedback.CreatedAt.ToString("dd MMM yyyy"). Thank you!
+            @if (!string.IsNullOrEmpty(Model.Feedback.Comment))
+            {
+                <div class="mt-2 fst-italic" style="white-space:pre-wrap">"@Model.Feedback.Comment"</div>
+            }
+        </div>
+    }
+    else if (Model.CannotGiveReason is not null)
+    {
+        <div class="alert alert-warning">@Model.CannotGiveReason</div>
+    }
+    else
+    {
+        <form method="post" asp-action="Give" asp-route-appointmentId="@a.AppointmentId" class="card shadow-sm">
+            @Html.AntiForgeryToken()
+            <div class="card-body">
+                <label class="form-label fw-semibold">How was your visit? <span class="text-danger">*</span></label>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    @for (var r = FeedbackRules.MaxRating; r >= FeedbackRules.MinRating; r--)
+                    {
+                        var label = r switch { 5 => "Excellent", 4 => "Good", 3 => "Okay", 2 => "Poor", _ => "Very poor" };
+                        <input type="radio" class="btn-check" name="rating" id="rating@(r)" value="@r" checked="@(rating == r)" required />
+                        <label class="btn btn-outline-warning text-dark" for="rating@(r)">
+                            @ReportHelper.Stars(r)<br /><small>@label</small>
+                        </label>
+                    }
+                </div>
+
+                <label class="form-label fw-semibold" for="category">What is it mostly about?</label>
+                <select name="category" id="category" class="form-select mb-3">
+                    <option value="">(optional)</option>
+                    @foreach (var c in FeedbackCategory.All)
+                    {
+                        <option value="@c" selected="@(category == c)">@FeedbackCategory.Label(c)</option>
+                    }
+                </select>
+
+                <label class="form-label fw-semibold" for="comment">Comment</label>
+                <textarea name="comment" id="comment" rows="4" maxlength="@FeedbackRules.MaxCommentLength" class="form-control"
+                          placeholder="What went well? What should we improve? (optional)">@comment</textarea>
+                <div class="form-text">Max @FeedbackRules.MaxCommentLength characters. Please do not write medical questions here, contact your doctor.</div>
+            </div>
+            <div class="card-footer bg-white text-end">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i> Submit feedback</button>
+            </div>
+        </form>
+    }
+</div>

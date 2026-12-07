@@ -1,0 +1,91 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.ReportFilterViewModel
+@*
+    Filter row shared by the dashboard and the feedback screen. GET form, so the URL can be bookmarked.
+*@
+<form method="get" asp-action="@Model.Action" class="card shadow-sm mb-3">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">From</label>
+            <input type="date" name="From" value="@Model.Filter.From.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">To</label>
+            <input type="date" name="To" value="@Model.Filter.To.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+        </div>
+        <div class="col-12 col-md-2">
+            <label class="form-label small mb-1">Branch</label>
+            <select name="BranchId" class="form-select form-select-sm" onchange="this.form.DepartmentId.value='';this.form.DoctorId.value='';this.form.submit()">
+                <option value="">@(Model.AllBranches ? "All branches" : "All my branches")</option>
+                @foreach (var b in Model.Branches)
+                {
+                    <option value="@b.BranchId" selected="@(Model.Filter.BranchId == b.BranchId)">@b.BranchName@(b.IsActive ? "" : " (inactive)")</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Department</label>
+            <select name="DepartmentId" class="form-select form-select-sm" onchange="this.form.DoctorId.value='';this.form.submit()">
+                <option value="">All departments</option>
+                @foreach (var d in Model.Departments)
+                {
+                    <option value="@d.DepartmentId" selected="@(Model.Filter.DepartmentId == d.DepartmentId)">@d.DepartmentName</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Doctor</label>
+            <select name="DoctorId" class="form-select form-select-sm">
+                <option value="">All doctors</option>
+                @foreach (var d in Model.Doctors)
+                {
+                    <option value="@d.DoctorId" selected="@(Model.Filter.DoctorId == d.DoctorId)">@d.FullName</option>
+                }
+            </select>
+        </div>
+        @if (Model.ShowFeedbackFields)
+        {
+            <div class="col-6 col-md-1">
+                <label class="form-label small mb-1">Rating</label>
+                <select name="Rating" class="form-select form-select-sm">
+                    <option value="">Any</option>
+                    @for (var r = FeedbackRules.MaxRating; r >= FeedbackRules.MinRating; r--)
+                    {
+                        <option value="@r" selected="@(Model.Filter.Rating == r)">@r star</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-1">
+                <label class="form-label small mb-1">Category</label>
+                <select name="Category" class="form-select form-select-sm">
+                    <option value="">Any</option>
+                    @foreach (var c in FeedbackCategory.All)
+                    {
+                        <option value="@c" selected="@(Model.Filter.Category == c)">@FeedbackCategory.Label(c)</option>
+                    }
+                </select>
+            </div>
+        }
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-fill"><i class="bi bi-funnel"></i> Show</button>
+            <a asp-action="@Model.Action" class="btn btn-sm btn-outline-secondary" title="Last @ReportRules.DefaultDays days">Reset</a>
+        </div>
+        <div class="col-12 small text-muted">
+            Quick:
+            @foreach (var (label, from, to) in new[]
+            {
+                ("Today", DateTime.Today, DateTime.Today),
+                ("Last 7 days", DateTime.Today.AddDays(-6), DateTime.Today),
+                ("Last 30 days", DateTime.Today.AddDays(-29), DateTime.Today),
+                ("This month", new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1), DateTime.Today),
+                ("Last month", new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-1), new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddDays(-1)),
+                ("This year", new DateTime(DateTime.Today.Year, 1, 1), DateTime.Today)
+            })
+            {
+                <a class="me-2" asp-action="@Model.Action" asp-route-From="@from.ToString("yyyy-MM-dd")" asp-route-To="@to.ToString("yyyy-MM-dd")"
+                   asp-route-BranchId="@Model.Filter.BranchId">@label</a>
+            }
+            <span class="ms-2">(max @ReportRules.MaxDays days)</span>
+        </div>
+    </div>
+</form>

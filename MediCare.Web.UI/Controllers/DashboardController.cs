@@ -1,17 +1,27 @@
-﻿
+using MediCare.Facade.Interface;
 using MediCare.Framework;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MediCare.Web.UI.Controllers
 {
-    [Authorize(Roles = "SystemAdministrator")]
+    /// <summary>
+    /// Admin home dashboard. Task 13: real numbers from the database (was fixed sample numbers before).
+    /// </summary>
+    [Authorize(Roles = AppRoles.SystemAdministrator)]
     [Route(UrlRewrite.AdminUrl.Dashboard)]
     public class DashboardController : Controller
     {
-        public IActionResult Index()
+        private readonly IReportFacade _reportFacade;
+
+        public DashboardController(IReportFacade reportFacade)
         {
-            return View();
+            _reportFacade = reportFacade;
+        }
+
+        public async Task<IActionResult> Index()
+        {
+            return View(await _reportFacade.GetAdminDashboardAsync());
         }
     }
 }

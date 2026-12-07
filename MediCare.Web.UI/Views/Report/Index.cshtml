@@ -1,0 +1,257 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@using MediCare.Web.UI.Models
+@model MediCare.Facade.Models.ReportDashboard
+
+@{
+    ViewData["Title"] = "Reports";
+    ViewData["ReportTab"] = "Index";
+    Layout = "_PrivateLayout";
+
+    var t = Model.Total;
+    var f = Model.Filter;
+    var filterModel = new ReportFilterViewModel
+    {
+        Action = "Index",
+        Filter = f,
+        AllBranches = Model.Scope.AllBranches,
+        Branches = Model.Branches,
+        Departments = Model.Departments,
+        Doctors = Model.Doctors
+    };
+    ViewData["ExportReports"] = new[]
+    {
+        ReportType.Branch, ReportType.Department, ReportType.Doctor, ReportType.Daily,
+        ReportType.Appointments, ReportType.Invoices, ReportType.Payments
+    };
+    var daily = Model.Daily;
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+            <h3 class="mb-1">Reports &amp; Analytics</h3>
+            <p class="text-muted mb-0">
+                @f.From.ToString("dd MMM yyyy") to @f.To.ToString("dd MMM yyyy") (@f.Days days).
+                Revenue is from <b>finalized invoices</b>, collections from <b>successful payments</b>.
+                Refunds, discounts and outstanding are shown separately.
+            </p>
+        </div>
+        @if (Model.Scope.HasAnyBranch)
+        {
+            <partial name="_ExportMenu" model="f" />
+        }
+    </div>
+
+    <partial name="_ReportTabs" />
+    <partial name="_AppointmentAlerts" />
+
+    @if (!Model.Scope.HasAnyBranch)
+    {
+        <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle"></i>
+            No branch is given to you yet, so there is nothing to show.
+            Ask the System Administrator to add your branch in <b>Reports &rarr; Manager Branches</b>.
+        </div>
+        return;
+    }
+
+    <partial name="_ReportFilter" model="filterModel" />
+
+    <!-- Stat tiles -->
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-2">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small">Appointments</div>
+                <div class="fs-3 fw-bold">@t.Appointments</div>
+                <div class="small text-muted">@t.Completed completed &middot; @t.Upcoming upcoming</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg-2">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small">No-show rate</div>
+                <div class="fs-3 fw-bold">@t.NoShowRate.ToString("0.0")%</div>
+                <div class="small text-muted">@t.Missed missed &middot; @t.Cancelled cancelled</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg-2">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small">Revenue (@ReportRules.Currency)</div>
+                <div class="fs-3 fw-bold">@ReportHelper.Short(t.Revenue)</div>
+                <div class="small text-muted">@t.Invoices invoices &middot; discount @ReportHelper.Short(t.Discount)</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg-2">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small">Collected (@ReportRules.Currency)</div>
+                <div class="fs-3 fw-bold">@ReportHelper.Short(t.Collected)</div>
+                <div class="small text-muted">refunded @ReportHelper.Short(t.Refunded) &middot; net @ReportHelper.Short(t.NetCollected)</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg-2">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small">Outstanding (@ReportRules.Currency)</div>
+                <div class="fs-3 fw-bold @(t.Outstanding > 0 ? "text-danger" : "")">@ReportHelper.Short(t.Outstanding)</div>
+                <div class="small text-muted">@Model.OutstandingInvoices unpaid invoices up to @f.To.ToString("dd MMM")</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg-2">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small">Patient rating</div>
+                <div class="fs-3 fw-bold">@(t.AverageRating?.ToString("0.0") ?? "-") <small class="fs-6 text-muted">/ 5</small></div>
+                <div class="small text-muted"><a asp-action="Feedback" asp-all-route-data="@ReportHelper.RouteValues(f)">@t.FeedbackCount feedback</a></div>
+            </div></div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row g-3 mb-3">
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <h6 class="fw-bold">Appointment volume per day</h6>
+                <div style="height:260px"><canvas id="chartVolume" aria-label="Appointments per day"></canvas></div>
+            </div></div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <h6 class="fw-bold">Revenue, collected and refunded per day (@ReportRules.Currency)</h6>
+                <div style="height:260px"><canvas id="chartMoney" aria-label="Money per day"></canvas></div>
+            </div></div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <h6 class="fw-bold">Busy hours</h6>
+                <div style="height:220px"><canvas id="chartHours" aria-label="Appointments by start hour"></canvas></div>
+            </div></div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <h6 class="fw-bold">Busy days of the week</h6>
+                <div style="height:220px"><canvas id="chartDays" aria-label="Appointments by day of the week"></canvas></div>
+            </div></div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <h6 class="fw-bold">Appointment status</h6>
+                <div style="height:220px"><canvas id="chartStatus" aria-label="Appointments by status"></canvas></div>
+            </div></div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <h6 class="fw-bold">Top departments (appointments)</h6>
+                <div style="height:240px"><canvas id="chartDepartments" aria-label="Top departments"></canvas></div>
+            </div></div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100"><div class="card-body">
+                <h6 class="fw-bold">Branch-wise revenue and collection (@ReportRules.Currency)</h6>
+                <div style="height:240px"><canvas id="chartBranches" aria-label="Revenue and collection by branch"></canvas></div>
+            </div></div>
+        </div>
+    </div>
+
+    <!-- Tables -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white d-flex justify-content-between">
+            <b>Branch-wise summary</b>
+            <span class="small text-muted">Outstanding = every finalized invoice up to the end date, not paid yet</span>
+        </div>
+        <partial name="_SummaryTable" model='("Branch", Model.ByBranch, Model.Total)' />
+    </div>
+
+    <div class="row g-3">
+        <div class="col-xl-6">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white"><b>Department-wise</b></div>
+                <partial name="_SummaryTable" model='("Department", Model.ByDepartment.Take(ReportRules.TopCount).ToList(), Model.Total)' />
+                @if (Model.ByDepartment.Count > ReportRules.TopCount)
+                {
+                    <div class="card-footer small text-muted">Top @ReportRules.TopCount shown. Export for the full list.</div>
+                }
+            </div>
+        </div>
+        <div class="col-xl-6">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white"><b>Doctor-wise</b></div>
+                <partial name="_SummaryTable" model='("Doctor", Model.ByDoctor.Take(ReportRules.TopCount).ToList(), Model.Total)' />
+                @if (Model.ByDoctor.Count > ReportRules.TopCount)
+                {
+                    <div class="card-footer small text-muted">Top @ReportRules.TopCount shown. Export for the full list.</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white"><b>Collections by payment method</b></div>
+                <table class="table table-sm mb-0 small">
+                    @if (!Model.PaymentMethods.Any())
+                    {
+                        <tr><td class="text-muted text-center py-3">No payments in this period.</td></tr>
+                    }
+                    @foreach (var m in Model.PaymentMethods)
+                    {
+                        <tr><td>@m.Label</td><td class="text-end">@ReportHelper.Money(m.Value)</td></tr>
+                    }
+                </table>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white"><b>Appointments by booking source</b></div>
+                <table class="table table-sm mb-0 small">
+                    @if (!Model.BookingSources.Any())
+                    {
+                        <tr><td class="text-muted text-center py-3">No appointments in this period.</td></tr>
+                    }
+                    @foreach (var s in Model.BookingSources)
+                    {
+                        <tr><td>@s.Label</td><td class="text-end">@s.Value.ToString("0")</td></tr>
+                    }
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.min.js"></script>
+    <script src="~/js/reports.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var p = mcCharts.palette;
+            var days = @Html.Raw(ReportHelper.Json(daily.Select(d => d.Date.ToString(f.Days > 62 ? "dd MMM yy" : "dd MMM"))));
+
+            mcCharts.line('chartVolume', days, [
+                { label: 'Appointments', data: @Html.Raw(ReportHelper.Json(daily.Select(d => d.Appointments))), color: p.blue },
+                { label: 'Completed', data: @Html.Raw(ReportHelper.Json(daily.Select(d => d.Completed))), color: p.aqua }
+            ]);
+
+            mcCharts.groupedBar('chartMoney', days, [
+                { label: 'Revenue', data: @Html.Raw(ReportHelper.Json(daily.Select(d => d.Revenue))), color: p.blue },
+                { label: 'Collected', data: @Html.Raw(ReportHelper.Json(daily.Select(d => d.Collected))), color: p.aqua },
+                { label: 'Refunded', data: @Html.Raw(ReportHelper.Json(daily.Select(d => d.Refunded))), color: p.orange }
+            ], { money: true });
+
+            mcCharts.bar('chartHours', @Html.Raw(ReportHelper.Json(Model.BusyHours.Select(x => x.Label))), 'Appointments',
+                @Html.Raw(ReportHelper.Json(Model.BusyHours.Select(x => x.Value))));
+
+            mcCharts.bar('chartDays', @Html.Raw(ReportHelper.Json(Model.BusyDays.Select(x => x.Label))), 'Appointments',
+                @Html.Raw(ReportHelper.Json(Model.BusyDays.Select(x => x.Value))));
+
+            mcCharts.bar('chartStatus', @Html.Raw(ReportHelper.Json(Model.StatusCounts.Select(x => x.Label))), 'Appointments',
+                @Html.Raw(ReportHelper.Json(Model.StatusCounts.Select(x => x.Value))), p.blue, { horizontal: true });
+
+            mcCharts.bar('chartDepartments', @Html.Raw(ReportHelper.Json(Model.ByDepartment.Where(x => x.Appointments > 0).OrderByDescending(x => x.Appointments).Take(ReportRules.TopCount).Select(x => x.Name))), 'Appointments',
+                @Html.Raw(ReportHelper.Json(Model.ByDepartment.Where(x => x.Appointments > 0).OrderByDescending(x => x.Appointments).Take(ReportRules.TopCount).Select(x => x.Appointments))), p.blue, { horizontal: true });
+
+            mcCharts.groupedBar('chartBranches', @Html.Raw(ReportHelper.Json(Model.ByBranch.Select(x => x.Name))), [
+                { label: 'Revenue', data: @Html.Raw(ReportHelper.Json(Model.ByBranch.Select(x => x.Revenue))), color: p.blue },
+                { label: 'Collected', data: @Html.Raw(ReportHelper.Json(Model.ByBranch.Select(x => x.Collected))), color: p.aqua },
+                { label: 'Refunded', data: @Html.Raw(ReportHelper.Json(Model.ByBranch.Select(x => x.Refunded))), color: p.orange }
+            ], { money: true });
+        })();
+    </script>
+}

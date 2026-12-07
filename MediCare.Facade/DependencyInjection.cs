@@ -43,6 +43,8 @@ public static class DependencyInjection
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<INotificationDeliveryRepository, NotificationDeliveryRepository>();
         services.AddScoped<INotificationTemplateRepository, NotificationTemplateRepository>();
+        services.AddScoped<INotificationEventRepository, NotificationEventRepository>();   // Task 12
+        services.AddScoped<IReportRepository, ReportRepository>();                         // Task 13
         services.AddScoped<IPatientRepository, PatientRepository>();
         services.AddScoped<IPaymentRepository, PaymentRepository>();
         services.AddScoped<IPermissionRepository, PermissionRepository>();
@@ -96,6 +98,7 @@ public static class DependencyInjection
         services.AddScoped<INotificationFacade, NotificationFacade>();
         services.AddScoped<INotificationTemplateFacade, NotificationTemplateFacade>();
         services.AddScoped<IPatientFacade, PatientFacade>();
+        services.AddScoped<IReportFacade, ReportFacade>();                                 // Task 13
         services.AddScoped<IPaymentFacade, PaymentFacade>();
         services.AddScoped<IPermissionFacade, PermissionFacade>();
         services.AddScoped<IPrescriptionFacade, PrescriptionFacade>();

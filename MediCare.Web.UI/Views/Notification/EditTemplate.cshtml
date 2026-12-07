@@ -1,0 +1,91 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.NotificationTemplateEditViewModel
+
+@{
+    var t = Model.Template;
+    ViewData["Title"] = "Edit Template";
+    Layout = "_PrivateLayout";
+    var isEmail = t.Channel == NotificationChannel.Email;
+}
+
+<div class="container-fluid py-4">
+    <div class="mb-3">
+        <a asp-action="Templates" class="text-decoration-none"><i class="bi bi-arrow-left"></i> Templates</a>
+        <h3 class="mt-2">@NotificationType.Label(t.TemplateCode.Split('.')[0]) <small class="text-muted">(<i class="bi @NotificationChannel.Icon(t.Channel)"></i> @t.Channel)</small></h3>
+    </div>
+
+    <partial name="_NotificationTabs" />
+    <partial name="_AppointmentAlerts" />
+
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <form asp-action="EditTemplate" asp-route-id="@t.NotificationTemplateId" method="post" class="card shadow-sm">
+                @Html.AntiForgeryToken()
+                <div class="card-body">
+                    <div class="mb-2 small text-muted">Code: <code>@t.TemplateCode</code></div>
+                    @if (isEmail)
+                    {
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Subject</label>
+                            <input type="text" name="subject" value="@Model.Subject" maxlength="@NotificationRules.MaxSubjectLength" class="form-control" />
+                        </div>
+                    }
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Text</label>
+                        <textarea name="body" rows="@(isEmail ? 12 : 4)" class="form-control" maxlength="@(isEmail ? NotificationRules.MaxBodyLength : NotificationRules.MaxSmsLength)">@Model.Body</textarea>
+                        @if (!isEmail)
+                        {
+                            <div class="form-text">SMS: at most @NotificationRules.MaxSmsLength characters. Keep it short: 1 SMS is about 160 English characters.</div>
+                        }
+                    </div>
+                    <div class="form-check mb-3">
+                        <input type="checkbox" name="isActive" value="true" class="form-check-input" id="isActive" checked="@Model.IsActive" />
+                        <label class="form-check-label" for="isActive">On (send this message by @t.Channel)</label>
+                    </div>
+                    <button type="submit" name="submit" value="preview" class="btn btn-outline-secondary"><i class="bi bi-eye"></i> Preview</button>
+                    <button type="submit" name="submit" value="save" class="btn btn-primary"><i class="bi bi-save"></i> Save</button>
+                </div>
+            </form>
+
+            @if (Model.HasDefault)
+            {
+                <form asp-action="ResetTemplate" asp-route-id="@t.NotificationTemplateId" method="post" class="mt-2">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-link text-danger p-0"><i class="bi bi-arrow-counterclockwise"></i> Put back the default text</button>
+                </form>
+            }
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white fw-semibold">Placeholders</div>
+                <div class="card-body small">
+                    @foreach (var p in NotificationPlaceholder.All)
+                    {
+                        <code class="me-2">@NotificationPlaceholder.Token(p)</code>
+                    }
+                    <div class="text-muted mt-2">A value that does not apply to a message (for example Amount in a reminder) is left empty.</div>
+                </div>
+            </div>
+
+            @if (Model.Preview is not null)
+            {
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white fw-semibold">Preview (sample data)</div>
+                    <div class="card-body">
+                        @if (Model.Preview.UnknownPlaceholders.Count > 0)
+                        {
+                            <div class="alert alert-warning py-2 small">Unknown: @string.Join(", ", Model.Preview.UnknownPlaceholders.Select(NotificationPlaceholder.Token))</div>
+                        }
+                        @if (Model.Preview.Subject is not null)
+                        {
+                            <div class="mb-2"><span class="text-muted small">Subject:</span> <b>@Model.Preview.Subject</b></div>
+                        }
+                        <pre class="bg-light p-3 rounded mb-1" style="white-space:pre-wrap;font-family:inherit">@Model.Preview.Body</pre>
+                        <div class="small text-muted">@Model.Preview.Body.Length characters</div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

@@ -12,6 +12,12 @@
 
             // Billing (Task 10)
             public const string ServicePrices = "admin/service-prices";
+
+            // SMS & Email Notification (Task 12)
+            public const string Notifications = "admin/notifications";
+
+            // Reports & Analytics (Task 13)
+            public const string Reports = "admin/reports";
         }
 
         public static class StaffUrl
@@ -51,6 +57,9 @@
             public const string Appointments = "patient/appointments";
             public const string Prescriptions = "patient/prescriptions";
             public const string Invoices = "patient/invoices";
+
+            // Feedback after a completed visit (Task 13)
+            public const string Feedback = "patient/feedback";
         }
 
         /// <summary>

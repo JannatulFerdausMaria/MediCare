@@ -1,0 +1,102 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.NotificationDetailsViewModel
+
+@{
+    var n = Model.Notification;
+    ViewData["Title"] = $"Notification #{n.NotificationId}";
+    Layout = "_PrivateLayout";
+    var waiting = NotificationStatus.Waiting.Contains(n.Status);
+    var canRetry = waiting || n.Status == NotificationStatus.Failed;
+}
+
+<div class="container-fluid py-4">
+    <div class="mb-3">
+        <a asp-action="Index" class="text-decoration-none"><i class="bi bi-arrow-left"></i> Delivery Log</a>
+        <h3 class="mt-2">
+            Notification #@n.NotificationId
+            <span class="badge @NotificationStatus.Badge(n.Status)">@n.Status</span>
+        </h3>
+    </div>
+
+    <partial name="_NotificationTabs" />
+    <partial name="_AppointmentAlerts" />
+
+    <div class="row g-3">
+        <div class="col-lg-5">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white fw-semibold">Message</div>
+                <div class="card-body">
+                    <dl class="row mb-0 small">
+                        <dt class="col-4">Type</dt><dd class="col-8">@NotificationType.Label(n.NotificationType)</dd>
+                        <dt class="col-4">Channel</dt><dd class="col-8"><i class="bi @NotificationChannel.Icon(n.Channel)"></i> @n.Channel</dd>
+                        <dt class="col-4">To</dt><dd class="col-8">@n.Recipient</dd>
+                        <dt class="col-4">Patient</dt><dd class="col-8">@(n.Patient is null ? "-" : $"{n.Patient.FullName} ({n.Patient.PatientNo})")</dd>
+                        <dt class="col-4">Template</dt><dd class="col-8">@(n.NotificationTemplate?.TemplateCode ?? "-")</dd>
+                        <dt class="col-4">Created</dt><dd class="col-8">@n.CreatedAt.ToString("dd MMM yyyy hh:mm:ss tt")</dd>
+                        <dt class="col-4">@(waiting ? "Next try" : "Last try")</dt><dd class="col-8">@(n.ScheduledAt?.ToString("dd MMM yyyy hh:mm:ss tt") ?? "as soon as possible")</dd>
+                        <dt class="col-4">Sent</dt><dd class="col-8">@(n.SentAt?.ToString("dd MMM yyyy hh:mm:ss tt") ?? "-")</dd>
+                        <dt class="col-4">Attempts</dt><dd class="col-8">@n.NotificationDeliveries.Count of @Model.MaxAttempts</dd>
+                    </dl>
+                </div>
+            </div>
+
+            @if (Model.CanManage && (canRetry || waiting))
+            {
+                <div class="d-flex gap-2 mb-3">
+                    @if (canRetry)
+                    {
+                        <form asp-action="Retry" asp-route-id="@n.NotificationId" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-arrow-repeat"></i> Send again now</button>
+                        </form>
+                    }
+                    @if (waiting)
+                    {
+                        <form asp-action="Cancel" asp-route-id="@n.NotificationId" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-outline-danger"><i class="bi bi-x-circle"></i> Cancel</button>
+                        </form>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white fw-semibold">Text</div>
+                <div class="card-body">
+                    @if (!string.IsNullOrEmpty(n.Subject))
+                    {
+                        <div class="mb-2"><span class="text-muted small">Subject:</span> <b>@n.Subject</b></div>
+                    }
+                    <pre class="bg-light p-3 rounded mb-0" style="white-space:pre-wrap;font-family:inherit">@Model.Body</pre>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-semibold">Delivery attempts</div>
+                <div class="card-body p-0">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light"><tr><th>#</th><th>Time</th><th>Provider</th><th>Result</th><th>Provider answer</th></tr></thead>
+                        <tbody>
+                            @if (n.NotificationDeliveries.Count == 0)
+                            {
+                                <tr><td colspan="5" class="text-center text-muted py-3">Not tried yet. The background job sends it within a few seconds.</td></tr>
+                            }
+                            @foreach (var d in n.NotificationDeliveries.OrderBy(d => d.AttemptNo))
+                            {
+                                <tr>
+                                    <td>@d.AttemptNo</td>
+                                    <td class="small">@d.AttemptedAt.ToString("dd MMM hh:mm:ss tt")</td>
+                                    <td class="small">@d.ProviderName</td>
+                                    <td><span class="badge @(d.Status == DeliveryStatus.Sent ? "bg-success" : "bg-danger")">@d.Status</span></td>
+                                    <td class="small">@d.ProviderResponse</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
