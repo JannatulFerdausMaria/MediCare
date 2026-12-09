@@ -21,17 +21,20 @@ public class PatientAppointmentController : Controller
     private readonly IDoctorBranchDepartmentFacade _assignmentFacade;
     private readonly IPatientFacade _patientFacade;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly ISystemSettingFacade _settings;
 
     public PatientAppointmentController(
         IAppointmentFacade appointmentFacade,
         IDoctorBranchDepartmentFacade assignmentFacade,
         IPatientFacade patientFacade,
-        UserManager<ApplicationUser> userManager)
+        UserManager<ApplicationUser> userManager,
+        ISystemSettingFacade settings)
     {
         _appointmentFacade = appointmentFacade;
         _assignmentFacade = assignmentFacade;
         _patientFacade = patientFacade;
         _userManager = userManager;
+        _settings = settings;
     }
 
     // GET /patient/appointments
@@ -63,7 +66,8 @@ public class PatientAppointmentController : Controller
         };
 
         await LoadSlotsAsync(model, Url.Action(nameof(Book))!);
-        model.Grid.ConfirmText = $"Hold this slot for {AppointmentRules.HoldMinutes} minutes?";
+        var holdMinutes = await _settings.GetIntAsync(SettingKeys.AppointmentHoldMinutes);   // Task 15 setting
+        model.Grid.ConfirmText = $"Hold this slot for {holdMinutes} minutes?";
 
         if (slotId.HasValue && model.AssignmentId.HasValue)
         {
@@ -94,8 +98,9 @@ public class PatientAppointmentController : Controller
         // The choice from the public website is used now; forget it.
         PendingBooking.Clear(Response);
 
+        var holdMinutes = await _settings.GetIntAsync(SettingKeys.AppointmentHoldMinutes);   // Task 15 setting
         TempData["SuccessMessage"] =
-            $"Slot held. Please press Confirm within {AppointmentRules.HoldMinutes} minutes.";
+            $"Slot held. Please press Confirm within {holdMinutes} minutes.";
         return RedirectToAction(nameof(Details), new { id = result.Appointment!.AppointmentId });
     }
 

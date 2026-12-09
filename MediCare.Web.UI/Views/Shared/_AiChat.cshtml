@@ -1,0 +1,62 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.AiChatViewModel
+@* Chat box used by the Patient Health Assistant and the Admin data assistant (Task 16). *@
+
+@if (!Model.Status.Enabled)
+{
+    <div class="alert alert-warning"><i class="bi bi-pause-circle"></i> @Model.Status.OffMessage</div>
+}
+else
+{
+    <div class="d-flex flex-wrap gap-3 small text-muted mb-3">
+        <span><i class="bi bi-cpu"></i> @Model.Status.Provider</span>
+        <span><i class="bi bi-hourglass-split"></i> @Model.Status.LeftToday of @Model.Status.DailyLimit questions left today</span>
+    </div>
+}
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body" style="max-height: 520px; overflow-y: auto;">
+        @if (!Model.Chat.Any() && Model.Latest is null)
+        {
+            <p class="text-muted mb-0">No questions yet today. Type a question below, or press an example.</p>
+        }
+
+        @foreach (var turn in Model.Chat)
+        {
+            <partial name="_AiTurn" model="turn" />
+        }
+
+        @if (Model.Latest is not null)
+        {
+            <partial name="_AiTurn" model="Model.Latest" />
+        }
+    </div>
+</div>
+
+@if (Model.Status.Enabled)
+{
+    @if (Model.Error is not null)
+    {
+        <div class="alert alert-danger py-2">@Model.Error</div>
+    }
+
+    <form method="post" class="mb-3">
+        <div class="input-group">
+            <textarea name="question" class="form-control" rows="2" maxlength="@AiRules.MaxQuestionLength" required
+                      placeholder="Type your question...">@Model.Question</textarea>
+            <button type="submit" class="btn btn-primary" @(Model.Status.LeftToday <= 0 ? "disabled" : "")>
+                <i class="bi bi-send"></i> Ask
+            </button>
+        </div>
+    </form>
+
+    <div class="mb-3">
+        <div class="small text-muted mb-1">Examples:</div>
+        @foreach (var ex in Model.Examples)
+        {
+            <a asp-route-q="@ex" class="btn btn-sm btn-outline-secondary mb-1">@ex</a>
+        }
+    </div>
+}
+
+<div class="small text-muted border-top pt-2"><i class="bi bi-info-circle"></i> @Model.Disclaimer</div>

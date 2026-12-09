@@ -20,6 +20,9 @@ public interface INotificationFacade
     // (booking, reschedule, cancel, reminder, payment, refund, follow-up), then send what is due.
     Task<NotificationJobResult> RunJobAsync(CancellationToken cancellationToken);
 
+    // Task 15: appsettings Notifications:Enabled AND the "Notification.Enabled" system setting.
+    Task<bool> IsEnabledAsync();
+
     // Queues the SMS + email of one message type for a patient, using the active templates.
     // referenceKey makes it safe to call twice: the same key is never queued twice for a channel.
     // For modules built later (for example the waitlist offer). Returns how many were queued.

@@ -1,10 +1,11 @@
 @using MediCare.Framework
 @model MediCare.Web.UI.Models.DoctorProfileViewModel
+@inject MediCare.Facade.Interface.ISystemSettingFacade SystemSettings
 @{
     var d = Model.Doctor;
     ViewData["Title"] = d.FullName;
     var days = AppointmentRules.SlotPageDays;
-    var lastDay = DateTime.Today.AddDays(AppointmentRules.MaxBookingDaysAhead);
+    var lastDay = DateTime.Today.AddDays(await SystemSettings.GetIntAsync(SettingKeys.AppointmentMaxBookingDaysAhead));   // Task 15 setting
 }
 
 @section Styles {

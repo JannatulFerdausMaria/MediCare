@@ -1,0 +1,102 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.AiDraftReviewViewModel
+
+@{
+    var d = Model.Draft;
+    ViewData["Title"] = "Review AI draft";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4" style="max-width: 1100px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+        <div>
+            <h3 class="mb-1">
+                <i class="bi bi-robot"></i> AI draft #@d.LogId
+                <span class="badge @AiApprovalStatus.Badge(d.Status) fs-6 align-middle">@AiApprovalStatus.Label(d.Status)</span>
+            </h3>
+            <div class="text-muted">
+                @Model.PatientName · consultation @Model.ConsultationDate.ToString("dd MMM yyyy") ·
+                made @d.CreatedAt.ToString("hh:mm tt") · @d.Provider
+                @if (d.ApprovedByName is not null)
+                {
+                    <text> · decided by @d.ApprovedByName</text>
+                }
+            </div>
+        </div>
+        <a asp-controller="Consultation" asp-action="Details" asp-route-id="@d.ConsultationId" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to consultation
+        </a>
+    </div>
+
+    <partial name="_AppointmentAlerts" />
+
+    <div class="alert alert-warning py-2"><i class="bi bi-shield-exclamation"></i> @AiRules.DoctorDisclaimer</div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white fw-semibold">Your rough notes</div>
+        <div class="card-body" style="white-space: pre-line;">@d.RoughText</div>
+    </div>
+
+    @if (Model.CanDecide)
+    {
+        <form method="post" asp-action="Approve" asp-route-id="@d.LogId">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white fw-semibold">AI suggestion (you can change every line)</div>
+                <div class="card-body">
+                    @foreach (var type in AiRules.DraftNoteTypes)
+                    {
+                        d.Sections.TryGetValue(type, out var text);
+                        Model.CurrentNotes.TryGetValue(type, out var current);
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold" for="s-@type">@ClinicalNoteType.Label(type)</label>
+                            <textarea id="s-@type" name="sections[@type]" class="form-control" maxlength="@ConsultationRules.MaxNoteLength"
+                                      rows="@(type == ClinicalNoteType.ChiefComplaint ? 2 : 4)">@text</textarea>
+                            @if (!string.IsNullOrWhiteSpace(current))
+                            {
+                                <div class="small text-danger mt-1">
+                                    <i class="bi bi-exclamation-circle"></i> Approve REPLACES your current draft text:
+                                    <span class="text-muted">"@AiRules.Cut(current, 120)@(current.Length > 120 ? "..." : "")"</span>.
+                                    Empty this box to keep your own text.
+                                </div>
+                            }
+                        </div>
+                    }
+                    <div class="small text-muted">An empty box is not used. Diagnosis and Allergies are never written by the AI.</div>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-success"><i class="bi bi-check2-circle"></i> Approve &amp; put into draft notes</button>
+        </form>
+
+        <form method="post" asp-action="Reject" asp-route-id="@d.LogId" class="mt-3 row g-2 align-items-center">
+            <div class="col-md-6">
+                <input name="reason" class="form-control" maxlength="@AiRules.MaxRejectReasonLength" placeholder="Why reject? (optional)" />
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-outline-danger"><i class="bi bi-x-circle"></i> Reject</button>
+            </div>
+        </form>
+    }
+    else
+    {
+        @if (d.Status == AiApprovalStatus.Pending)
+        {
+            <div class="alert alert-info py-2">
+                Only the doctor who made this draft can approve or reject it, and only while the consultation is in progress.
+            </div>
+        }
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">What the AI suggested</div>
+            <div class="card-body">
+                @foreach (var type in AiRules.DraftNoteTypes)
+                {
+                    d.Sections.TryGetValue(type, out var text);
+                    <div class="mb-3">
+                        <div class="fw-semibold">@ClinicalNoteType.Label(type)</div>
+                        <div style="white-space: pre-line;">@(string.IsNullOrWhiteSpace(text) ? "-" : text)</div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>

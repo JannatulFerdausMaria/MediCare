@@ -24,10 +24,11 @@ public static class PaymentCalculator
         => payment.Status == PaymentStatus.Successful ? Math.Max(0, payment.Amount - RefundHeld(payment)) : 0;
 
     // An online checkout that was not finished in time.
-    public static bool IsExpired(Payment payment, DateTime now)
+    // expiryMinutes: the "Online checkout expiry" setting (Task 15). Not given = the built-in default.
+    public static bool IsExpired(Payment payment, DateTime now, int? expiryMinutes = null)
         => payment.Status == PaymentStatus.Pending &&
            payment.PaymentMethod == PaymentMethod.Online &&
-           payment.CreatedAt.AddMinutes(PaymentRules.CheckoutExpiryMinutes) < now;
+           payment.CreatedAt.AddMinutes(expiryMinutes ?? PaymentRules.CheckoutExpiryMinutes) < now;
 }
 
 /// <summary>

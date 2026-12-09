@@ -124,6 +124,10 @@
 
         @* ---------- Notes ---------- *@
         <div class="col-xl-7">
+            @if (Model.Ai is not null)
+            {
+                <partial name="_AiAssistantCard" model="Model.Ai" />
+            }
             <div class="card shadow-sm">
                 <div class="card-header bg-white fw-semibold d-flex justify-content-between">
                     <span><i class="bi bi-journal-medical"></i> Clinical Notes</span>

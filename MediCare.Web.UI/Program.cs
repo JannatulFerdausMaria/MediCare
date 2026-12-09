@@ -1,6 +1,8 @@
 
 using MediCare.Facade;
 using MediCare.DataAccess;
+using MediCare.DataAccess.Audit;
+using MediCare.DataAccess.Interface;
 using MediCare.Entities;
 using MediCare.Web.UI.Infrastructure;
 using Microsoft.AspNetCore.Identity;
@@ -14,8 +16,15 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
     ?? throw new InvalidOperationException(
         "Connection string 'DefaultConnection' is missing. Add it to appsettings.json or User Secrets.");
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
+// Task 14: Audit & Compliance. Every save of the important tables writes an AuditLog row automatically
+// (who, when, IP, old / new values). The user comes from the current web request.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<IAuditUserProvider, HttpAuditUserProvider>();
+builder.Services.AddSingleton<AuditSaveChangesInterceptor>();
+
+builder.Services.AddDbContext<ApplicationDbContext>((services, options) =>
+    options.UseSqlServer(connectionString)
+           .AddInterceptors(services.GetRequiredService<AuditSaveChangesInterceptor>()));
 
 builder.Services.AddIdentity<ApplicationUser, Role>(options =>
 {
@@ -42,6 +51,10 @@ builder.Services.AddHostedService<AppointmentExpiryService>();
 // Task 12: SMS & Email notifications (templates, sandbox sender, retry, delivery log, background job).
 // Settings: "Notifications" section in appsettings / User Secrets (optional, safe defaults).
 builder.Services.AddNotifications(builder.Configuration, builder.Environment);
+
+// Task 16: MediCare AI Assistant. Works without any key (rule-based).
+// Optional online model: "AiAssistant" section; the API key ONLY in User Secrets ("AiAssistant:ApiKey").
+builder.Services.AddAiAssistant(builder.Configuration);
 
 // First admin account settings (email/password) come from configuration.
 // Development: User Secrets. Production: environment variables.

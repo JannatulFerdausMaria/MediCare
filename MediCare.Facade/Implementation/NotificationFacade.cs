@@ -30,6 +30,7 @@ public class NotificationFacade : INotificationFacade
     private readonly ISmsSender _sms;
     private readonly IEmailSender _email;
     private readonly NotificationSettings _settings;
+    private readonly ISystemSettingFacade _systemSettings;
 
     public NotificationFacade(
         INotificationRepository repository,
@@ -37,7 +38,8 @@ public class NotificationFacade : INotificationFacade
         INotificationEventRepository events,
         ISmsSender sms,
         IEmailSender email,
-        NotificationSettings settings)
+        NotificationSettings settings,
+        ISystemSettingFacade systemSettings)
     {
         _repository = repository;
         _templates = templates;
@@ -45,7 +47,12 @@ public class NotificationFacade : INotificationFacade
         _sms = sms;
         _email = email;
         _settings = settings;
+        _systemSettings = systemSettings;
     }
+
+    // Task 15: on only when appsettings.json (Notifications:Enabled) AND the "SMS & Email notifications" setting are on.
+    public async Task<bool> IsEnabledAsync()
+        => _settings.Enabled && await _systemSettings.GetBoolAsync(SettingKeys.NotificationEnabled);
 
     // ---------------- Basic CRUD (kept from the generated facade) ----------------
 
@@ -63,7 +70,7 @@ public class NotificationFacade : INotificationFacade
     {
         var result = new NotificationJobResult();
 
-        if (!_settings.Enabled)
+        if (!await IsEnabledAsync())
         {
             result.Disabled = true;
             return result;
@@ -144,7 +151,8 @@ public class NotificationFacade : INotificationFacade
         }
 
         // b) Appointment reminder, ReminderHoursBefore hours before the visit.
-        var reminderWindow = TimeSpan.FromHours(_settings.ReminderHoursBefore);
+        // Task 15: hours come from the "Appointment reminder time" setting.
+        var reminderWindow = TimeSpan.FromHours(await _systemSettings.GetIntAsync(SettingKeys.NotificationReminderHoursBefore));
 
         foreach (var appointment in await _events.GetConfirmedStartingAsync(now, now.Add(reminderWindow)))
         {
@@ -242,7 +250,7 @@ public class NotificationFacade : INotificationFacade
     public async Task<int> QueueForPatientAsync(string notificationType, int patientId, IDictionary<string, string?> values,
                                                 string referenceKey, DateTime? scheduledAt = null)
     {
-        if (!_settings.Enabled) return 0;
+        if (!await IsEnabledAsync()) return 0;
 
         var patient = await _events.GetPatientAsync(patientId);
 

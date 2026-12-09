@@ -12,4 +12,8 @@
     <ProjectReference Include="..\MediCare.Framework\MediCare.Framework.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Anthropic" Version="13.18.0" />
+  </ItemGroup>
+
 </Project>

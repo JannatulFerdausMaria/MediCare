@@ -15,7 +15,8 @@ namespace MediCare.Facade.Implementation;
 ///  - Slots come from the doctor's weekly schedule (minus holidays and approved leave).
 ///  - Booking locks the slot row inside a transaction, so a slot is never over-booked.
 ///  - A patient cannot have two active appointments at the same time.
-///  - Online booking holds the slot for AppointmentRules.HoldMinutes; unconfirmed holds expire.
+///  - Online booking holds the slot for the "Booking hold time" setting (Task 15); unconfirmed holds expire.
+///  - Task 15 settings: online booking on/off, hold minutes, days ahead, patient cancel / reschedule window.
 ///  - Every status change is written to AppointmentStatusHistory.
 /// </summary>
 public class AppointmentFacade : IAppointmentFacade
@@ -26,6 +27,7 @@ public class AppointmentFacade : IAppointmentFacade
     private readonly IDoctorBranchDepartmentRepository _assignmentRepository;
     private readonly IPatientRepository _patientRepository;
     private readonly IQueueTokenRepository _queueRepository;
+    private readonly ISystemSettingFacade _settings;
 
     public AppointmentFacade(
         IAppointmentRepository repository,
@@ -33,7 +35,8 @@ public class AppointmentFacade : IAppointmentFacade
         IDoctorScheduleFacade scheduleFacade,
         IDoctorBranchDepartmentRepository assignmentRepository,
         IPatientRepository patientRepository,
-        IQueueTokenRepository queueRepository)
+        IQueueTokenRepository queueRepository,
+        ISystemSettingFacade settings)
     {
         _repository = repository;
         _slotRepository = slotRepository;
@@ -41,6 +44,7 @@ public class AppointmentFacade : IAppointmentFacade
         _assignmentRepository = assignmentRepository;
         _patientRepository = patientRepository;
         _queueRepository = queueRepository;
+        _settings = settings;
     }
 
     // ---------------- Basic CRUD (kept from the generated facade) ----------------
@@ -142,9 +146,15 @@ public class AppointmentFacade : IAppointmentFacade
 
     // ---------------- Booking ----------------
 
-    public Task<AppointmentResult> HoldAsync(int patientId, long scheduleSlotId, string? userId)
+    public async Task<AppointmentResult> HoldAsync(int patientId, long scheduleSlotId, string? userId)
     {
-        return BookAsync(patientId, scheduleSlotId, userId, byStaff: false);
+        // Task 15: feature switch. Reception booking (BookByStaffAsync) still works.
+        if (!await _settings.GetBoolAsync(SettingKeys.AppointmentOnlineBookingEnabled))
+        {
+            return AppointmentResult.Fail("Online booking is turned off right now. Please call the hospital reception to book.");
+        }
+
+        return await BookAsync(patientId, scheduleSlotId, userId, byStaff: false);
     }
 
     public Task<AppointmentResult> BookByStaffAsync(int patientId, long scheduleSlotId, string staffUserId)
@@ -177,6 +187,9 @@ public class AppointmentFacade : IAppointmentFacade
             return AppointmentResult.Fail("This doctor is not available for booking.");
         }
 
+        var holdMinutes = await _settings.GetIntAsync(SettingKeys.AppointmentHoldMinutes);
+        var maxDaysAhead = await _settings.GetIntAsync(SettingKeys.AppointmentMaxBookingDaysAhead);
+
         return await SafeAsync(() => _repository.RunInTransactionAsync(async () =>
         {
             var now = DateTime.Now;
@@ -184,7 +197,7 @@ public class AppointmentFacade : IAppointmentFacade
             // Lock the slot. Another booking for this slot waits until we finish.
             var slot = await _repository.LockSlotAsync(scheduleSlotId);
 
-            var error = await CheckSlotAsync(slot, patientId, null, now);
+            var error = await CheckSlotAsync(slot, patientId, null, now, maxDaysAhead);
 
             if (error is not null)
             {
@@ -202,7 +215,7 @@ public class AppointmentFacade : IAppointmentFacade
                 Status = status,
                 ConsultationFee = doctor.ConsultationFee,
                 PaymentRequired = false,
-                ExpiresAt = byStaff ? null : now.AddMinutes(AppointmentRules.HoldMinutes),
+                ExpiresAt = byStaff ? null : now.AddMinutes(holdMinutes),
                 IsSlotReserved = true,
                 BookingSource = byStaff ? BookingSources.Reception : BookingSources.Website,
                 BookedByUserId = userId,
@@ -210,7 +223,7 @@ public class AppointmentFacade : IAppointmentFacade
             };
 
             AddHistory(appointment, null, status, userId, now,
-                byStaff ? "Booked at reception" : $"Slot held for {AppointmentRules.HoldMinutes} minutes");
+                byStaff ? "Booked at reception" : $"Slot held for {holdMinutes} minutes");
 
             await _repository.AddAsync(appointment);
             return AppointmentResult.Ok(appointment);
@@ -270,6 +283,8 @@ public class AppointmentFacade : IAppointmentFacade
             return AppointmentResult.Fail(queueError);
         }
 
+        var cancelHours = ownerPatientId.HasValue ? await _settings.GetIntAsync(SettingKeys.AppointmentPatientCancelHours) : 0;
+
         return await SafeAsync(() => _repository.RunInTransactionAsync(async () =>
         {
             var now = DateTime.Now;
@@ -292,6 +307,12 @@ public class AppointmentFacade : IAppointmentFacade
                 return AppointmentResult.Fail("The appointment time has already started. It cannot be cancelled.");
             }
 
+            // Task 15: a patient can cancel online only until N hours before (a Pending hold can always be let go).
+            if (slot is not null && appointment.Status == AppointmentStatus.Confirmed && InsideWindow(slot, now, cancelHours))
+            {
+                return AppointmentResult.Fail(WindowMessage("cancel", cancelHours));
+            }
+
             ChangeStatus(appointment, AppointmentStatus.Cancelled, userId, now, reason);
             appointment.CancellationReason = reason;
             appointment.IsSlotReserved = false;
@@ -312,6 +333,9 @@ public class AppointmentFacade : IAppointmentFacade
         {
             return AppointmentResult.Fail(queueError);
         }
+
+        var cancelHours = ownerPatientId.HasValue ? await _settings.GetIntAsync(SettingKeys.AppointmentPatientCancelHours) : 0;
+        var maxDaysAhead = await _settings.GetIntAsync(SettingKeys.AppointmentMaxBookingDaysAhead);
 
         return await SafeAsync(() => _repository.RunInTransactionAsync(async () =>
         {
@@ -353,12 +377,18 @@ public class AppointmentFacade : IAppointmentFacade
                 return AppointmentResult.Fail("The appointment time has already started. It cannot be rescheduled.");
             }
 
+            // Task 15: same window as cancel, for patients only.
+            if (appointment.Status == AppointmentStatus.Confirmed && InsideWindow(oldSlot, now, cancelHours))
+            {
+                return AppointmentResult.Fail(WindowMessage("move", cancelHours));
+            }
+
             if (newSlot is null || newSlot.DoctorBranchDepartmentId != oldSlot.DoctorBranchDepartmentId)
             {
                 return AppointmentResult.Fail("You can only move the appointment to another time of the same doctor.");
             }
 
-            var error = await CheckSlotAsync(newSlot, appointment.PatientId, appointment.AppointmentId, now);
+            var error = await CheckSlotAsync(newSlot, appointment.PatientId, appointment.AppointmentId, now, maxDaysAhead);
 
             if (error is not null)
             {
@@ -407,6 +437,13 @@ public class AppointmentFacade : IAppointmentFacade
 
     // ---------------- Helpers ----------------
 
+    // Task 15: true when the appointment starts in less than "hours" from now (0 = no window).
+    private static bool InsideWindow(ScheduleSlot slot, DateTime now, int hours)
+        => hours > 0 && slot.SlotDate.Date.Add(slot.StartTime) < now.AddHours(hours);
+
+    private static string WindowMessage(string action, int hours)
+        => $"Online you can {action} an appointment only until {hours} hour(s) before it starts. Please call the hospital reception.";
+
     // Task 7: a patient who is already in the queue (has a token) must not be cancelled or moved.
     // Reception first cancels the token (Check-in screen), then the appointment can be changed.
     private async Task<string?> CheckedInErrorAsync(long appointmentId, string action)
@@ -423,7 +460,7 @@ public class AppointmentFacade : IAppointmentFacade
     }
 
     // All booking checks for one slot. Returns an error message, or null if the slot is OK.
-    private async Task<string?> CheckSlotAsync(ScheduleSlot? slot, int patientId, long? exceptAppointmentId, DateTime now)
+    private async Task<string?> CheckSlotAsync(ScheduleSlot? slot, int patientId, long? exceptAppointmentId, DateTime now, int maxDaysAhead)
     {
         if (slot is null)
         {
@@ -435,9 +472,9 @@ public class AppointmentFacade : IAppointmentFacade
             return "This time has already passed. Please choose a later slot.";
         }
 
-        if (slot.SlotDate.Date > now.Date.AddDays(AppointmentRules.MaxBookingDaysAhead))
+        if (slot.SlotDate.Date > now.Date.AddDays(maxDaysAhead))
         {
-            return $"You can book at most {AppointmentRules.MaxBookingDaysAhead} days ahead.";
+            return $"You can book at most {maxDaysAhead} days ahead.";
         }
 
         var assignment = await _assignmentRepository.GetByIdAsync(slot.DoctorBranchDepartmentId);

@@ -1,0 +1,120 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Facade.Models.AuditEntry
+
+@{
+    ViewData["Title"] = "Audit Entry #" + Model.AuditLogId;
+    Layout = "_PrivateLayout";
+    var isUpdate = Model.OldValues is not null && Model.NewValues is not null;
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+            <h3 class="mb-1">Audit Entry #@Model.AuditLogId</h3>
+            <p class="text-muted mb-0">Read-only record. Audit rows cannot be changed or deleted.</p>
+        </div>
+        <a href="javascript:history.back()" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back</a>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <dl class="row small mb-0">
+                        <dt class="col-5">Date &amp; time</dt>
+                        <dd class="col-7">@Model.CreatedAt.ToString("dd MMM yyyy hh:mm:ss tt")</dd>
+
+                        <dt class="col-5">User</dt>
+                        <dd class="col-7">
+                            @Model.UserDisplay
+                            @if (Model.UserEmail is not null && Model.UserEmail != Model.UserDisplay)
+                            {
+                                <br /><span class="text-muted">@Model.UserEmail</span>
+                            }
+                        </dd>
+
+                        <dt class="col-5">Action</dt>
+                        <dd class="col-7"><span class="badge @AuditAction.Badge(Model.Action)">@Model.Action</span></dd>
+
+                        <dt class="col-5">Module</dt>
+                        <dd class="col-7">@Model.Module</dd>
+
+                        <dt class="col-5">Record</dt>
+                        <dd class="col-7">@Model.EntityName @(Model.EntityId is null ? "" : "#" + Model.EntityId)</dd>
+
+                        <dt class="col-5">Branch</dt>
+                        <dd class="col-7">@(Model.BranchName ?? "-")</dd>
+
+                        <dt class="col-5">IP address</dt>
+                        <dd class="col-7">@(Model.IPAddress ?? "-")</dd>
+
+                        <dt class="col-5">Browser</dt>
+                        <dd class="col-7 text-break text-muted">@(Model.UserAgent ?? "-")</dd>
+                    </dl>
+
+                    @if (Model.EntityId is not null)
+                    {
+                        <a class="btn btn-outline-primary btn-sm mt-3" asp-action="Index"
+                           asp-all-route-data="@AuditHelper.RouteValues(new MediCare.Facade.Models.AuditFilter { From = DateTime.Today.AddDays(-(AuditRules.MaxDays - 1)), To = DateTime.Today, Entity = Model.EntityName, EntityId = Model.EntityId })">
+                            <i class="bi bi-clock-history"></i> Full history of this record
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-bold">
+                    @(isUpdate ? "Changed fields" : Model.OldValues is not null ? "Values before delete" : "Values")
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0 small align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 25%">Field</th>
+                                @if (isUpdate || Model.OldValues is not null)
+                                {
+                                    <th>Old value</th>
+                                }
+                                @if (isUpdate || Model.NewValues is not null)
+                                {
+                                    <th>New value</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.Changes.Any())
+                            {
+                                <tr><td colspan="3" class="text-muted text-center py-3">No values saved for this action.</td></tr>
+                            }
+                            @foreach (var c in Model.Changes)
+                            {
+                                <tr class="@(isUpdate && c.Changed ? "table-warning" : "")">
+                                    <td class="fw-semibold">@c.Field</td>
+                                    @if (isUpdate || Model.OldValues is not null)
+                                    {
+                                        <td class="text-break">@(c.Old ?? "-")</td>
+                                    }
+                                    @if (isUpdate || Model.NewValues is not null)
+                                    {
+                                        <td class="text-break">@(c.New ?? "-")</td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <details class="mt-3 small">
+                <summary class="text-muted">Raw data (JSON)</summary>
+                <div class="row g-2 mt-1">
+                    <div class="col-md-6"><div class="text-muted">OldValues</div><pre class="bg-light p-2 border rounded text-wrap">@(Model.OldValues ?? "null")</pre></div>
+                    <div class="col-md-6"><div class="text-muted">NewValues</div><pre class="bg-light p-2 border rounded text-wrap">@(Model.NewValues ?? "null")</pre></div>
+                </div>
+            </details>
+        </div>
+    </div>
+</div>

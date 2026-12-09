@@ -52,6 +52,25 @@ namespace MediCare.Framework
         // Give / take away a Branch Manager's branches (report scope): System Administrator only.
         public const string ReportAdmin = SystemAdministrator;
 
+        // Audit log viewer (Task 14, FR-58). Branch Manager sees only their branch (UserBranch).
+        public const string AuditViewer = SystemAdministrator + "," + BranchManager;
+
+        // System Settings (Task 15, FR-59). Settings are hospital-wide: Branch Manager can only read them.
+        public const string SettingsViewer = SystemAdministrator + "," + BranchManager;
+
+        // Change / reset a setting: System Administrator only.
+        public const string SettingsAdmin = SystemAdministrator;
+
+        // MediCare AI Assistant (Task 16).
+        // Doctor AI: note drafts need approval by the doctor (ClinicalWriter), history summary for the clinical team.
+        public const string AiDoctor = ClinicalWriter;
+
+        // Data questions on reports (Branch Manager only sees their own branches, same as Reports).
+        public const string AiDataAssistant = ReportViewer;
+
+        // AI usage log (every AI request): System Administrator only (it can hold patient questions).
+        public const string AiLogViewer = SystemAdministrator;
+
         // Everyone who works in the hospital (can open the waiting-room display).
         public const string AllStaff = SystemAdministrator + "," + Staff;
 

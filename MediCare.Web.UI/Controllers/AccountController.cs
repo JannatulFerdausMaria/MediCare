@@ -1,6 +1,8 @@
 using MediCare.DataAccess;
 using MediCare.Entities;
+using MediCare.Facade.Interface;
 using MediCare.Framework;
+using MediCare.Web.UI.Infrastructure;
 using MediCare.Web.UI.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -14,15 +16,18 @@ public class AccountController : Controller
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly ApplicationDbContext _context;
+    private readonly IAuditLogFacade _audit;
 
     public AccountController(
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
-        ApplicationDbContext context)
+        ApplicationDbContext context,
+        IAuditLogFacade audit)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _context = context;
+        _audit = audit;
     }
 
     // Display the login page.
@@ -60,6 +65,10 @@ public class AccountController : Controller
 
         if (user == null || !user.IsActive)
         {
+            // Task 14: unknown email or inactive account. The password is never written.
+            await AuditAsync(user?.Id, user == null ? AuditAction.LoginFailed : AuditAction.LoginBlocked,
+                user?.Id, new { model.Email, Reason = user == null ? "Unknown email" : "Account is inactive" });
+
             ModelState.AddModelError(
                 string.Empty, "Invalid email or password.");
 
@@ -74,6 +83,8 @@ public class AccountController : Controller
 
         if (result.Succeeded)
         {
+            await AuditAsync(user.Id, AuditAction.Login, user.Id, new { model.Email, model.RememberMe });
+
             if (!string.IsNullOrWhiteSpace(returnUrl) &&
                 Url.IsLocalUrl(returnUrl))
             {
@@ -83,6 +94,14 @@ public class AccountController : Controller
             // The role comes from the Identity account, not from the login form.
             return await RedirectToRoleDashboardAsync(user);
         }
+
+        await AuditAsync(user.Id, result.IsLockedOut ? AuditAction.LoginLockedOut : AuditAction.LoginFailed, user.Id,
+            new
+            {
+                model.Email,
+                Reason = result.IsLockedOut ? "Account locked" : result.IsNotAllowed ? "Sign-in not allowed" : "Wrong password",
+                FailedAttempts = await _userManager.GetAccessFailedCountAsync(user)
+            });
 
         if (result.IsLockedOut)
         {
@@ -193,6 +212,9 @@ public class AccountController : Controller
 
         await transaction.CommitAsync();
 
+        await AuditAsync(user.Id, AuditAction.Registered, patient.PatientId.ToString(),
+            new { patient.PatientNo, patient.FullName, model.Email, Source = "Public registration" }, nameof(Patient));
+
         // Came from the public website (a doctor/time was picked): sign in and
         // continue the booking straight away.
         if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
@@ -214,6 +236,9 @@ public class AccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
+        var userId = _userManager.GetUserId(User);
+        await AuditAsync(userId, AuditAction.Logout, userId, new { User.Identity?.Name });
+
         await _signInManager.SignOutAsync();
 
         return RedirectToAction(nameof(Login));
@@ -265,5 +290,19 @@ public class AccountController : Controller
         await _signInManager.SignOutAsync();
         TempData["ErrorMessage"] = "Your account has no role assigned. Please contact the administrator.";
         return RedirectToAction(nameof(Login));
+    }
+
+    // Task 14: login / logout / register rows in AuditLog. A failure here never blocks the login.
+    private async Task AuditAsync(string? userId, string action, string? entityId, object values, string entityName = "Account")
+    {
+        try
+        {
+            await _audit.LogAsync(userId, action, entityName, entityId, values,
+                HttpAuditUserProvider.IpOf(HttpContext), HttpAuditUserProvider.UserAgentOf(HttpContext));
+        }
+        catch (Exception)
+        {
+            // The audit row is lost but the user can still sign in / out.
+        }
     }
 }

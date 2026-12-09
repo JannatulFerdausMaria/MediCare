@@ -28,6 +28,7 @@ public class QueueTokenFacade : IQueueTokenFacade
     private readonly IPatientRepository _patientRepository;
     private readonly IDoctorBranchDepartmentRepository _assignmentRepository;
     private readonly IDoctorRepository _doctorRepository;
+    private readonly ISystemSettingFacade _settings;
     private readonly IDoctorScheduleFacade _scheduleFacade;
 
     public QueueTokenFacade(
@@ -36,7 +37,8 @@ public class QueueTokenFacade : IQueueTokenFacade
         IPatientRepository patientRepository,
         IDoctorBranchDepartmentRepository assignmentRepository,
         IDoctorRepository doctorRepository,
-        IDoctorScheduleFacade scheduleFacade)
+        IDoctorScheduleFacade scheduleFacade,
+        ISystemSettingFacade settings)
     {
         _repository = repository;
         _appointmentRepository = appointmentRepository;
@@ -44,6 +46,7 @@ public class QueueTokenFacade : IQueueTokenFacade
         _assignmentRepository = assignmentRepository;
         _doctorRepository = doctorRepository;
         _scheduleFacade = scheduleFacade;
+        _settings = settings;
     }
 
     // ---------------- Basic CRUD (kept from the generated facade) ----------------
@@ -384,6 +387,7 @@ public class QueueTokenFacade : IQueueTokenFacade
     public async Task<List<QueueDisplayItem>> GetDisplayAsync(int? branchId)
     {
         var tokens = await _repository.GetDayAsync(DateTime.Today, branchId);
+        var nextCount = await _settings.GetIntAsync(SettingKeys.QueueDisplayNextCount);   // Task 15 setting
 
         return tokens
             .GroupBy(t => t.DoctorBranchDepartmentId)
@@ -404,7 +408,7 @@ public class QueueTokenFacade : IQueueTokenFacade
                     NowServing = current?.TokenNumber,
                     NowServingUrgent = current?.Priority == QueuePriority.Urgent,
                     CalledAt = current?.CalledAt,
-                    Next = waiting.Take(QueueRules.DisplayNextCount).Select(t => t.TokenNumber).ToList(),
+                    Next = waiting.Take(nextCount).Select(t => t.TokenNumber).ToList(),
                     WaitingCount = waiting.Count,
                     CompletedCount = g.Count(t => t.Status == QueueStatus.Completed)
                 };

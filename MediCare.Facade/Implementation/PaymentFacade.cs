@@ -36,13 +36,19 @@ public class PaymentFacade : IPaymentFacade
     private readonly IPaymentRepository _repository;
     private readonly IInvoiceRepository _invoices;
     private readonly IWebhookEventRepository _webhooks;
+    private readonly ISystemSettingFacade _settings;
 
-    public PaymentFacade(IPaymentRepository repository, IInvoiceRepository invoices, IWebhookEventRepository webhooks)
+    public PaymentFacade(IPaymentRepository repository, IInvoiceRepository invoices, IWebhookEventRepository webhooks,
+                         ISystemSettingFacade settings)
     {
         _repository = repository;
         _invoices = invoices;
         _webhooks = webhooks;
+        _settings = settings;
     }
+
+    // Task 15: "Online checkout expiry" setting (minutes).
+    private Task<int> GetCheckoutExpiryMinutesAsync() => _settings.GetIntAsync(SettingKeys.PaymentCheckoutExpiryMinutes);
 
     // ---------------- Basic CRUD (kept from the generated facade) ----------------
 
@@ -155,6 +161,7 @@ public class PaymentFacade : IPaymentFacade
         if (keyError is not null) return PaymentResult.Fail(keyError, invoiceId);
 
         amount = BillingCalculator.Money(amount);
+        var expiryMinutes = await GetCheckoutExpiryMinutesAsync();
 
         return await SafeAsync(invoiceId, () => _invoices.RunInTransactionAsync(async () =>
         {
@@ -172,20 +179,20 @@ public class PaymentFacade : IPaymentFacade
 
             if (same is not null)
             {
-                return same.Status == PaymentStatus.Pending && !PaymentCalculator.IsExpired(same, now)
+                return same.Status == PaymentStatus.Pending && !PaymentCalculator.IsExpired(same, now, expiryMinutes)
                     ? PaymentResult.Ok(invoiceId, "Continue the payment on the gateway page.", same)
                     : PaymentResult.Fail($"This payment form was already used (payment {same.Status.ToLower()}). Open the invoice again.", invoiceId);
             }
 
             // Old checkouts that were never finished are closed, so they cannot be paid any more.
-            foreach (var old in invoice.Payments.Where(p => PaymentCalculator.IsExpired(p, now)).ToList())
+            foreach (var old in invoice.Payments.Where(p => PaymentCalculator.IsExpired(p, now, expiryMinutes)).ToList())
             {
                 old.Status = PaymentStatus.Cancelled;
                 Audit(invoice, PaymentAudit.OnlineCancelled, null, GatewayUserName, null, new
                 {
                     old.PaymentId,
                     old.Amount,
-                    Reason = $"Checkout not finished in {PaymentRules.CheckoutExpiryMinutes} minutes"
+                    Reason = $"Checkout not finished in {expiryMinutes} minutes"
                 });
             }
 
@@ -229,11 +236,13 @@ public class PaymentFacade : IPaymentFacade
 
         if (payment is null || payment.PaymentMethod != PaymentMethod.Online) return null;
 
+        var expiryMinutes = await GetCheckoutExpiryMinutesAsync();
+
         return new CheckoutInfo
         {
             Payment = payment,
-            ExpiresAt = payment.CreatedAt.AddMinutes(PaymentRules.CheckoutExpiryMinutes),
-            Expired = PaymentCalculator.IsExpired(payment, DateTime.Now)
+            ExpiresAt = payment.CreatedAt.AddMinutes(expiryMinutes),
+            Expired = PaymentCalculator.IsExpired(payment, DateTime.Now, expiryMinutes)
         };
     }
 

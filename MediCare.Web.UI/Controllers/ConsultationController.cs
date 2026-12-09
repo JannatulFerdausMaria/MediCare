@@ -21,15 +21,18 @@ public class ConsultationController : Controller
 {
     private readonly IConsultationFacade _consultationFacade;
     private readonly IPrescriptionFacade _prescriptionFacade;
+    private readonly IAiAssistantFacade _aiFacade;
     private readonly UserManager<ApplicationUser> _userManager;
 
     public ConsultationController(
         IConsultationFacade consultationFacade,
         IPrescriptionFacade prescriptionFacade,
+        IAiAssistantFacade aiFacade,
         UserManager<ApplicationUser> userManager)
     {
         _consultationFacade = consultationFacade;
         _prescriptionFacade = prescriptionFacade;
+        _aiFacade = aiFacade;
         _userManager = userManager;
     }
 
@@ -82,7 +85,8 @@ public class ConsultationController : Controller
             PreviousVisitCount = (await _consultationFacade.GetPatientHistoryAsync(details.Consultation.PatientId))?
                 .Visits.Count(v => v.Consultation.ConsultationId != id) ?? 0,
             Prescriptions = await _prescriptionFacade.GetForConsultationAsync(id),
-            Allergies = await _prescriptionFacade.GetKnownAllergiesAsync(details.Consultation.PatientId)
+            Allergies = await _prescriptionFacade.GetKnownAllergiesAsync(details.Consultation.PatientId),
+            Ai = await AiCardAsync(id, details.Consultation.Status)
         });
     }
 
@@ -219,6 +223,23 @@ public class ConsultationController : Controller
     }
 
     // ---------------- helpers ----------------
+
+    // MediCare AI Assistant card (Task 16): only for Doctor / Admin, only when the doctor AI is on.
+    private async Task<AiConsultationCardViewModel?> AiCardAsync(long consultationId, string status)
+    {
+        if (!CanWrite()) return null;
+
+        var aiStatus = await _aiFacade.GetStatusAsync(AiAudience.Doctor, UserId());
+        if (!aiStatus.Enabled) return null;
+
+        return new AiConsultationCardViewModel
+        {
+            ConsultationId = consultationId,
+            Status = aiStatus,
+            CanDraft = status == ConsultationStatus.InProgress,
+            Drafts = (await _aiFacade.GetDraftsAsync(consultationId)).Take(5).ToList()
+        };
+    }
 
     private string UserId() => _userManager.GetUserId(User)!;
 

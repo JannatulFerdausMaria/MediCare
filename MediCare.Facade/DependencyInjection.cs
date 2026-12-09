@@ -112,7 +112,10 @@ public static class DependencyInjection
         services.AddScoped<IScheduleExceptionFacade, ScheduleExceptionFacade>();
         services.AddScoped<IScheduleSlotFacade, ScheduleSlotFacade>();
         services.AddScoped<ISpecialtyFacade, SpecialtyFacade>();
-        services.AddScoped<ISystemSettingFacade, SystemSettingFacade>();
+        services.AddScoped<ISystemSettingFacade, SystemSettingFacade>();          // Task 15: System Configuration
+        services.AddSingleton<SystemSettingCache>();                                // Task 15: one settings cache for the app
+        services.AddScoped<IAiAssistantFacade, AiAssistantFacade>();              // Task 16: MediCare AI Assistant
+        // The AI provider (rule-based / Claude) is registered by AddAiAssistant() in MediCare.Web.UI (it needs configuration).
         services.AddScoped<IUserBranchFacade, UserBranchFacade>();
         services.AddScoped<IUserClaimFacade, UserClaimFacade>();
         services.AddScoped<IUserLoginFacade, UserLoginFacade>();

@@ -2,6 +2,7 @@
 @using MediCare.Facade.Implementation
 @using MediCare.Web.UI.Infrastructure
 @model MediCare.Web.UI.Models.InvoiceScreenViewModel
+@inject MediCare.Facade.Interface.ISystemSettingFacade SystemSettings
 
 @*
     Payments box on the staff invoice screen (Task 11, FR-47 to FR-50).
@@ -104,10 +105,11 @@
                         <tr><th>Receipt</th><th>When</th><th>Method</th><th>Reference</th><th class="text-end">Amount</th><th>Status</th><th class="text-end"></th></tr>
                     </thead>
                     <tbody>
+                        @{ var checkoutExpiryMinutes = await SystemSettings.GetIntAsync(SettingKeys.PaymentCheckoutExpiryMinutes); }
                         @foreach (var pay in payments)
                         {
                             var refundable = PaymentCalculator.Refundable(pay);
-                            var expired = PaymentCalculator.IsExpired(pay, DateTime.Now);
+                            var expired = PaymentCalculator.IsExpired(pay, DateTime.Now, checkoutExpiryMinutes);
                             <tr>
                                 <td class="fw-semibold">@PaymentRules.ReceiptNo(pay.PaymentId)</td>
                                 <td class="text-nowrap">@((pay.PaidAt ?? pay.CreatedAt).ToString("dd MMM hh:mm tt"))</td>

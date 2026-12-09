@@ -51,7 +51,7 @@ public class NotificationController : Controller
             Search = string.IsNullOrWhiteSpace(q) ? null : q.Trim(),
             Job = _jobStatus,
             MaxAttempts = _settings.MaxAttempts,
-            Enabled = _settings.Enabled,
+            Enabled = await _notificationFacade.IsEnabledAsync(),
             CanManage = CanManage
         };
 

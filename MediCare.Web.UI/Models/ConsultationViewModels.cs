@@ -34,6 +34,9 @@ public class ConsultationScreenViewModel
 
     // Drug allergies written in any consultation of this patient (Task 9).
     public List<KnownAllergy> Allergies { get; set; } = new();
+
+    // MediCare AI Assistant card (Task 16). Null = AI is off for doctors.
+    public AiConsultationCardViewModel? Ai { get; set; }
 }
 
 /// <summary>

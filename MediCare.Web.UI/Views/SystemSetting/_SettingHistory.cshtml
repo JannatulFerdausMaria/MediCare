@@ -1,0 +1,50 @@
+@using MediCare.Framework
+@model List<MediCare.Facade.Models.SettingChange>
+@{
+    var showIp = User.IsInRole(AppRoles.SystemAdministrator);
+}
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-clock-history"></i> Recent changes</span>
+        <a asp-controller="AuditLog" asp-action="Index"
+           asp-route-Module="@AuditModule.Settings"
+           asp-route-From="@DateTime.Today.AddDays(-365).ToString("yyyy-MM-dd")"
+           class="small">Open in Audit Log</a>
+    </div>
+    <div class="card-body p-0">
+        @if (!Model.Any())
+        {
+            <div class="p-3 text-muted small">No changes yet. Every change made on this screen is written here and in the Audit Log.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>When</th><th>Setting</th><th>Old</th><th>New</th><th>By</th>@if (showIp) { <th>IP</th> }<th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model)
+                        {
+                            <tr>
+                                <td class="text-nowrap small">@c.CreatedAt.ToString("dd MMM yyyy hh:mm tt")</td>
+                                <td>
+                                    <div class="small fw-semibold">@c.Label</div>
+                                    <div class="small text-muted">@c.Action</div>
+                                </td>
+                                <td class="small text-muted">@(c.OldValue ?? "-")</td>
+                                <td class="small fw-semibold">@(c.NewValue ?? "-")</td>
+                                <td class="small">@c.UserDisplay</td>
+                                @if (showIp) { <td class="small text-muted">@c.IPAddress</td> }
+                                <td class="text-end">
+                                    <a asp-controller="AuditLog" asp-action="Details" asp-route-id="@c.AuditLogId" class="btn btn-sm btn-outline-secondary">View</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

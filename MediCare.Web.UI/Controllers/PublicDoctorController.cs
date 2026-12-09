@@ -18,13 +18,16 @@ public class PublicDoctorController : Controller
 {
     private readonly IDoctorDirectoryFacade _directoryFacade;
     private readonly IAppointmentFacade _appointmentFacade;
+    private readonly ISystemSettingFacade _settings;
 
     public PublicDoctorController(
         IDoctorDirectoryFacade directoryFacade,
-        IAppointmentFacade appointmentFacade)
+        IAppointmentFacade appointmentFacade,
+        ISystemSettingFacade settings)
     {
         _directoryFacade = directoryFacade;
         _appointmentFacade = appointmentFacade;
+        _settings = settings;
     }
 
     // GET /doctors?search=heart&departmentId=1&specialtyId=2&branchId=1&gender=Female&sort=fee&page=2
@@ -78,7 +81,7 @@ public class PublicDoctorController : Controller
         {
             Doctor = doctor,
             Location = location,
-            FromDate = ValidFromDate(fromDate)
+            FromDate = ValidFromDate(fromDate, await MaxDaysAheadAsync())
         };
 
         if (location is not null)
@@ -108,7 +111,7 @@ public class PublicDoctorController : Controller
         {
             AssignmentId = assignmentId,
             SlotId = scheduleSlotId,
-            FromDate = ValidFromDate(fromDate)
+            FromDate = ValidFromDate(fromDate, await MaxDaysAheadAsync())
         };
 
         // Not logged in: remember the choice and go to Login. After login we come back here.
@@ -139,12 +142,15 @@ public class PublicDoctorController : Controller
         return RedirectToAction(nameof(Profile), new { id = found.Value.Doctor.DoctorId, at = assignmentId });
     }
 
-    private static DateTime ValidFromDate(DateTime? fromDate)
+    private static DateTime ValidFromDate(DateTime? fromDate, int maxDaysAhead)
     {
         var date = (fromDate ?? DateTime.Today).Date;
         if (date < DateTime.Today) return DateTime.Today;
 
-        var last = DateTime.Today.AddDays(AppointmentRules.MaxBookingDaysAhead);
+        var last = DateTime.Today.AddDays(maxDaysAhead);
         return date > last ? last : date;
     }
+
+    // Task 15: "Book at most this many days ahead" setting.
+    private Task<int> MaxDaysAheadAsync() => _settings.GetIntAsync(SettingKeys.AppointmentMaxBookingDaysAhead);
 }

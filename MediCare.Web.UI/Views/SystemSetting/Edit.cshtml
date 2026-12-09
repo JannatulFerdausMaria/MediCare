@@ -1,0 +1,104 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.SystemSettingEditViewModel
+
+@{
+    var s = Model.Item;
+    ViewData["Title"] = "Edit Setting";
+    Layout = "_PrivateLayout";
+    var isBool = s.DataType == SettingDataType.Bool;
+    var isNumber = s.DataType is SettingDataType.Int or SettingDataType.Decimal;
+}
+
+<div class="container-fluid py-4">
+    <div class="mb-3">
+        <a asp-action="Index" asp-route-category="@s.Category" class="text-decoration-none"><i class="bi bi-arrow-left"></i> System Settings</a>
+        <h3 class="mt-2 mb-0"><i class="bi @SettingCategory.Icon(s.Category)"></i> @s.Label</h3>
+        <div class="small text-muted"><code>@s.Key</code> &middot; @s.Category</div>
+    </div>
+
+    <partial name="_AppointmentAlerts" />
+
+    @if (Model.Error is not null)
+    {
+        <div class="alert alert-danger">@Model.Error</div>
+    }
+
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <form asp-action="Edit" method="post" class="card shadow-sm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="key" value="@s.Key" />
+                <div class="card-body">
+                    @if (!string.IsNullOrWhiteSpace(s.Description))
+                    {
+                        <p class="text-muted">@s.Description</p>
+                    }
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="value">Value</label>
+                        @if (isBool)
+                        {
+                            <select name="value" id="value" class="form-select">
+                                <option value="true" selected="@(Model.Value == "true")">On</option>
+                                <option value="false" selected="@(Model.Value != "true")">Off</option>
+                            </select>
+                        }
+                        else if (isNumber)
+                        {
+                            <div class="input-group">
+                                <input type="number" name="value" id="value" value="@Model.Value" class="form-control"
+                                       step="@(s.DataType == SettingDataType.Int ? "1" : "0.01")"
+                                       min="@s.Min" max="@s.Max" required />
+                                @if (s.Unit is not null) { <span class="input-group-text">@s.Unit</span> }
+                            </div>
+                            @if (s.RangeText is not null)
+                            {
+                                <div class="form-text">Allowed: @s.RangeText</div>
+                            }
+                        }
+                        else
+                        {
+                            <input type="text" name="value" id="value" value="@Model.Value" maxlength="@s.MaxLength" class="form-control" />
+                        }
+                        @if (s.DisplayDefault is not null)
+                        {
+                            <div class="form-text">Default: <b>@s.DisplayDefault</b> @(isBool ? "" : s.Unit)</div>
+                        }
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input type="checkbox" name="isActive" value="true" class="form-check-input" id="isActive" checked="@Model.IsActive" />
+                        <label class="form-check-label" for="isActive">Use this value</label>
+                        <div class="form-text">Untick = the row is kept but the app uses the default value.</div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Save</button>
+                    <a asp-action="Index" asp-route-category="@s.Category" class="btn btn-outline-secondary">Back</a>
+                </div>
+                <div class="card-footer bg-white small text-muted">
+                    @if (s.UpdatedAt.HasValue)
+                    {
+                        <span>Last changed @s.UpdatedAt.Value.ToString("dd MMM yyyy hh:mm tt") by @(s.UpdatedBy ?? "-").</span>
+                    }
+                    else
+                    {
+                        <span>Not saved yet: the app uses the default value.</span>
+                    }
+                </div>
+            </form>
+
+            @if (s.IsKnown && s.HasRow && (s.IsChanged || !s.IsActive))
+            {
+                <form asp-action="Reset" method="post" class="mt-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="key" value="@s.Key" />
+                    <button type="submit" class="btn btn-link text-danger p-0"><i class="bi bi-arrow-counterclockwise"></i> Put back the default (@s.DisplayDefault)</button>
+                </form>
+            }
+        </div>
+
+        <div class="col-lg-6">
+            <partial name="_SettingHistory" model="Model.History" />
+        </div>
+    </div>
+</div>

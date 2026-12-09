@@ -342,11 +342,31 @@
                 <span>Patient Feedback</span>
             </a>
 
+            <a asp-controller="AiAssistant" asp-action="Index" class="@ActiveClass("AiAssistant")">
+                <i class="bi bi-robot"></i>
+                <span>AI Data Assistant</span>
+            </a>
+
             <div class="menu-title">System</div>
 
             <a asp-controller="Notification" asp-action="Index" class="@ActiveClass("Notification")">
                 <i class="bi bi-bell"></i>
                 <span>SMS &amp; Email</span>
+            </a>
+
+            <a asp-controller="AuditLog" asp-action="Index" class="@ActiveClass("AuditLog")">
+                <i class="bi bi-shield-check"></i>
+                <span>Audit Log</span>
+            </a>
+
+            <a asp-controller="SystemSetting" asp-action="Index" class="@ActiveClass("SystemSetting")">
+                <i class="bi bi-sliders"></i>
+                <span>System Settings</span>
+            </a>
+
+            <a asp-controller="AiLog" asp-action="Index" class="@ActiveClass("AiLog")">
+                <i class="bi bi-journal-text"></i>
+                <span>AI Usage Log</span>
             </a>
         }
         else
@@ -465,6 +485,11 @@
                     <i class="bi bi-chat-heart"></i>
                     <span>Patient Feedback</span>
                 </a>
+
+                <a asp-controller="AiAssistant" asp-action="Index" class="@ActiveClass("AiAssistant")">
+                    <i class="bi bi-robot"></i>
+                    <span>AI Data Assistant</span>
+                </a>
             }
 
             @if (User.IsInRole(AppRoles.BranchManager))
@@ -475,12 +500,22 @@
                     <i class="bi bi-bell"></i>
                     <span>SMS &amp; Email Log</span>
                 </a>
+
+                <a asp-controller="AuditLog" asp-action="Index" class="@ActiveClass("AuditLog")">
+                    <i class="bi bi-shield-check"></i>
+                    <span>Branch Audit Log</span>
+                </a>
+
+                <a asp-controller="SystemSetting" asp-action="Index" class="@ActiveClass("SystemSetting")">
+                    <i class="bi bi-sliders"></i>
+                    <span>System Settings</span>
+                </a>
             }
         }
 
         @*
             Menu items for modules that are not built yet (Patients,
-            Users, Settings)
+            Users)
             are added here when each module is implemented, so no link leads to a missing page.
         *@
 

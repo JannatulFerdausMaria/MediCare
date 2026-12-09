@@ -1,0 +1,188 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Facade.Models.AuditListModel
+
+@{
+    ViewData["Title"] = "Audit Log";
+    Layout = "_PrivateLayout";
+
+    var f = Model.Filter;
+    var firstRow = Model.Total == 0 ? 0 : (f.Page - 1) * AuditRules.PageSize + 1;
+    var lastRow = Math.Min(f.Page * AuditRules.PageSize, Model.Total);
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+            <h3 class="mb-1"><i class="bi bi-shield-check"></i> Audit Log</h3>
+            <p class="text-muted mb-0">
+                Who did what and when: logins, create / update / deactivate, appointment status, prescriptions,
+                invoices, payments, refunds, settings and exports. Rows cannot be edited or deleted.
+            </p>
+        </div>
+        <a class="btn btn-outline-success" asp-action="Export" asp-all-route-data="@AuditHelper.RouteValues(f)">
+            <i class="bi bi-filetype-csv"></i> Export CSV
+        </a>
+    </div>
+
+    <partial name="_AppointmentAlerts" />
+
+    @if (!Model.Scope.All)
+    {
+        <div class="alert @(Model.Scope.HasAnyBranch ? "alert-info" : "alert-warning") py-2">
+            @if (Model.Scope.HasAnyBranch)
+            {
+                <span><i class="bi bi-building"></i> Showing your branch only: <b>@string.Join(", ", Model.Scope.BranchNames)</b>
+                (actions by its staff and doctors, records of the branch, and your own actions).</span>
+            }
+            else
+            {
+                <span>No branch is given to you yet, so you see only your own actions.
+                Ask the System Administrator to add your branch in <b>Reports &rarr; Manager Branches</b>.</span>
+            }
+        </div>
+    }
+
+    <form method="get" asp-action="Index" class="card shadow-sm mb-3">
+        <div class="card-body row g-2 align-items-end">
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-0">From</label>
+                <input type="date" name="From" value="@f.From?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-0">To</label>
+                <input type="date" name="To" value="@f.To?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+            </div>
+            <div class="col-12 col-md-3">
+                <label class="form-label small mb-0">Search</label>
+                <input type="text" name="Q" value="@f.Q" maxlength="100" class="form-control form-control-sm"
+                       placeholder="Action, record id, IP, value (e.g. APT-, Cancelled)" />
+            </div>
+            <div class="col-12 col-md-2">
+                <label class="form-label small mb-0">User</label>
+                <input type="text" name="User" value="@f.User" maxlength="100" class="form-control form-control-sm"
+                       placeholder="Name, email or System" />
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label small mb-0">Module</label>
+                <select name="Module" class="form-select form-select-sm">
+                    <option value="">All modules</option>
+                    @foreach (var m in Model.Modules)
+                    {
+                        <option value="@m" selected="@(f.Module == m)">@m</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label small mb-0">Action</label>
+                <select name="Action" class="form-select form-select-sm">
+                    <option value="">All actions</option>
+                    @foreach (var a in Model.Actions)
+                    {
+                        <option value="@a" selected="@(f.Action == a)">@a</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-0">Record (table)</label>
+                <input type="text" name="Entity" value="@f.Entity" maxlength="150" class="form-control form-control-sm" placeholder="e.g. Appointment" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-0">Record id</label>
+                <input type="text" name="EntityId" value="@f.EntityId" maxlength="150" class="form-control form-control-sm" />
+            </div>
+            <div class="col-12 col-md-5 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-funnel"></i> Filter</button>
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Reset</a>
+                <a asp-action="Index" asp-route-From="@DateTime.Today.ToString("yyyy-MM-dd")" asp-route-To="@DateTime.Today.ToString("yyyy-MM-dd")" class="btn btn-link btn-sm">Today</a>
+                <a asp-action="Index" asp-route-Module="@AuditModule.Account" asp-route-Q="Login" class="btn btn-link btn-sm">Logins</a>
+                <a asp-action="Index" asp-route-From="@DateTime.Today.AddDays(-29).ToString("yyyy-MM-dd")" asp-route-To="@DateTime.Today.ToString("yyyy-MM-dd")" class="btn btn-link btn-sm">Last 30 days</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="d-flex justify-content-between small text-muted mb-1">
+        <span>@f.From?.ToString("dd MMM yyyy") to @f.To?.ToString("dd MMM yyyy")</span>
+        <span>@firstRow - @lastRow of <b>@Model.Total.ToString("N0")</b> rows</span>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date &amp; time</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Record</th>
+                        <th>Branch</th>
+                        <th>Changes</th>
+                        <th>IP</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Items.Any())
+                    {
+                        <tr><td colspan="8" class="text-center text-muted py-4">No audit rows for this filter.</td></tr>
+                    }
+                    @foreach (var e in Model.Items)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@e.CreatedAt.ToString("dd MMM yyyy")<br /><span class="text-muted">@e.CreatedAt.ToString("hh:mm:ss tt")</span></td>
+                            <td>
+                                @if (e.UserId is null)
+                                {
+                                    <span class="text-muted"><i class="bi bi-gear"></i> @e.UserDisplay</span>
+                                }
+                                else
+                                {
+                                    <a asp-action="Index" asp-all-route-data="@AuditHelper.RouteValues(new MediCare.Facade.Models.AuditFilter { From = f.From, To = f.To, User = e.UserEmail ?? e.UserDisplay })">@e.UserDisplay</a>
+                                    @if (e.UserEmail is not null && e.UserEmail != e.UserDisplay)
+                                    {
+                                        <br /><span class="text-muted">@e.UserEmail</span>
+                                    }
+                                }
+                            </td>
+                            <td><span class="badge @AuditAction.Badge(e.Action)">@e.Action</span><br /><span class="text-muted">@e.Module</span></td>
+                            <td class="text-nowrap">
+                                @e.EntityName
+                                @if (e.EntityId is not null)
+                                {
+                                    <a class="text-muted" title="All rows of this record" asp-action="Index"
+                                       asp-all-route-data="@AuditHelper.RouteValues(new MediCare.Facade.Models.AuditFilter { From = f.To!.Value.AddDays(-(AuditRules.MaxDays - 1)), To = f.To, Entity = e.EntityName, EntityId = e.EntityId })">#@AuditHelper.Short(e.EntityId, 20)</a>
+                                }
+                            </td>
+                            <td>@e.BranchName</td>
+                            <td title="@e.Summary" style="max-width: 380px;">@AuditHelper.Short(e.Summary, 110)</td>
+                            <td class="text-nowrap text-muted">@e.IPAddress</td>
+                            <td><a asp-action="Details" asp-route-id="@e.AuditLogId" class="btn btn-outline-primary btn-sm py-0">View</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if (Model.PageCount > 1)
+    {
+        var start = Math.Max(1, f.Page - 3);
+        var end = Math.Min(Model.PageCount, f.Page + 3);
+        <nav class="mt-3">
+            <ul class="pagination pagination-sm justify-content-center">
+                <li class="page-item @(f.Page == 1 ? "disabled" : "")">
+                    <a class="page-link" asp-action="Index" asp-all-route-data="@AuditHelper.RouteValues(f, f.Page - 1)">&laquo; Prev</a>
+                </li>
+                @for (var p = start; p <= end; p++)
+                {
+                    <li class="page-item @(p == f.Page ? "active" : "")">
+                        <a class="page-link" asp-action="Index" asp-all-route-data="@AuditHelper.RouteValues(f, p)">@p</a>
+                    </li>
+                }
+                <li class="page-item @(f.Page >= Model.PageCount ? "disabled" : "")">
+                    <a class="page-link" asp-action="Index" asp-all-route-data="@AuditHelper.RouteValues(f, f.Page + 1)">Next &raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    }
+</div>

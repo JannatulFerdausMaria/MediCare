@@ -1,11 +1,13 @@
 @using MediCare.Framework
 @using MediCare.Web.UI.Infrastructure
 @model MediCare.Web.UI.Models.QueueScreenViewModel
+@inject MediCare.Facade.Interface.ISystemSettingFacade SystemSettings
 
 @{
     ViewData["Title"] = "Patient Queue";
     Layout = "_PrivateLayout";
     var b = Model.Board;
+    var refreshSeconds = await SystemSettings.GetIntAsync(SettingKeys.QueueScreenRefreshSeconds);   // Task 15 setting
     // Task 8: Admin / Doctor / Nurse can open the consultation of a token.
     var canConsult = User.IsInRole(AppRoles.SystemAdministrator) || User.IsInRole(AppRoles.Doctor) || User.IsInRole(AppRoles.Nurse);
 }
@@ -232,7 +234,7 @@
                 if (!document.activeElement || document.activeElement === document.body) {
                     window.location.reload();
                 }
-            }, @(QueueRules.QueueRefreshSeconds * 1000));
+            }, @(refreshSeconds * 1000));
         </script>
     }
 }

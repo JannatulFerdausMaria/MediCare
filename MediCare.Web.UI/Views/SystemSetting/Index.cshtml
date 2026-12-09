@@ -1,0 +1,142 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.SystemSettingListViewModel
+
+@{
+    ViewData["Title"] = "System Settings";
+    Layout = "_PrivateLayout";
+    var groups = Model.Items.GroupBy(i => i.Category).ToList();
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h3 class="mb-1">System Settings</h3>
+            <p class="text-muted mb-0">Policies, limits and on / off switches for the whole hospital. A change is used at once and is written to the Audit Log.</p>
+        </div>
+    </div>
+
+    <partial name="_AppointmentAlerts" />
+
+    @if (!Model.CanEdit)
+    {
+        <div class="alert alert-info py-2"><i class="bi bi-eye"></i> Read only. These settings are for all branches; only the System Administrator can change them.</div>
+    }
+
+    <ul class="nav nav-pills mb-3 flex-wrap">
+        <li class="nav-item">
+            <a asp-action="Index" class="nav-link @(Model.Category is null ? "active" : "")">All</a>
+        </li>
+        @foreach (var cat in SettingCategory.All)
+        {
+            <li class="nav-item">
+                <a asp-action="Index" asp-route-category="@cat" class="nav-link @(Model.Category == cat ? "active" : "")">
+                    <i class="bi @SettingCategory.Icon(cat)"></i> @cat
+                </a>
+            </li>
+        }
+    </ul>
+
+    @if (!groups.Any())
+    {
+        <div class="alert alert-light border">Nothing in this group.</div>
+    }
+
+    @foreach (var group in groups)
+    {
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-white fw-semibold">
+                <i class="bi @SettingCategory.Icon(group.Key)"></i> @group.Key
+                @if (group.Key == SettingCategory.Other)
+                {
+                    <span class="small text-muted fw-normal">(rows added directly in the SystemSetting table; the app does not read them)</span>
+                }
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th style="width:38%">Setting</th><th>Value now</th><th>Default</th><th>Last change</th><th class="text-end"></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var s in group)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@s.Label</div>
+                                        <div class="small text-muted">@s.Description</div>
+                                        <div class="small"><code>@s.Key</code></div>
+                                    </td>
+                                    <td class="text-nowrap">
+                                        @if (s.DataType == SettingDataType.Bool && !s.IsEncrypted)
+                                        {
+                                            <span class="badge @(s.Value == "true" ? "bg-success" : "bg-secondary") fs-6">@s.DisplayValue</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="fw-semibold">@s.DisplayValue</span> <span class="text-muted small">@s.Unit</span>
+                                        }
+                                        <div>
+                                            @if (s.IsEncrypted)
+                                            {
+                                                <span class="badge bg-dark">Encrypted</span>
+                                            }
+                                            else if (s.UsesDefault)
+                                            {
+                                                <span class="badge bg-light text-dark border">Default</span>
+                                            }
+                                            else if (s.IsChanged)
+                                            {
+                                                <span class="badge bg-warning text-dark">Changed</span>
+                                            }
+                                            @if (s.HasRow && !s.IsActive)
+                                            {
+                                                <span class="badge bg-secondary">Row inactive</span>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td class="small text-muted text-nowrap">
+                                        @(s.DisplayDefault ?? "-") @if (s.DisplayDefault is not null && s.DataType != SettingDataType.Bool) { @s.Unit }
+                                        @if (s.RangeText is not null) { <div>Allowed: @s.RangeText</div> }
+                                    </td>
+                                    <td class="small text-nowrap">
+                                        @if (s.UpdatedAt.HasValue)
+                                        {
+                                            <div>@s.UpdatedAt.Value.ToString("dd MMM yyyy hh:mm tt")</div>
+                                            <div class="text-muted">@(s.UpdatedBy ?? "-")</div>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">Never</span>
+                                        }
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        @if (Model.CanEdit && s.CanEdit)
+                                        {
+                                            @if (s.DataType == SettingDataType.Bool)
+                                            {
+                                                var turnOn = s.Value != "true";
+                                                <form asp-action="Edit" method="post" class="d-inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="key" value="@s.Key" />
+                                                    <input type="hidden" name="value" value="@(turnOn ? "true" : "false")" />
+                                                    <input type="hidden" name="isActive" value="true" />
+                                                    <input type="hidden" name="returnTo" value="list" />
+                                                    <button type="submit" class="btn btn-sm @(turnOn ? "btn-success" : "btn-outline-danger")">
+                                                        <i class="bi @(turnOn ? "bi-toggle-on" : "bi-toggle-off")"></i> Turn @(turnOn ? "on" : "off")
+                                                    </button>
+                                                </form>
+                                            }
+                                            <a asp-action="Edit" asp-route-key="@s.Key" class="btn btn-sm btn-outline-primary">Edit</a>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+
+    <partial name="_SettingHistory" model="Model.History" />
+</div>

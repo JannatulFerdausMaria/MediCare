@@ -18,6 +18,16 @@
 
             // Reports & Analytics (Task 13)
             public const string Reports = "admin/reports";
+
+            // Audit & Compliance (Task 14)
+            public const string AuditLog = "admin/audit-log";
+
+            // System Configuration (Task 15)
+            public const string Settings = "admin/settings";
+
+            // MediCare AI Assistant (Task 16)
+            public const string AiAssistant = "admin/ai-assistant";
+            public const string AiLog = "admin/ai-log";
         }
 
         public static class StaffUrl
@@ -41,6 +51,9 @@
 
             // Payment & Refund (Task 11)
             public const string Payments = "staff/payments";
+
+            // Doctor AI Assistant (Task 16): note draft + approval, patient history summary
+            public const string AiAssistant = "staff/ai-assistant";
         }
 
         /// <summary>
@@ -60,6 +73,9 @@
 
             // Feedback after a completed visit (Task 13)
             public const string Feedback = "patient/feedback";
+
+            // Patient Health Assistant (Task 16)
+            public const string Assistant = "patient/assistant";
         }
 
         /// <summary>

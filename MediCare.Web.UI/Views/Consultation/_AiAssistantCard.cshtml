@@ -1,0 +1,49 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.AiConsultationCardViewModel
+@* MediCare AI Assistant on the consultation screen (Task 16). Doctor / Admin only, when the doctor AI is on. *@
+
+<div class="card shadow-sm mb-3 border-info">
+    <div class="card-header bg-info-subtle fw-semibold d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="bi bi-robot"></i> AI Assistant</span>
+        <span class="small text-muted fw-normal">@Model.Status.Provider · @Model.Status.LeftToday left today</span>
+    </div>
+    <div class="card-body">
+        @if (Model.CanDraft)
+        {
+            <form method="post" asp-controller="DoctorAssistant" asp-action="Draft" asp-route-consultationId="@Model.ConsultationId" class="mb-3">
+                <label class="form-label fw-semibold" for="ai-rough">Rough notes for an AI draft</label>
+                <textarea id="ai-rough" name="roughText" class="form-control mb-2" rows="3" maxlength="@AiRules.MaxRoughNoteLength" required
+                          placeholder="e.g. c/o fever and cough 3 days. o/e throat congested, chest clear. adv CBC, plenty of fluids, review after 5 days"></textarea>
+                <button type="submit" class="btn btn-sm btn-info" @(Model.Status.LeftToday <= 0 ? "disabled" : "")>
+                    <i class="bi bi-magic"></i> Make AI draft
+                </button>
+                <span class="small text-muted ms-2">Drafts Chief Complaint, Clinical Notes and Plan. Never Diagnosis. You review before anything is saved.</span>
+            </form>
+        }
+
+        <form method="post" asp-controller="DoctorAssistant" asp-action="History" asp-route-consultationId="@Model.ConsultationId" class="mb-2">
+            <button type="submit" class="btn btn-sm btn-outline-info" @(Model.Status.LeftToday <= 0 ? "disabled" : "")>
+                <i class="bi bi-clock-history"></i> Summarize earlier visits
+            </button>
+        </form>
+
+        @if (Model.Drafts.Any())
+        {
+            <div class="small fw-semibold mt-3 mb-1">AI drafts of this consultation</div>
+            <ul class="list-group list-group-flush small">
+                @foreach (var draft in Model.Drafts)
+                {
+                    <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <span>
+                            #@draft.LogId · @draft.CreatedAt.ToString("hh:mm tt")
+                            <span class="badge @AiApprovalStatus.Badge(draft.Status)">@AiApprovalStatus.Label(draft.Status)</span>
+                        </span>
+                        <a asp-controller="DoctorAssistant" asp-action="Review" asp-route-id="@draft.LogId" class="btn btn-sm btn-outline-secondary">
+                            @(draft.Status == AiApprovalStatus.Pending ? "Review" : "View")
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</div>
