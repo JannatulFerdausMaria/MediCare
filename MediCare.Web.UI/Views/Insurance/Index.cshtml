@@ -1,0 +1,168 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.ClaimListViewModel
+
+@{
+    ViewData["Title"] = "Insurance Claims";
+    Layout = "_PrivateLayout";
+    var s = Model.Summary;
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h3 class="mb-1">Insurance Claims</h3>
+            <p class="text-muted mb-0">
+                To make a claim, open a finalized <a asp-controller="Invoice" asp-action="Index">invoice</a> and use the <strong>Insurance</strong> box.
+                @(Model.IsBranchScoped ? "Only claims of your branches are shown." : "")
+            </p>
+        </div>
+    </div>
+
+    <partial name="~/Views/Invoice/_BillingTabs.cshtml" />
+    <partial name="_AppointmentAlerts" />
+
+    @if (Model.HasNoBranch)
+    {
+        <div class="alert alert-warning">No branch is given to you yet, so the list is empty. Ask the System Administrator (Reports → Branch Managers).</div>
+    }
+
+    <form method="get" asp-action="Index" class="row g-2 mb-3 align-items-end">
+        <div class="col-sm-6 col-lg-2">
+            <label class="form-label small mb-0">Status</label>
+            <select name="status" class="form-select">
+                <option value="">All status</option>
+                @foreach (var st in ClaimStatus.All)
+                {
+                    <option value="@st" selected="@(Model.Status == st)">@ClaimStatus.Label(st)</option>
+                }
+            </select>
+        </div>
+        <div class="col-sm-6 col-lg-2">
+            <label class="form-label small mb-0">Submitted from</label>
+            <input type="date" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-sm-6 col-lg-2">
+            <label class="form-label small mb-0">to</label>
+            <input type="date" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <label class="form-label small mb-0">Search</label>
+            <input type="text" name="q" value="@Model.Search" class="form-control" placeholder="Claim / invoice no, insurer, policy, patient, phone" />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Show</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+        </div>
+        <div class="col-auto ms-auto">
+            <div class="btn-group">
+                <a class="btn btn-outline-success" asp-action="Export" asp-route-format="@ExportFormat.Csv" asp-route-status="@Model.Status" asp-route-q="@Model.Search"
+                   asp-route-from="@Model.From?.ToString("yyyy-MM-dd")" asp-route-to="@Model.To?.ToString("yyyy-MM-dd")"><i class="bi bi-filetype-csv"></i> CSV</a>
+                <a class="btn btn-outline-danger" asp-action="Export" asp-route-format="@ExportFormat.Pdf" asp-route-status="@Model.Status" asp-route-q="@Model.Search"
+                   asp-route-from="@Model.From?.ToString("yyyy-MM-dd")" asp-route-to="@Model.To?.ToString("yyyy-MM-dd")"><i class="bi bi-filetype-pdf"></i> PDF</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="row g-3 mb-3">
+        <div class="col-sm-4">
+            <div class="card shadow-sm"><div class="card-body">
+                <div class="text-muted small">Claimed (BDT)</div>
+                <div class="fs-4 fw-bold">@BillingHelper.Money(s.TotalClaimed)</div>
+                <div class="small text-muted">@s.Claims.Count(c => c.Status != ClaimStatus.Cancelled) claims (withdrawn not counted)</div>
+            </div></div>
+        </div>
+        <div class="col-sm-4">
+            <div class="card shadow-sm"><div class="card-body">
+                <div class="text-muted small">Approved, not paid yet (BDT)</div>
+                <div class="fs-4 fw-bold text-primary">@BillingHelper.Money(s.TotalApproved - s.TotalPaid)</div>
+                <div class="small text-muted">@s.Claims.Count(c => ClaimStatus.IsApproved(c.Status)) waiting for insurer money · @s.Claims.Count(c => c.Status == ClaimStatus.Submitted) waiting for answer</div>
+            </div></div>
+        </div>
+        <div class="col-sm-4">
+            <div class="card shadow-sm"><div class="card-body">
+                <div class="text-muted small">Paid by insurers (BDT)</div>
+                <div class="fs-4 fw-bold text-success">@BillingHelper.Money(s.TotalPaid)</div>
+                <div class="small text-muted">@s.Claims.Count(c => c.Status == ClaimStatus.Paid) claims paid · @s.Claims.Count(c => c.Status == ClaimStatus.Rejected) rejected</div>
+            </div></div>
+        </div>
+    </div>
+
+    @if (s.ByProvider.Any())
+    {
+        <div class="row g-3 mb-3">
+            <div class="col-lg-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-white fw-semibold">By status</div>
+                    <div class="card-body p-0">
+                        <table class="table table-sm mb-0">
+                            <thead class="table-light"><tr><th>Status</th><th class="text-end">Claims</th><th class="text-end">Claimed</th><th class="text-end">Approved</th><th class="text-end">Paid</th></tr></thead>
+                            <tbody>
+                                @foreach (var r in s.ByStatus)
+                                {
+                                    <tr><td>@r.Name</td><td class="text-end">@r.Count</td><td class="text-end">@BillingHelper.Money(r.Claimed)</td><td class="text-end">@BillingHelper.Money(r.Approved)</td><td class="text-end">@BillingHelper.Money(r.Paid)</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-white fw-semibold">By insurance company</div>
+                    <div class="card-body p-0">
+                        <table class="table table-sm mb-0">
+                            <thead class="table-light"><tr><th>Insurer</th><th class="text-end">Claims</th><th class="text-end">Claimed</th><th class="text-end">Approved</th><th class="text-end">Paid</th></tr></thead>
+                            <tbody>
+                                @foreach (var r in s.ByProvider)
+                                {
+                                    <tr><td>@r.Name</td><td class="text-end">@r.Count</td><td class="text-end">@BillingHelper.Money(r.Claimed)</td><td class="text-end">@BillingHelper.Money(r.Approved)</td><td class="text-end">@BillingHelper.Money(r.Paid)</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            @if (!s.Claims.Any())
+            {
+                <p class="text-muted p-3 mb-0">No claims found.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Claim No</th><th>Submitted</th><th>Invoice</th><th>Patient</th><th>Branch</th><th>Insurer · Policy</th><th class="text-end">Claimed</th><th class="text-end">Approved / Paid</th><th>Status</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var c in s.Claims)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@c.ClaimNo</td>
+                                    <td class="text-nowrap">@c.SubmittedAt?.ToString("dd MMM yyyy")</td>
+                                    <td><a asp-controller="Invoice" asp-action="Details" asp-route-id="@c.InvoiceId">@c.Invoice.InvoiceNo</a></td>
+                                    <td>@c.Invoice.Patient.FullName<div class="small text-muted">@c.Invoice.Patient.PatientNo · @c.Invoice.Patient.Phone</div></td>
+                                    <td>@c.Invoice.Branch?.BranchName</td>
+                                    <td>@c.InsurancePolicy.ProviderName<div class="small text-muted">@c.InsurancePolicy.PolicyNumber</div></td>
+                                    <td class="text-end">@BillingHelper.Money(c.ClaimedAmount)</td>
+                                    <td class="text-end">@(c.ApprovedAmount > 0 ? BillingHelper.Money(c.ApprovedAmount) : "-")</td>
+                                    <td><span class="badge @ClaimStatus.Badge(c.Status)">@ClaimStatus.Label(c.Status)</span></td>
+                                    <td class="text-end"><a asp-action="Claim" asp-route-id="@c.InsuranceClaimId" class="btn btn-sm btn-outline-primary">Open</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (s.Truncated)
+                {
+                    <div class="small text-muted p-2">Only the newest @s.Claims.Count claims are shown. Use the filter to narrow the list.</div>
+                }
+            }
+        </div>
+    </div>
+</div>

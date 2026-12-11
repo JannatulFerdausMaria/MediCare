@@ -9,6 +9,8 @@
     <h3>Patient History</h3>
     <p class="text-muted">Find a patient to see all their consultations (newest first).</p>
 
+    <partial name="_AppointmentAlerts" />
+
     <form method="get" asp-action="Index" class="row g-2 mb-3">
         <div class="col-md-6">
             <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Patient name, phone, email or Patient No" required autofocus />

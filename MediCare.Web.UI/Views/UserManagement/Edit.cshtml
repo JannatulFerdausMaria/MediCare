@@ -1,0 +1,133 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.UserEditViewModel
+@{
+    ViewData["Title"] = "Edit User";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid">
+    <div class="mb-4">
+        <a asp-action="Index" class="text-decoration-none"><i class="bi bi-arrow-left"></i> User Management</a>
+        <h2 class="fw-bold mt-2">
+            @Model.FullName
+            @foreach (var r in Model.CurrentRoles) { <span class="badge @AppRoles.Badge(r) fs-6 align-middle">@AppRoles.DisplayName(r)</span> }
+            @if (!Model.IsActive) { <span class="badge bg-secondary fs-6 align-middle">Inactive</span> }
+            @if (Model.IsLockedOut) { <span class="badge bg-danger fs-6 align-middle">Locked</span> }
+        </h2>
+        <p class="text-muted mb-0">Created @Model.CreatedAt.ToLocalTime().ToString("dd MMM yyyy") @(Model.IsSelf ? "· This is your own account" : "")</p>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null) { <div class="alert alert-success">@TempData["SuccessMessage"]</div> }
+    @if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+
+    <div class="row g-4">
+        @* 1. Role & access *@
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white fw-semibold"><i class="bi bi-person-gear"></i> 1. Role &amp; access</div>
+                <div class="card-body">
+                    <form asp-action="SaveAccess" asp-route-id="@Model.UserId" method="post">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Role</label>
+                            <select name="Access.Role" class="form-select js-role-select" disabled="@Model.IsSelf">
+                                @foreach (var r in Model.RoleOptions)
+                                {
+                                    <option value="@r.Value" selected="@r.Selected" disabled="@r.Disabled">@r.Text@(r.Disabled ? " (no patient profile)" : "")</option>
+                                }
+                            </select>
+                            @if (Model.IsSelf)
+                            {
+                                <input type="hidden" name="Access.Role" value="@Model.Access.Role" />
+                                <div class="form-text">You cannot change your own role.</div>
+                            }
+                        </div>
+
+                        @{
+                            ViewData["DoctorOptions"] = Model.DoctorOptions;
+                            ViewData["BranchOptions"] = Model.BranchOptions;
+                            ViewData["Prefix"] = "Access.";
+                        }
+                        <partial name="_AccessFields" view-data="ViewData" />
+
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Save role &amp; access</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        @* 2. Details *@
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white fw-semibold"><i class="bi bi-person-vcard"></i> 2. Details</div>
+                <div class="card-body">
+                    <form asp-action="SaveDetails" asp-route-id="@Model.UserId" method="post">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Full name</label>
+                            <input name="FullName" value="@Model.FullName" class="form-control" required maxlength="150" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Email (login name)</label>
+                            <input name="Email" type="email" value="@Model.Email" class="form-control" required maxlength="150" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Phone</label>
+                            <input name="PhoneNumber" value="@Model.PhoneNumber" class="form-control" maxlength="20" />
+                        </div>
+                        <button type="submit" class="btn btn-outline-primary"><i class="bi bi-save"></i> Save details</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        @* 3. Password *@
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white fw-semibold"><i class="bi bi-key"></i> 3. Set a new password</div>
+                <div class="card-body">
+                    <p class="small text-muted">The old password is never shown. Type a new one and give it to the user privately.</p>
+                    <form asp-action="ResetPassword" asp-route-id="@Model.UserId" method="post">
+                        <div class="mb-3">
+                            <input name="NewPassword" type="password" class="form-control" placeholder="New password" required minlength="8" autocomplete="new-password" />
+                        </div>
+                        <div class="mb-3">
+                            <input name="ConfirmPassword" type="password" class="form-control" placeholder="Confirm new password" required minlength="8" autocomplete="new-password" />
+                        </div>
+                        <button type="submit" class="btn btn-outline-primary"><i class="bi bi-key"></i> Change password</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        @* 4. Status *@
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white fw-semibold"><i class="bi bi-toggle-on"></i> 4. Account status</div>
+                <div class="card-body">
+                    <p class="small text-muted">Accounts are never deleted. A deactivated user cannot log in, and is signed out within a minute.</p>
+
+                    @if (Model.IsActive)
+                    {
+                        <form asp-action="SetActive" asp-route-id="@Model.UserId" method="post" class="d-inline">
+                            <input type="hidden" name="active" value="false" />
+                            <button type="submit" class="btn btn-outline-danger" disabled="@Model.IsSelf"><i class="bi bi-person-x"></i> Deactivate</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form asp-action="SetActive" asp-route-id="@Model.UserId" method="post" class="d-inline">
+                            <input type="hidden" name="active" value="true" />
+                            <button type="submit" class="btn btn-success"><i class="bi bi-person-check"></i> Activate</button>
+                        </form>
+                    }
+
+                    @if (Model.IsLockedOut)
+                    {
+                        <form asp-action="Unlock" asp-route-id="@Model.UserId" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-outline-warning"><i class="bi bi-unlock"></i> Unlock (too many wrong passwords)</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

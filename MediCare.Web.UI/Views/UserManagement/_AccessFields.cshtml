@@ -1,0 +1,59 @@
+@using MediCare.Framework
+@* Doctor profile + branches fields, shown / hidden by the selected role (create and edit screens). *@
+@{
+    var doctorOptions = (List<SelectListItem>)ViewData["DoctorOptions"]!;
+    var branchOptions = (List<SelectListItem>)ViewData["BranchOptions"]!;
+    var prefix = (string?)ViewData["Prefix"] ?? "";
+}
+
+<div class="mb-3 js-doctor-field">
+    <label class="form-label fw-semibold">Doctor profile <span class="text-danger">*</span></label>
+    <select name="@(prefix)DoctorId" class="form-select">
+        <option value="">-- Select the doctor --</option>
+        @foreach (var d in doctorOptions)
+        {
+            <option value="@d.Value" selected="@d.Selected">@d.Text</option>
+        }
+    </select>
+    <div class="form-text">Only doctor profiles that are not linked to another login are listed. Add the doctor first in Doctors if missing.</div>
+</div>
+
+<div class="mb-3 js-branch-field">
+    <label class="form-label fw-semibold">Branches <span class="text-danger js-branch-required">*</span></label>
+    @if (branchOptions.Count == 0)
+    {
+        <div class="text-muted small">No active branch. Add a branch first.</div>
+    }
+    <div class="row">
+        @foreach (var b in branchOptions)
+        {
+            <div class="col-md-6">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="@(prefix)BranchIds" value="@b.Value" id="branch-@b.Value" checked="@b.Selected" />
+                    <label class="form-check-label" for="branch-@b.Value">@b.Text</label>
+                </div>
+            </div>
+        }
+    </div>
+    <div class="form-text">Branch Manager and Receptionist must have a branch. The first ticked branch is the main one.</div>
+</div>
+
+<script>
+    (function () {
+        var roleSelect = document.querySelector('.js-role-select');
+        if (!roleSelect) return;
+
+        var needsBranch = ['@AppRoles.BranchManager', '@AppRoles.Receptionist'];
+        var noBranch = ['@AppRoles.SystemAdministrator', '@AppRoles.Patient', ''];
+
+        function update() {
+            var role = roleSelect.value;
+            document.querySelector('.js-doctor-field').style.display = role === '@AppRoles.Doctor' ? '' : 'none';
+            document.querySelector('.js-branch-field').style.display = noBranch.indexOf(role) >= 0 ? 'none' : '';
+            document.querySelector('.js-branch-required').style.display = needsBranch.indexOf(role) >= 0 ? '' : 'none';
+        }
+
+        roleSelect.addEventListener('change', update);
+        update();
+    })();
+</script>

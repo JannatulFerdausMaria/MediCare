@@ -1,0 +1,130 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.InvoiceScreenViewModel
+
+@*
+    Insurance box on the staff invoice screen (Task 18, FR-51).
+    Claims of this invoice, and a form to claim from one of the patient's policies.
+    The amount is checked again on the server (coverage %, limit, what is still due).
+*@
+@{
+    var d = Model.Details;
+    var inv = d.Invoice;
+    var ins = Model.Insurance!;
+    var first = ins.Options.FirstOrDefault();
+}
+
+<div class="card shadow-sm mb-3" id="insurance">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="fw-semibold"><i class="bi bi-shield-check"></i> Insurance</span>
+        <span class="d-flex gap-2">
+            <a asp-controller="Insurance" asp-action="Policies" asp-route-patientId="@inv.PatientId" asp-route-invoiceId="@inv.InvoiceId" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-card-checklist"></i> Patient's policies
+            </a>
+            @if (Model.CanUseInsurance)
+            {
+                <a asp-controller="Insurance" asp-action="CreatePolicy" asp-route-patientId="@inv.PatientId" asp-route-invoiceId="@inv.InvoiceId" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-plus-lg"></i> Add policy
+                </a>
+            }
+        </span>
+    </div>
+    <div class="card-body">
+        @if (ins.Claims.Any())
+        {
+            <div class="table-responsive mb-3">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Claim</th><th>Insurer · Policy</th><th class="text-end">Claimed</th><th class="text-end">Approved / Paid</th><th>Status</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in ins.Claims)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@c.ClaimNo<div class="small text-muted">@c.SubmittedAt?.ToString("dd MMM yyyy")</div></td>
+                                <td>@c.InsurancePolicy?.ProviderName<div class="small text-muted">@c.InsurancePolicy?.PolicyNumber</div></td>
+                                <td class="text-end">@BillingHelper.Money(c.ClaimedAmount)</td>
+                                <td class="text-end">@(c.ApprovedAmount > 0 ? BillingHelper.Money(c.ApprovedAmount) : "-")</td>
+                                <td><span class="badge @ClaimStatus.Badge(c.Status)">@ClaimStatus.Label(c.Status)</span></td>
+                                <td class="text-end"><a asp-controller="Insurance" asp-action="Claim" asp-route-id="@c.InsuranceClaimId" class="btn btn-sm btn-outline-primary">Open</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @if (!Model.CanUseInsurance)
+        {
+            <p class="text-muted small mb-0">This invoice is not in your branches. You can only look at its claims.</p>
+        }
+        else if (ins.CannotClaimReason is not null)
+        {
+            <p class="text-muted small mb-0"><i class="bi bi-info-circle"></i> @ins.CannotClaimReason</p>
+        }
+        else if (!ins.Options.Any())
+        {
+            <p class="text-muted mb-1">No usable insurance policy for this invoice.</p>
+            <p class="small text-muted mb-0">Add the patient's policy with <b>Add policy</b>, then come back here to make the claim.</p>
+        }
+        else
+        {
+            <form method="post" asp-controller="Insurance" asp-action="CreateClaim" class="row g-2 align-items-end"
+                  onsubmit="this.querySelector('button[type=submit]').disabled = true; return true;">
+                <input type="hidden" name="invoiceId" value="@inv.InvoiceId" />
+                <div class="col-12">
+                    <label class="form-label small mb-1">Claim from policy</label>
+                    @foreach (var o in ins.Options)
+                    {
+                        var p = o.Policy.Policy;
+                        <div class="form-check">
+                            <input class="form-check-input claim-policy" type="radio" name="insurancePolicyId" id="pol@(p.InsurancePolicyId)"
+                                   value="@p.InsurancePolicyId" data-max="@o.MaxClaim.ToString("0.00")" @(o == first ? "checked" : "") />
+                            <label class="form-check-label" for="pol@(p.InsurancePolicyId)">
+                                <b>@p.ProviderName</b> · @p.PolicyNumber · @o.Policy.CoveragePercent?.ToString("0.##")% coverage
+                                <span class="text-success fw-semibold">· up to @BillingHelper.Money(o.MaxClaim)</span>
+                                <div class="small text-muted">@o.Explanation</div>
+                            </label>
+                        </div>
+                    }
+                </div>
+                <div class="col-sm-4 col-lg-3">
+                    <label class="form-label small mb-0">Claim amount (BDT)</label>
+                    <input type="number" name="amount" id="claimAmount" value="@first!.MaxClaim.ToString("0.00")" min="0.01" max="@first.MaxClaim.ToString("0.00")" step="0.01" class="form-control" required />
+                </div>
+                <div class="col-sm-8 col-lg-6">
+                    <label class="form-label small mb-0">Note (optional)</label>
+                    <input type="text" name="note" class="form-control" maxlength="@InsuranceRules.MaxReasonLength" placeholder="e.g. pre-authorization no., documents sent" />
+                </div>
+                <div class="col-lg-3">
+                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-send"></i> Submit Claim</button>
+                </div>
+                <div class="col-12 small text-muted">
+                    The claimed amount is held: the patient pays only the rest. Claims must be made within @ins.ClaimWindowDays days of the invoice.
+                </div>
+            </form>
+            <script>
+                document.querySelectorAll('.claim-policy').forEach(function (r) {
+                    r.addEventListener('change', function () {
+                        var box = document.getElementById('claimAmount');
+                        box.max = r.dataset.max;
+                        box.value = r.dataset.max;
+                    });
+                });
+            </script>
+        }
+
+        @if (ins.NotUsable.Any())
+        {
+            <div class="small text-muted mt-2">
+                <div class="fw-semibold">Policies that cannot be used for this invoice:</div>
+                <ul class="mb-0">
+                    @foreach (var (p, reason) in ins.NotUsable)
+                    {
+                        <li>@p.Policy.ProviderName · @p.Policy.PolicyNumber: @reason</li>
+                    }
+                </ul>
+            </div>
+        }
+    </div>
+</div>

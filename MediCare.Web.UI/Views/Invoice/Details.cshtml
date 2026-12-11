@@ -184,6 +184,12 @@
                                 {
                                     <tr><td>Paid</td><td class="text-end">@BillingHelper.Money(d.Balance.Paid - d.Balance.Refunded)</td></tr>
                                     <tr class="fw-semibold text-danger"><td>Outstanding</td><td class="text-end">@BillingHelper.Money(d.Balance.Outstanding)</td></tr>
+                                    @if (d.Balance.InsuranceHeld > 0)
+                                    {
+                                        @* Task 18: open insurance claim holds its part *@
+                                        <tr class="text-primary"><td><i class="bi bi-shield-check"></i> Insurance claim (pending)</td><td class="text-end">- @BillingHelper.Money(d.Balance.InsuranceHeld)</td></tr>
+                                        <tr class="fw-bold"><td>Patient pays</td><td class="text-end">@BillingHelper.Money(d.Balance.PatientDue)</td></tr>
+                                    }
                                 }
                             </table>
                         </div>
@@ -304,6 +310,10 @@
 
     @if (inv.FinalizedAt.HasValue)
     {
+        @if (Model.Insurance is not null)
+        {
+            <partial name="_InvoiceInsurance" model="Model" />
+        }
         <partial name="_InvoicePayments" model="Model" />
     }
 

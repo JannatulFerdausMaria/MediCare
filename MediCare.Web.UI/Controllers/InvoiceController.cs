@@ -22,14 +22,16 @@ namespace MediCare.Web.UI.Controllers;
 public class InvoiceController : Controller
 {
     private readonly IInvoiceFacade _invoiceFacade;
+    private readonly IInsuranceClaimFacade _claimFacade;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IConfiguration _configuration;
     private readonly IWebHostEnvironment _environment;
 
-    public InvoiceController(IInvoiceFacade invoiceFacade, UserManager<ApplicationUser> userManager,
+    public InvoiceController(IInvoiceFacade invoiceFacade, IInsuranceClaimFacade claimFacade, UserManager<ApplicationUser> userManager,
                              IConfiguration configuration, IWebHostEnvironment environment)
     {
         _invoiceFacade = invoiceFacade;
+        _claimFacade = claimFacade;
         _userManager = userManager;
         _configuration = configuration;
         _environment = environment;
@@ -223,9 +225,23 @@ public class InvoiceController : Controller
             ? await _invoiceFacade.GetServicesForBranchAsync(details.Invoice.BranchId)
             : new List<BranchService>();
 
+        // Task 18: insurance box (claims + usable policies) once the invoice is finalized / was issued.
+        InvoiceInsuranceInfo? insurance = null;
+        var canUseInsurance = false;
+
+        if (details.Invoice.FinalizedAt is not null || details.Invoice.InsuranceClaims.Any())
+        {
+            insurance = await _claimFacade.GetInvoiceInsuranceAsync(details);
+            var viewer = await _claimFacade.GetViewerAsync(me, User.IsInRole(AppRoles.SystemAdministrator),
+                                                           User.IsInRole(AppRoles.BranchManager), User.IsInRole(AppRoles.Receptionist));
+            canUseInsurance = viewer.CanSee(details.Invoice.BranchId);
+        }
+
         return new InvoiceScreenViewModel
         {
             Details = details,
+            Insurance = insurance,
+            CanUseInsurance = canUseInsurance,
             DiscountLimit = await _invoiceFacade.GetDiscountLimitAsync(me.Roles),
             CanApprove = me.IsApprover,
             IsRequester = details.PendingDiscount?.RequestedByUserId == me.UserId,

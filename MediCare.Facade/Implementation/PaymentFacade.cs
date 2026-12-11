@@ -528,6 +528,12 @@ public class PaymentFacade : IPaymentFacade
                 return PaymentResult.Fail("Only a successful payment can be refunded.", invoiceId);
             }
 
+            // Task 18: insurer money is settled with the insurance company, not refunded at the desk.
+            if (payment.PaymentMethod == PaymentMethod.Insurance)
+            {
+                return PaymentResult.Fail("An insurance claim payment cannot be refunded here. Settle it with the insurance company.", invoiceId);
+            }
+
             var refundable = PaymentCalculator.Refundable(payment);
 
             if (amount > refundable)
@@ -727,11 +733,19 @@ public class PaymentFacade : IPaymentFacade
             return "Finalize the invoice before taking payment.";
         }
 
-        var due = BillingCalculator.Balance(invoice).Outstanding;
+        var balance = BillingCalculator.Balance(invoice);
+
+        if (balance.Outstanding <= 0)
+        {
+            return "This invoice is already fully paid.";
+        }
+
+        // Task 18: an open insurance claim holds its amount. The patient / desk pays only the rest.
+        var due = balance.PatientDue;
 
         if (due <= 0)
         {
-            return "This invoice is already fully paid.";
+            return $"The rest ({balance.InsuranceHeld:0.00}) is waiting for the insurance claim. Nothing is due from the patient now.";
         }
 
         if (amount <= 0)
@@ -741,7 +755,9 @@ public class PaymentFacade : IPaymentFacade
 
         if (amount > due)
         {
-            return $"Amount ({amount:0.00}) is more than the balance due ({due:0.00}).";
+            return balance.InsuranceHeld > 0
+                ? $"Amount ({amount:0.00}) is more than the patient's share ({due:0.00}). {balance.InsuranceHeld:0.00} is waiting for the insurance claim."
+                : $"Amount ({amount:0.00}) is more than the balance due ({due:0.00}).";
         }
 
         if (amount < PaymentRules.MinAmount && amount != due)

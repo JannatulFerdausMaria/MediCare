@@ -1,0 +1,24 @@
+@model MediCare.Web.UI.Models.StatCardViewModel
+@* One number box on a role dashboard (Task 19). *@
+<div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm h-100">
+        <div class="card-body d-flex align-items-center gap-3">
+            <div class="rounded-circle bg-@Model.Color bg-opacity-10 text-@Model.Color d-flex align-items-center justify-content-center"
+                 style="width:52px;height:52px;font-size:24px;">
+                <i class="bi @Model.Icon"></i>
+            </div>
+            <div>
+                <div class="text-muted small">@Model.Title</div>
+                <div class="fs-3 fw-bold">@Model.Value</div>
+                @if (!string.IsNullOrEmpty(Model.Note))
+                {
+                    <div class="small text-muted">@Model.Note</div>
+                }
+            </div>
+        </div>
+        @if (!string.IsNullOrEmpty(Model.Url))
+        {
+            <a href="@Model.Url" class="stretched-link" aria-label="@Model.Title"></a>
+        }
+    </div>
+</div>

@@ -70,13 +70,18 @@ namespace MediCare.Framework
         public const string RefundCompleted = "RefundCompleted";
         public const string WaitlistOffer = "WaitlistOffer";
         public const string FollowUpReminder = "FollowUpReminder";
+        public const string ReferralCreated = "ReferralCreated";     // Task 17
+        public const string ReferralAccepted = "ReferralAccepted";   // Task 17
+        public const string InsuranceClaimUpdated = "InsuranceClaimUpdated";   // Task 18
         public const string Test = "Test";
 
         // Types that have templates (Test uses any template, or a plain text).
         public static readonly string[] WithTemplates =
         {
             AppointmentConfirmed, AppointmentRescheduled, AppointmentCancelled, AppointmentReminder,
-            PaymentReceived, RefundCompleted, WaitlistOffer, FollowUpReminder
+            PaymentReceived, RefundCompleted, WaitlistOffer, FollowUpReminder,
+            ReferralCreated, ReferralAccepted,
+            InsuranceClaimUpdated
         };
 
         public static readonly string[] All = WithTemplates.Append(Test).ToArray();
@@ -93,6 +98,9 @@ namespace MediCare.Framework
             RefundCompleted => "Refund completed",
             WaitlistOffer => "Waitlist slot offer",
             FollowUpReminder => "Follow-up reminder",
+            ReferralCreated => "Referral made",
+            ReferralAccepted => "Referral accepted",
+            InsuranceClaimUpdated => "Insurance claim update",
             Test => "Test message",
             _ => type
         };
@@ -120,11 +128,17 @@ namespace MediCare.Framework
         public const string Amount = "Amount";
         public const string Method = "Method";
         public const string FollowUpDate = "FollowUpDate";
+        public const string ReferralNo = "ReferralNo";           // Task 17
+        public const string FromDoctorName = "FromDoctorName";   // Task 17: the doctor who referred
+        public const string ClaimNo = "ClaimNo";                 // Task 18
+        public const string ClaimStatus = "ClaimStatus";         // Task 18: "approved", "rejected" ...
+        public const string InsuranceProvider = "InsuranceProvider";   // Task 18
 
         public static readonly string[] All =
         {
             HospitalName, PatientName, PatientNo, AppointmentNo, DoctorName, Department, BranchName, BranchPhone,
-            Date, Time, Reason, InvoiceNo, ReceiptNo, Amount, Method, FollowUpDate
+            Date, Time, Reason, InvoiceNo, ReceiptNo, Amount, Method, FollowUpDate, ReferralNo, FromDoctorName,
+            ClaimNo, ClaimStatus, InsuranceProvider
         };
 
         public static string Token(string name) => "{{" + name + "}}";

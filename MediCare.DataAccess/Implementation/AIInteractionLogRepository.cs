@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using MediCare.DataAccess.Interface;
 using MediCare.DataAccess.Models;
@@ -107,7 +108,8 @@ public class AIInteractionLogRepository : IAIInteractionLogRepository
 
         var grouped = groupBy switch
         {
-            "Status" => logs.GroupBy(l => l.ApprovalStatus),
+            // Only doctor drafts really need approval; other rows are answers only.
+            "Status" => logs.Where(l => l.Purpose == AiPurpose.DoctorNoteDraft).GroupBy(l => l.ApprovalStatus),
             "Role" => logs.GroupBy(l => l.UserRole),
             _ => logs.GroupBy(l => l.Purpose)
         };
@@ -116,6 +118,35 @@ public class AIInteractionLogRepository : IAIInteractionLogRepository
             .Select(g => new AiCountRow { Key = g.Key, Count = g.Count() })
             .OrderByDescending(r => r.Count)
             .ToListAsync();
+    }
+
+    public virtual async Task<List<string>?> GetAllowedApprovalStatusesAsync()
+    {
+        try
+        {
+            // Example definition: ([ApprovalStatus]='Rejected' OR [ApprovalStatus]='Approved' OR [ApprovalStatus]='Pending')
+            var definitions = await _context.Database
+                .SqlQueryRaw<string>(
+                    "SELECT definition AS [Value] FROM sys.check_constraints " +
+                    "WHERE parent_object_id = OBJECT_ID('dbo.AIInteractionLog')")
+                .ToListAsync();
+
+            var definition = definitions.FirstOrDefault(d => d.Contains("ApprovalStatus", StringComparison.OrdinalIgnoreCase));
+            if (definition is null) return null;
+
+            var values = Regex.Matches(definition, @"N?'([^']*)'")
+                .Select(m => m.Groups[1].Value)
+                .Where(v => v.Length > 0)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            return values.Count == 0 ? null : values;
+        }
+        catch (Exception)
+        {
+            // Not SQL Server, or no permission to read the constraint: the facade uses safe default values.
+            return null;
+        }
     }
 
     public async Task MarkAiDraftNotesAsync(long consultationId, IReadOnlyCollection<string> noteTypes, string approvedByUserId, DateTime approvedAt)

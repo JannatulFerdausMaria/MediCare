@@ -26,10 +26,12 @@ namespace MediCare.Framework
         public const string Notifications = "Notifications";
         public const string Queue = "Queue";
         public const string AiAssistant = "AI Assistant";   // Task 16
+        public const string Referrals = "Referrals";         // Task 17
+        public const string Insurance = "Insurance";         // Task 18
         public const string Other = "Other";
 
         // Order on the screen.
-        public static readonly string[] All = { Appointments, Billing, Payments, Notifications, Queue, AiAssistant, Other };
+        public static readonly string[] All = { Appointments, Billing, Payments, Notifications, Queue, AiAssistant, Referrals, Insurance, Other };
 
         public static string Icon(string category) => category switch
         {
@@ -39,6 +41,8 @@ namespace MediCare.Framework
             Notifications => "bi-bell",
             Queue => "bi-people",
             AiAssistant => "bi-robot",
+            Referrals => "bi-send",
+            Insurance => "bi-shield-check",
             _ => "bi-gear"
         };
     }
@@ -80,6 +84,15 @@ namespace MediCare.Framework
         public const string AiAdminEnabled = "Ai.AdminEnabled";
         public const string AiUseExternalProvider = "Ai.UseExternalProvider";
         public const string AiDailyLimitPerUser = "Ai.DailyLimitPerUser";
+
+        // Referral (Task 17)
+        public const string ReferralAccessDays = "Referral.AccessDays";
+        public const string ReferralNotifyPatient = "Referral.NotifyPatient";
+
+        // Insurance & Claims (Task 18)
+        public const string InsuranceDefaultCoveragePercent = "Insurance.DefaultCoveragePercent";
+        public const string InsuranceClaimWindowDays = "Insurance.ClaimWindowDays";
+        public const string InsuranceNotifyPatient = "Insurance.NotifyPatient";
     }
 
     /// <summary>
@@ -266,6 +279,51 @@ namespace MediCare.Framework
                 Min = 1, Max = 500, Unit = "questions",
                 Label = "AI questions per user per day",
                 Description = "After this many AI requests in one day a user must wait until tomorrow."
+            },
+
+            // ---------------- Referrals (Task 17) ----------------
+            new()
+            {
+                Key = SettingKeys.ReferralAccessDays, Category = SettingCategory.Referrals,
+                DataType = SettingDataType.Int, DefaultValue = ReferralRules.DefaultAccessDays.ToString(),
+                Min = 1, Max = ReferralRules.MaxAccessDays, Unit = "days",
+                Label = "Referral record access",
+                Description = "The referred doctor can open the patient's records for this many days after the referral is made. " +
+                              "After that the referral becomes Expired (if not completed) and the access ends. Changes apply to new referrals."
+            },
+            new()
+            {
+                Key = SettingKeys.ReferralNotifyPatient, Category = SettingCategory.Referrals,
+                DataType = SettingDataType.Bool, DefaultValue = "true",
+                Label = "Tell the patient about a referral (SMS / email)",
+                Description = "On = the patient gets an SMS / email when a referral is made and when the referred doctor accepts it. " +
+                              "Notifications must also be on."
+            },
+
+            // ---------------- Insurance (Task 18) ----------------
+            new()
+            {
+                Key = SettingKeys.InsuranceDefaultCoveragePercent, Category = SettingCategory.Insurance,
+                DataType = SettingDataType.Decimal, DefaultValue = InsuranceRules.DefaultCoveragePercent.ToString("0"),
+                Min = InsuranceRules.MinCoveragePercent, Max = InsuranceRules.MaxCoveragePercent, Unit = "%",
+                Label = "Default coverage percent",
+                Description = "Filled in for a new insurance policy. The desk can change it for each policy."
+            },
+            new()
+            {
+                Key = SettingKeys.InsuranceClaimWindowDays, Category = SettingCategory.Insurance,
+                DataType = SettingDataType.Int, DefaultValue = InsuranceRules.DefaultClaimWindowDays.ToString(),
+                Min = 1, Max = InsuranceRules.MaxClaimWindowDays, Unit = "days",
+                Label = "Claim time limit",
+                Description = "A claim can be made only within this many days after the invoice was finalized."
+            },
+            new()
+            {
+                Key = SettingKeys.InsuranceNotifyPatient, Category = SettingCategory.Insurance,
+                DataType = SettingDataType.Bool, DefaultValue = "true",
+                Label = "Tell the patient about claim status (SMS / email)",
+                Description = "On = the patient gets an SMS / email when the insurer approves, partly approves, rejects or pays a claim. " +
+                              "Notifications must also be on."
             }
         };
 

@@ -1,0 +1,160 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.ReferralDetailsViewModel
+
+@{
+    var v = Model.View;
+    var r = v.Referral;
+    ViewData["Title"] = $"Referral {r.ReferralNo}";
+    Layout = "_PrivateLayout";
+    var daysLeft = r.AccessExpiresAt.HasValue ? (int)Math.Ceiling((r.AccessExpiresAt.Value - DateTime.Now).TotalDays) : 0;
+}
+
+<div class="container-fluid py-4" style="max-width: 1100px">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+        <div>
+            <h3 class="mb-1">Referral @r.ReferralNo <span class="badge @ReferralStatus.Badge(v.DisplayStatus) align-middle fs-6">@v.DisplayStatus</span></h3>
+            <div class="text-muted">Made @r.CreatedAt.ToString("dd MMM yyyy, hh:mm tt")</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            @if (v.CanOpenRecords)
+            {
+                <a asp-action="Records" asp-route-id="@r.ReferralId" class="btn btn-success"><i class="bi bi-folder2-open"></i> Patient Records</a>
+            }
+            @if (v.IsReferringDoctor && r.ConsultationId.HasValue)
+            {
+                <a asp-controller="Consultation" asp-action="Details" asp-route-id="@r.ConsultationId" class="btn btn-outline-primary">Consultation</a>
+            }
+            <a asp-action="Index" class="btn btn-outline-secondary">All Referrals</a>
+        </div>
+    </div>
+
+    <partial name="_AppointmentAlerts" />
+
+    @if (v.AccessActive && (v.IsReferredDoctor || v.IsReferringDoctor))
+    {
+        <div class="alert alert-info small">
+            <i class="bi bi-clock"></i> Record access for the referred doctor ends on
+            <strong>@r.AccessExpiresAt?.ToString("dd MMM yyyy, hh:mm tt")</strong> (@daysLeft day(s) left).
+        </div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-semibold"><i class="bi bi-send"></i> Referral</div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Patient</dt>
+                        <dd class="col-sm-8">@r.Patient?.FullName <span class="text-muted small">@r.Patient?.PatientNo · @r.Patient?.Phone</span></dd>
+
+                        <dt class="col-sm-4">From</dt>
+                        <dd class="col-sm-8">@v.FromText</dd>
+
+                        <dt class="col-sm-4">To</dt>
+                        <dd class="col-sm-8">
+                            @v.ToText
+                            @if (r.ToDoctorId is null && ReferralStatus.IsOpen(v.DisplayStatus))
+                            {
+                                <div class="small text-muted">Sent to the department: the first doctor there who accepts takes the patient.</div>
+                            }
+                        </dd>
+
+                        <dt class="col-sm-4">Access until</dt>
+                        <dd class="col-sm-8">@r.AccessExpiresAt?.ToString("dd MMM yyyy, hh:mm tt")</dd>
+
+                        @if (Model.ShowClinical)
+                        {
+                            <dt class="col-sm-4">Reason</dt>
+                            <dd class="col-sm-8" style="white-space: pre-wrap">@r.Reason</dd>
+
+                            <dt class="col-sm-4">Clinical summary</dt>
+                            <dd class="col-sm-8" style="white-space: pre-wrap">@(string.IsNullOrWhiteSpace(r.ClinicalSummary) ? "-" : r.ClinicalSummary)</dd>
+                        }
+                        else
+                        {
+                            <dt class="col-sm-4">Reason</dt>
+                            <dd class="col-sm-8 text-muted small">Hidden (clinical information, doctors only).</dd>
+                        }
+                    </dl>
+                </div>
+            </div>
+
+            @if (v.CanAccept || v.CanDecline || v.CanComplete || v.CanCancel)
+            {
+                <div class="card shadow-sm mt-4">
+                    <div class="card-header bg-white fw-semibold"><i class="bi bi-check2-square"></i> Actions</div>
+                    <div class="card-body d-flex flex-column gap-3">
+                        @if (v.CanAccept)
+                        {
+                            <form method="post" asp-action="Accept" asp-route-id="@r.ReferralId">
+                                <button type="submit" class="btn btn-success"><i class="bi bi-check-lg"></i> Accept Referral</button>
+                                <span class="small text-muted ms-2">You take this patient. The patient is told and can book a visit with you.</span>
+                            </form>
+                        }
+                        @if (v.CanComplete)
+                        {
+                            <form method="post" asp-action="Complete" asp-route-id="@r.ReferralId" onsubmit="return confirm('Mark this referral completed? Record access will end.');">
+                                <button type="submit" class="btn btn-primary"><i class="bi bi-flag"></i> Mark Completed</button>
+                                <span class="small text-muted ms-2">You have seen the patient. Record access ends now.</span>
+                            </form>
+                        }
+                        @if (v.CanDecline)
+                        {
+                            <form method="post" asp-action="Decline" asp-route-id="@r.ReferralId" class="row g-2 align-items-center">
+                                <div class="col-md-8">
+                                    <input type="text" name="reason" class="form-control" maxlength="@ReferralRules.MaxDeclineReasonLength" required minlength="@ReferralRules.MinDeclineReasonLength" placeholder="Why you decline (the referring doctor sees this)" />
+                                </div>
+                                <div class="col-auto">
+                                    <button type="submit" class="btn btn-outline-danger">Decline</button>
+                                </div>
+                            </form>
+                        }
+                        @if (v.CanCancel)
+                        {
+                            <form method="post" asp-action="Cancel" asp-route-id="@r.ReferralId" class="row g-2 align-items-center" onsubmit="return confirm('Cancel this referral?');">
+                                <div class="col-md-8">
+                                    <input type="text" name="reason" class="form-control" maxlength="@ReferralRules.MaxDeclineReasonLength" placeholder="Reason (optional)" />
+                                </div>
+                                <div class="col-auto">
+                                    <button type="submit" class="btn btn-outline-secondary">Cancel Referral</button>
+                                </div>
+                            </form>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-semibold d-flex justify-content-between">
+                    <span><i class="bi bi-clock-history"></i> History</span>
+                    @if (User.IsInRole(AppRoles.SystemAdministrator) || User.IsInRole(AppRoles.BranchManager))
+                    {
+                        <a asp-controller="AuditLog" asp-action="Index" asp-route-Module="@AuditModule.Clinical" asp-route-Q="Referral" asp-route-From="@r.CreatedAt.ToString("yyyy-MM-dd")" class="small">Audit Log</a>
+                    }
+                </div>
+                <ul class="list-group list-group-flush">
+                    @if (!Model.History.Any())
+                    {
+                        <li class="list-group-item text-muted small">No history yet.</li>
+                    }
+                    @foreach (var h in Model.History)
+                    {
+                        <li class="list-group-item small">
+                            <div class="d-flex justify-content-between">
+                                <strong>@h.Action</strong>
+                                <span class="text-muted">@h.At.ToString("dd MMM, hh:mm tt")</span>
+                            </div>
+                            <div class="text-muted">@h.User</div>
+                            @if (!string.IsNullOrEmpty(h.Details))
+                            {
+                                <div>@h.Details</div>
+                            }
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

@@ -37,6 +37,9 @@ public class ConsultationScreenViewModel
 
     // MediCare AI Assistant card (Task 16). Null = AI is off for doctors.
     public AiConsultationCardViewModel? Ai { get; set; }
+
+    // Referrals made from this consultation (Task 17).
+    public List<ReferralView> Referrals { get; set; } = new();
 }
 
 /// <summary>

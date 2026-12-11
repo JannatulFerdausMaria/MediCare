@@ -55,10 +55,10 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label small">Status</label>
+                <label class="form-label small">Doctor draft</label>
                 <select name="Status" class="form-select form-select-sm">
                     <option value="">All</option>
-                    @foreach (var s in AiApprovalStatus.All)
+                    @foreach (var s in new[] { AiApprovalStatus.Pending, AiApprovalStatus.Approved, AiApprovalStatus.Rejected })
                     {
                         <option value="@s" selected="@(f.Status == s)">@AiApprovalStatus.Label(s)</option>
                     }

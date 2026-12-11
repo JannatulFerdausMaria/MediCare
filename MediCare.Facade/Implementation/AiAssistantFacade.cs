@@ -128,6 +128,91 @@ public partial class AiAssistantFacade : IAiAssistantFacade
         return result;
     }
 
+    // ---------------- ApprovalStatus values (database CHECK constraint) ----------------
+    // The MediCareDB table has a CHECK constraint on AIInteractionLog.ApprovalStatus (CK_AIInteractionLog_Approval).
+    // Its allowed values are read once from SQL Server, and our statuses are saved as the closest allowed value.
+    // Only DoctorNoteDraft rows really need approval; every other row is "answer only" (decided by Purpose, not by status).
+
+    private static List<string>? _allowedStatuses;
+    private static bool _allowedLoaded;
+    private static readonly SemaphoreSlim AllowedLock = new(1, 1);
+
+    private static readonly Dictionary<string, string[]> StatusCandidates = new()
+    {
+        [AiApprovalStatus.NotRequired] = new[] { AiApprovalStatus.NotRequired, "NotApplicable", "N/A", "NA", "None", "AutoApproved", "Auto", "Completed", "Approved" },
+        [AiApprovalStatus.Pending] = new[] { AiApprovalStatus.Pending, "Draft", "PendingReview", "PendingApproval", "AwaitingApproval", "Review" },
+        [AiApprovalStatus.Approved] = new[] { AiApprovalStatus.Approved, "Accepted", "Final" },
+        [AiApprovalStatus.Edited] = new[] { AiApprovalStatus.Edited, "Edited", "Modified", "Approved", "Accepted", "Final" },
+        [AiApprovalStatus.Rejected] = new[] { AiApprovalStatus.Rejected, "Discarded", "Declined" }
+    };
+
+    // Used when the constraint cannot be read: the most common values.
+    private static readonly Dictionary<string, string> StatusFallback = new()
+    {
+        [AiApprovalStatus.NotRequired] = AiApprovalStatus.Approved,
+        [AiApprovalStatus.Pending] = AiApprovalStatus.Pending,
+        [AiApprovalStatus.Approved] = AiApprovalStatus.Approved,
+        [AiApprovalStatus.Edited] = AiApprovalStatus.Approved,
+        [AiApprovalStatus.Rejected] = AiApprovalStatus.Rejected
+    };
+
+    private async Task<List<string>?> AllowedStatusesAsync()
+    {
+        if (_allowedLoaded) return _allowedStatuses;
+
+        await AllowedLock.WaitAsync();
+        try
+        {
+            if (!_allowedLoaded)
+            {
+                _allowedStatuses = await _repository.GetAllowedApprovalStatusesAsync();
+                _allowedLoaded = true;
+                _logger.LogInformation("AIInteractionLog.ApprovalStatus allowed values: {Values}",
+                    _allowedStatuses is null ? "(not readable, defaults used)" : string.Join(", ", _allowedStatuses));
+            }
+        }
+        finally
+        {
+            AllowedLock.Release();
+        }
+
+        return _allowedStatuses;
+    }
+
+    // Our status -> the value saved in the database.
+    private async Task<string> StoredStatusAsync(string status)
+    {
+        var allowed = await AllowedStatusesAsync();
+        var fallback = StatusFallback.TryGetValue(status, out var f) ? f : status;
+
+        if (allowed is null) return fallback;
+
+        foreach (var candidate in StatusCandidates.TryGetValue(status, out var c) ? c : new[] { status })
+        {
+            var match = allowed.FirstOrDefault(a => a.Equals(candidate, StringComparison.OrdinalIgnoreCase));
+            if (match is not null) return match;
+        }
+
+        return allowed.FirstOrDefault(a => a.Equals(fallback, StringComparison.OrdinalIgnoreCase)) ?? allowed[0];
+    }
+
+    // Value saved in the database -> our status (for screens and checks).
+    private static string LogicalStatus(AIInteractionLog log)
+    {
+        if (log.Purpose != AiPurpose.DoctorNoteDraft) return AiApprovalStatus.NotRequired;
+
+        var stored = log.ApprovalStatus ?? "";
+        bool Is(string status) => StatusCandidates[status].Any(c => c.Equals(stored, StringComparison.OrdinalIgnoreCase));
+
+        if (Is(AiApprovalStatus.Pending)) return AiApprovalStatus.Pending;
+        if (Is(AiApprovalStatus.Rejected)) return AiApprovalStatus.Rejected;
+        if (stored.Equals(AiApprovalStatus.Edited, StringComparison.OrdinalIgnoreCase)
+            || ReadInput(log.InputSummary).Note == EditedNote) return AiApprovalStatus.Edited;
+        return AiApprovalStatus.Approved;
+    }
+
+    private const string EditedNote = "edited by doctor";
+
     // ---------------- Logging (FR-75) ----------------
 
     private async Task<AIInteractionLog> LogAsync(string userId, string role, string purpose, string input, string provider,
@@ -146,7 +231,7 @@ public partial class AiAssistantFacade : IAiAssistantFacade
                 Note = note
             }, Json),
             OutputContent = output,
-            ApprovalStatus = status,
+            ApprovalStatus = await StoredStatusAsync(status),
             CreatedAt = DateTime.Now
         };
 
@@ -218,12 +303,23 @@ public partial class AiAssistantFacade : IAiAssistantFacade
             From = from,
             To = to,
             Purpose = AiPurpose.All.Contains(filter.Purpose) ? filter.Purpose : null,
-            Status = AiApprovalStatus.All.Contains(filter.Status) ? filter.Status : null,
+            Status = null,
             Role = string.IsNullOrWhiteSpace(filter.Role) ? null : filter.Role.Trim(),
             User = string.IsNullOrWhiteSpace(filter.User) ? null : filter.User.Trim(),
             Skip = (filter.Page - 1) * AiRules.LogPageSize,
             Take = AiRules.LogPageSize
         };
+
+        // Status filter = doctor drafts in that state (other rows are answers only).
+        if (filter.Status is AiApprovalStatus.Pending or AiApprovalStatus.Approved or AiApprovalStatus.Rejected)
+        {
+            query.Purpose = AiPurpose.DoctorNoteDraft;
+            query.Status = await StoredStatusAsync(filter.Status);
+        }
+        else
+        {
+            filter.Status = null;
+        }
 
         var (rows, total) = await _repository.SearchAsync(query);
 
@@ -234,7 +330,9 @@ public partial class AiAssistantFacade : IAiAssistantFacade
             Total = total,
             PageCount = Math.Max(1, (int)Math.Ceiling(total / (double)AiRules.LogPageSize)),
             ByPurpose = (await _repository.CountByAsync(query, "Purpose")).ToDictionary(r => r.Key, r => r.Count),
-            ByStatus = (await _repository.CountByAsync(query, "Status")).ToDictionary(r => r.Key, r => r.Count)
+            ByStatus = (await _repository.CountByAsync(query, "Status"))
+                .GroupBy(r => LogicalStatus(new AIInteractionLog { Purpose = AiPurpose.DoctorNoteDraft, ApprovalStatus = r.Key }))
+                .ToDictionary(g => g.Key, g => g.Sum(r => r.Count))
         };
     }
 
@@ -256,7 +354,7 @@ public partial class AiAssistantFacade : IAiAssistantFacade
             UserEmail = row.UserEmail,
             UserRole = row.Log.UserRole,
             Purpose = row.Log.Purpose,
-            Status = row.Log.ApprovalStatus,
+            Status = LogicalStatus(row.Log),
             Provider = input.Provider,
             Question = input.Q,
             Output = row.Log.OutputContent,

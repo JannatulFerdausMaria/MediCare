@@ -1,0 +1,131 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.ReferralListViewModel
+
+@{
+    ViewData["Title"] = "Referrals";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h3 class="mb-1">Referrals</h3>
+            <p class="text-muted mb-0">
+                To refer a patient, open the <a asp-controller="Consultation" asp-action="Index">consultation</a> and press <strong>Refer Patient</strong>.
+            </p>
+        </div>
+    </div>
+
+    <partial name="_AppointmentAlerts" />
+
+    @if (Model.HasNoBranch)
+    {
+        <div class="alert alert-warning">No branch is given to you yet, so the list is empty. Ask the System Administrator (Reports → Branch Managers).</div>
+    }
+
+    <ul class="nav nav-tabs mb-3">
+        @if (Model.ShowDoctorTabs)
+        {
+            <li class="nav-item">
+                <a class="nav-link @(Model.Tab == ReferralListViewModel.TabReceived ? "active" : "")" asp-action="Index" asp-route-tab="@ReferralListViewModel.TabReceived">
+                    <i class="bi bi-inbox"></i> Received
+                    @if (Model.PendingCount > 0)
+                    {
+                        <span class="badge bg-danger ms-1">@Model.PendingCount</span>
+                    }
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(Model.Tab == ReferralListViewModel.TabSent ? "active" : "")" asp-action="Index" asp-route-tab="@ReferralListViewModel.TabSent">
+                    <i class="bi bi-send"></i> Sent by me
+                </a>
+            </li>
+        }
+        @if (Model.ShowAllTab)
+        {
+            <li class="nav-item">
+                <a class="nav-link @(Model.Tab == ReferralListViewModel.TabAll ? "active" : "")" asp-action="Index" asp-route-tab="@ReferralListViewModel.TabAll">
+                    <i class="bi bi-list-ul"></i> @(Model.IsBranchScoped ? "My branches" : "All referrals")
+                </a>
+            </li>
+        }
+    </ul>
+
+    <form method="get" asp-action="Index" class="row g-2 mb-3">
+        <input type="hidden" name="tab" value="@Model.Tab" />
+        <div class="col-auto">
+            <select name="status" class="form-select">
+                <option value="">All status</option>
+                @foreach (var s in ReferralStatus.All)
+                {
+                    <option value="@s" selected="@(Model.Status == s)">@s</option>
+                }
+            </select>
+        </div>
+        @if (Model.Tab == ReferralListViewModel.TabAll)
+        {
+            <div class="col-md-4">
+                <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Referral no, patient, phone or doctor" />
+            </div>
+        }
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a asp-action="Index" asp-route-tab="@Model.Tab" class="btn btn-outline-secondary">Clear</a>
+        </div>
+    </form>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            @if (!Model.Items.Any())
+            {
+                <div class="p-4 text-muted">No referrals.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Referral</th>
+                                <th>Patient</th>
+                                <th>From</th>
+                                <th>To</th>
+                                <th>Status</th>
+                                <th>Access until</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var v in Model.Items)
+                            {
+                                var r = v.Referral;
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@r.ReferralNo</div>
+                                        <div class="small text-muted">@r.CreatedAt.ToString("dd MMM yyyy, hh:mm tt")</div>
+                                    </td>
+                                    <td>
+                                        @r.Patient?.FullName
+                                        <div class="small text-muted">@r.Patient?.PatientNo</div>
+                                    </td>
+                                    <td class="small">@v.FromText</td>
+                                    <td class="small">@v.ToText</td>
+                                    <td><span class="badge @ReferralStatus.Badge(v.DisplayStatus)">@v.DisplayStatus</span></td>
+                                    <td class="small">@r.AccessExpiresAt?.ToString("dd MMM yyyy")</td>
+                                    <td class="text-end text-nowrap">
+                                        @if (v.CanOpenRecords)
+                                        {
+                                            <a asp-action="Records" asp-route-id="@r.ReferralId" class="btn btn-sm btn-outline-success"><i class="bi bi-folder2-open"></i> Records</a>
+                                        }
+                                        <a asp-action="Details" asp-route-id="@r.ReferralId" class="btn btn-sm btn-outline-primary">Open</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+    <p class="small text-muted mt-2">Showing at most @ReferralRules.MaxListRows referrals, newest first.</p>
+</div>

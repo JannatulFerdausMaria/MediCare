@@ -56,6 +56,7 @@ public static class PaymentHelper
         PaymentMethod.Card => "bi-credit-card",
         PaymentMethod.MobileBanking => "bi-phone",
         PaymentMethod.Online => "bi-globe",
+        PaymentMethod.Insurance => "bi-shield-check",   // Task 18
         _ => "bi-wallet2"
     };
 

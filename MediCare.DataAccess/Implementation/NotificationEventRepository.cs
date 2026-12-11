@@ -78,6 +78,8 @@ public class NotificationEventRepository : INotificationEventRepository
             .Include(p => p.Invoice).ThenInclude(i => i.Patient).ThenInclude(p => p.User)
             .Include(p => p.Invoice).ThenInclude(i => i.Branch)
             .Where(p => p.Status == PaymentStatus.Successful && p.VerifiedAt != null && p.VerifiedAt >= since)
+            // Task 18: money from an insurance claim gets its own "claim paid" message, not "payment received".
+            .Where(p => p.PaymentMethod != PaymentMethod.Insurance)
             .OrderBy(p => p.PaymentId)
             .ToListAsync();
     }

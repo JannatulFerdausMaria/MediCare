@@ -1,0 +1,39 @@
+@using MediCare.Web.UI.Models
+@model MediCare.Facade.Models.DoctorDashboardModel
+@{
+    ViewData["Title"] = "Doctor Dashboard";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid">
+    <partial name="_Header" model="Model.Scope" />
+
+    @if (!Model.IsLinked)
+    {
+        <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle"></i>
+            Your login is not linked to a doctor profile yet, so your queue cannot be shown.
+            Please ask the Super Admin to link it (Admin &rarr; User Management &rarr; Edit &rarr; Doctor profile).
+        </div>
+    }
+    else
+    {
+        <h5 class="mb-3">@Model.DoctorName</h5>
+
+        <div class="row g-4 mb-4">
+            @await Html.PartialAsync("_StatCard", new StatCardViewModel { Title = "Today's appointments", Value = Model.TodayAppointments.ToString(), Icon = "bi-calendar-check", Color = "primary" })
+            @await Html.PartialAsync("_StatCard", new StatCardViewModel { Title = "Waiting", Value = Model.Waiting.ToString(), Note = $"{Model.Called} called now", Icon = "bi-hourglass-split", Color = "warning", Url = Url.Action("Index", "Queue") })
+            @await Html.PartialAsync("_StatCard", new StatCardViewModel { Title = "Seen today", Value = Model.CompletedToday.ToString(), Icon = "bi-check2-circle", Color = "success" })
+            @await Html.PartialAsync("_StatCard", new StatCardViewModel { Title = "Open consultations", Value = Model.OpenConsultations.ToString(), Note = $"{Model.PendingReferrals} referral(s) waiting", Icon = "bi-journal-medical", Color = "info", Url = Url.Action("Index", "Consultation") })
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            <a asp-controller="Queue" asp-action="Index" class="btn btn-primary"><i class="bi bi-megaphone"></i> Call next patient</a>
+            <a asp-controller="Consultation" asp-action="Index" class="btn btn-outline-primary"><i class="bi bi-journal-medical"></i> Consultations</a>
+            <a asp-controller="Prescription" asp-action="Index" class="btn btn-outline-primary"><i class="bi bi-capsule"></i> Prescriptions</a>
+            <a asp-controller="Referral" asp-action="Index" class="btn btn-outline-primary"><i class="bi bi-send"></i> Referrals</a>
+        </div>
+
+        <partial name="_QueueTable" model="Model.NextPatients" />
+    }
+</div>

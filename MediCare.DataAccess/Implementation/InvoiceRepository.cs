@@ -103,9 +103,17 @@ public class InvoiceRepository : IInvoiceRepository
             {
                 await _context.Entry(payment).Collection(p => p.Refunds).LoadAsync();
             }
+
+            // Task 18: open insurance claims hold part of the balance (the patient pays only the rest).
+            await _context.Entry(invoice).Collection(i => i.InsuranceClaims).LoadAsync();
         }
 
         return invoice;
+    }
+
+    public async Task LoadPolicyAsync(InsuranceClaim claim)
+    {
+        await _context.Entry(claim).Reference(c => c.InsurancePolicy).LoadAsync();
     }
 
     public async Task<Invoice?> GetDetailsAsync(long invoiceId)
@@ -131,6 +139,8 @@ public class InvoiceRepository : IInvoiceRepository
                     .ThenInclude(s => s.DoctorBranchDepartment)
                         .ThenInclude(d => d.BranchDepartment!)
                             .ThenInclude(bd => bd.Department)
+            .Include(i => i.InsuranceClaims)                 // Task 18
+                .ThenInclude(c => c.InsurancePolicy)
             .AsSplitQuery()
             .FirstOrDefaultAsync(i => i.InvoiceId == invoiceId);
     }
@@ -152,6 +162,7 @@ public class InvoiceRepository : IInvoiceRepository
             .Include(i => i.Branch)
             .Include(i => i.Payments)
                 .ThenInclude(p => p.Refunds)
+            .Include(i => i.InsuranceClaims)   // Task 18: the insurance part is not "due" for the patient
             .Where(i => i.PatientId == patientId);
 
         if (finalizedOnly)

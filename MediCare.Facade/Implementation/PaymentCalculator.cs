@@ -19,9 +19,11 @@ public static class PaymentCalculator
     public static decimal RefundCompleted(Payment payment)
         => payment.Refunds.Where(r => r.Status == RefundStatus.Completed).Sum(r => r.RefundAmount);
 
-    // How much of this payment can still be refunded.
+    // How much of this payment can still be refunded. Insurance claim money (Task 18) is never refunded here.
     public static decimal Refundable(Payment payment)
-        => payment.Status == PaymentStatus.Successful ? Math.Max(0, payment.Amount - RefundHeld(payment)) : 0;
+        => payment.Status == PaymentStatus.Successful && payment.PaymentMethod != PaymentMethod.Insurance
+            ? Math.Max(0, payment.Amount - RefundHeld(payment))
+            : 0;
 
     // An online checkout that was not finished in time.
     // expiryMinutes: the "Online checkout expiry" setting (Task 15). Not given = the built-in default.

@@ -1,4 +1,4 @@
-﻿namespace MediCare.Framework
+namespace MediCare.Framework
 {
     public static class UrlRewrite
     {
@@ -28,11 +28,21 @@
             // MediCare AI Assistant (Task 16)
             public const string AiAssistant = "admin/ai-assistant";
             public const string AiLog = "admin/ai-log";
+
+            // User Management (Task 19): staff accounts, roles, doctor link, branches
+            public const string Users = "admin/users";
         }
 
         public static class StaffUrl
         {
             public const string Dashboard = "staff/dashboard";
+
+            // One dashboard per role (Task 19). Full URL = Dashboard + "/" + the part below.
+            public const string DoctorDashboard = "doctor";
+            public const string NurseDashboard = "nurse";
+            public const string ReceptionDashboard = "reception";
+            public const string AccountsDashboard = "accounts";
+            public const string BranchDashboard = "branch";
 
             // Queue & Token (Task 7)
             public const string CheckIn = "staff/check-in";
@@ -54,6 +64,12 @@
 
             // Doctor AI Assistant (Task 16): note draft + approval, patient history summary
             public const string AiAssistant = "staff/ai-assistant";
+
+            // Referral (Task 17)
+            public const string Referrals = "staff/referrals";
+
+            // Insurance & Claims (Task 18)
+            public const string Insurance = "staff/insurance";
         }
 
         /// <summary>
@@ -76,6 +92,12 @@
 
             // Patient Health Assistant (Task 16)
             public const string Assistant = "patient/assistant";
+
+            // My referrals (Task 17)
+            public const string Referrals = "patient/referrals";
+
+            // My insurance policies and claims (Task 18)
+            public const string Insurance = "patient/insurance";
         }
 
         /// <summary>

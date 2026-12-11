@@ -537,6 +537,13 @@ public class InvoiceFacade : IInvoiceFacade
                 }
             }
 
+            // Task 18: an open insurance claim must be withdrawn / rejected first.
+            var openClaim = invoice.InsuranceClaims.FirstOrDefault(c => ClaimStatus.IsOpen(c.Status));
+            if (openClaim is not null)
+            {
+                return BillingResult.Fail($"Insurance claim {openClaim.ClaimNo} is open for this invoice. Withdraw or reject it first, then cancel.");
+            }
+
             var oldStatus = invoice.Status;
             invoice.Status = InvoiceStatus.Cancelled;
 
@@ -737,6 +744,9 @@ public class InvoiceFacade : IInvoiceFacade
             PaymentAudit.RefundRequested => ("Refund requested", PaymentText(json)),
             PaymentAudit.RefundCompleted => ("Refund completed", PaymentText(json)),
             PaymentAudit.RefundRejected => (ReadBool(json, "Withdrawn") ? "Refund request withdrawn" : "Refund rejected", PaymentText(json)),
+
+            // Insurance & Claims (Task 18)
+            _ when audit.Action.StartsWith("InsuranceClaim") => (InsuranceClaimFacade.History(audit).Action, InsuranceClaimFacade.History(audit).Text),
             _ => (audit.Action, "")
         };
 

@@ -1,0 +1,97 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.PatientInsuranceViewModel
+
+@{
+    ViewData["Title"] = "My Insurance";
+    Layout = "_Layout";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3>My Insurance</h3>
+            <p class="text-muted mb-0">Your insurance policies and claims. To add or change a policy, please show your insurance card at the reception.</p>
+        </div>
+        <a asp-controller="PatientDashboard" asp-action="Index" class="btn btn-outline-secondary">Dashboard</a>
+    </div>
+
+    <h5 class="mb-2">Policies</h5>
+    @if (!Model.Policies.Any())
+    {
+        <div class="alert alert-info">You have no insurance policy saved.</div>
+    }
+    else
+    {
+        <div class="row g-3 mb-4">
+            @foreach (var v in Model.Policies)
+            {
+                var p = v.Policy;
+                <div class="col-md-6">
+                    <div class="card shadow-sm h-100 @(v.DisplayStatus == PolicyStatus.Active ? "" : "opacity-75")">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                            <span class="fw-semibold">@p.ProviderName</span>
+                            <span class="badge @PolicyStatus.Badge(v.DisplayStatus)">@v.DisplayStatus</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="small text-muted">Policy no</div>
+                            <div class="mb-2">@p.PolicyNumber</div>
+                            <div class="row">
+                                <div class="col-6">
+                                    <div class="small text-muted">Coverage</div>
+                                    <div class="mb-2">@(v.CoveragePercent?.ToString("0.##") ?? "-")% of each bill</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="small text-muted">Limit left</div>
+                                    <div class="mb-2">@(v.Remaining.HasValue ? "BDT " + BillingHelper.Money(v.Remaining.Value) : "No limit")</div>
+                                </div>
+                            </div>
+                            <div class="small text-muted">Valid</div>
+                            <div>@p.ValidFrom.ToString("dd MMM yyyy") to @p.ValidTo.ToString("dd MMM yyyy")</div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <h5 class="mb-2">Claims</h5>
+    @if (!Model.Claims.Any())
+    {
+        <div class="alert alert-info">No insurance claims yet. The reception makes a claim from your bill.</div>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Claim No</th><th>Date</th><th>Invoice</th><th>Insurer</th><th class="text-end">Claimed</th><th class="text-end">Approved / Paid</th><th>Status</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var c in Model.Claims)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@c.ClaimNo</td>
+                                    <td>@c.SubmittedAt?.ToString("dd MMM yyyy")</td>
+                                    <td><a asp-controller="PatientInvoice" asp-action="Pay" asp-route-id="@c.InvoiceId">@c.Invoice.InvoiceNo</a></td>
+                                    <td>@c.InsurancePolicy.ProviderName</td>
+                                    <td class="text-end">@BillingHelper.Money(c.ClaimedAmount)</td>
+                                    <td class="text-end">@(c.ApprovedAmount > 0 ? BillingHelper.Money(c.ApprovedAmount) : "-")</td>
+                                    <td>
+                                        <span class="badge @ClaimStatus.Badge(c.Status)">@ClaimStatus.PatientText(c.Status)</span>
+                                        @if (c.Status == ClaimStatus.Rejected && !string.IsNullOrWhiteSpace(c.Notes))
+                                        {
+                                            <div class="small text-muted">@c.Notes</div>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>

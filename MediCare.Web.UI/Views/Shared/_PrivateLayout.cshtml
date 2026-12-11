@@ -9,13 +9,11 @@
 
     var isAdmin = User.IsInRole(AppRoles.SystemAdministrator);
 
-    // Role label shown in the top bar.
-    var roleLabel =
-        isAdmin ? "System Administrator" :
-        User.IsInRole(AppRoles.BranchManager) ? "Branch Manager" :
-        User.IsInRole(AppRoles.Doctor) ? "Doctor" :
-        User.IsInRole(AppRoles.Receptionist) ? "Receptionist" :
-        User.IsInRole(AppRoles.Nurse) ? "Nurse" : "User";
+    // Role label shown in the top bar (Task 19: from AppRoles, so every role incl. Accountant is shown).
+    var mainRole = AppRoles.PrimaryRole(AppRoles.DashboardPriority.Where(User.IsInRole));
+    var roleLabel = mainRole is null ? "User" : AppRoles.DisplayName(mainRole);
+
+    bool Is(params string[] roles) => roles.Any(User.IsInRole);
 }
 
 <!DOCTYPE html>
@@ -308,6 +306,11 @@
                 <span>Prescriptions</span>
             </a>
 
+            <a asp-controller="Referral" asp-action="Index" class="@ActiveClass("Referral")">
+                <i class="bi bi-send"></i>
+                <span>Referrals</span>
+            </a>
+
             <div class="menu-title">Billing</div>
 
             <a asp-controller="Invoice" asp-action="ToBill" class="@ActiveClass("Invoice")">
@@ -318,6 +321,12 @@
             <a asp-controller="Payment" asp-action="Index" class="@ActiveClass("Payment")">
                 <i class="bi bi-cash-stack"></i>
                 <span>Payments &amp; Refunds</span>
+            </a>
+
+            @* Insurance & Claims (Task 18) *@
+            <a asp-controller="Insurance" asp-action="Index" class="@ActiveClass("Insurance")">
+                <i class="bi bi-shield-check"></i>
+                <span>Insurance &amp; Claims</span>
             </a>
 
             <a asp-controller="Invoice" asp-action="Approvals">
@@ -348,6 +357,12 @@
             </a>
 
             <div class="menu-title">System</div>
+
+            @* User Management (Task 19): staff accounts, roles, doctor link, branches *@
+            <a asp-controller="UserManagement" asp-action="Index" class="@ActiveClass("UserManagement")">
+                <i class="bi bi-people-fill"></i>
+                <span>User Management</span>
+            </a>
 
             <a asp-controller="Notification" asp-action="Index" class="@ActiveClass("Notification")">
                 <i class="bi bi-bell"></i>
@@ -401,7 +416,10 @@
                 </a>
             }
 
-            <div class="menu-title">Queue</div>
+            @if (Is(AppRoles.BranchManager, AppRoles.Receptionist, AppRoles.Doctor, AppRoles.Nurse))
+            {
+                <div class="menu-title">Queue</div>
+            }
 
             @if (User.IsInRole(AppRoles.BranchManager) || User.IsInRole(AppRoles.Receptionist))
             {
@@ -419,10 +437,13 @@
                 </a>
             }
 
-            <a asp-controller="QueueDisplay" asp-action="Index" target="_blank">
-                <i class="bi bi-tv"></i>
-                <span>Queue Display</span>
-            </a>
+            @if (Is(AppRoles.BranchManager, AppRoles.Receptionist, AppRoles.Doctor, AppRoles.Nurse))
+            {
+                <a asp-controller="QueueDisplay" asp-action="Index" target="_blank">
+                    <i class="bi bi-tv"></i>
+                    <span>Queue Display</span>
+                </a>
+            }
 
             @if (User.IsInRole(AppRoles.Doctor) || User.IsInRole(AppRoles.Nurse))
             {
@@ -444,7 +465,22 @@
                 </a>
             }
 
-            @if (User.IsInRole(AppRoles.BranchManager) || User.IsInRole(AppRoles.Receptionist))
+            @* Referral (Task 17): Doctor (refer / accept / records) and Branch Manager (read-only, own branches). *@
+            @if (User.IsInRole(AppRoles.Doctor) || User.IsInRole(AppRoles.BranchManager))
+            {
+                if (!User.IsInRole(AppRoles.Doctor) && !User.IsInRole(AppRoles.Nurse))
+                {
+                    <div class="menu-title">Clinical</div>
+                }
+
+                <a asp-controller="Referral" asp-action="Index" class="@ActiveClass("Referral")">
+                    <i class="bi bi-send"></i>
+                    <span>Referrals</span>
+                </a>
+            }
+
+            @* Billing: Branch Manager, Receptionist and Accountant (Task 19) *@
+            @if (Is(AppRoles.BranchManager, AppRoles.Receptionist, AppRoles.Accountant))
             {
                 <div class="menu-title">Billing</div>
 
@@ -456,6 +492,12 @@
                 <a asp-controller="Payment" asp-action="Index" class="@ActiveClass("Payment")">
                     <i class="bi bi-cash-stack"></i>
                     <span>Payments &amp; Refunds</span>
+                </a>
+
+                @* Insurance & Claims (Task 18) *@
+                <a asp-controller="Insurance" asp-action="Index" class="@ActiveClass("Insurance")">
+                    <i class="bi bi-shield-check"></i>
+                    <span>Insurance &amp; Claims</span>
                 </a>
             }
 
@@ -513,11 +555,6 @@
             }
         }
 
-        @*
-            Menu items for modules that are not built yet (Patients,
-            Users)
-            are added here when each module is implemented, so no link leads to a missing page.
-        *@
 
         <div class="menu-title">Account</div>
 
@@ -543,7 +580,7 @@
         <!-- Top Navbar -->
         <header class="topbar">
 
-            <h5>@(isAdmin ? "Admin Panel" : "Staff Portal")</h5>
+            <h5>@(isAdmin ? "Admin Panel" : roleLabel + " Portal")</h5>
 
             <div class="admin-profile">
 

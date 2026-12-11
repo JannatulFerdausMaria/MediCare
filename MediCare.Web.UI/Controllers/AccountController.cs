@@ -266,25 +266,30 @@ public class AccountController : Controller
         return View();
     }
 
-    // Decide the dashboard from the user's assigned roles.
-    // Priority: Administrator > Staff > Patient.
+    // Decide the dashboard from the user's assigned roles (Task 19: one dashboard per role).
+    // Priority when a user has more than one role: Super Admin > Branch Manager > Doctor > Nurse
+    // > Receptionist > Accountant > Patient (AppRoles.DashboardPriority).
     private async Task<IActionResult> RedirectToRoleDashboardAsync(ApplicationUser user)
     {
         var roles = await _userManager.GetRolesAsync(user);
 
-        if (roles.Contains(AppRoles.SystemAdministrator))
-            return RedirectToAction("Index", "Dashboard");
-
-        if (roles.Contains(AppRoles.BranchManager) ||
-            roles.Contains(AppRoles.Doctor) ||
-            roles.Contains(AppRoles.Receptionist) ||
-            roles.Contains(AppRoles.Nurse))
+        switch (AppRoles.PrimaryRole(roles))
         {
-            return RedirectToAction("Index", "StaffDashboard");
+            case AppRoles.SystemAdministrator:
+                return RedirectToAction("Index", "Dashboard");
+            case AppRoles.BranchManager:
+                return RedirectToAction("Branch", "StaffDashboard");
+            case AppRoles.Doctor:
+                return RedirectToAction("Doctor", "StaffDashboard");
+            case AppRoles.Nurse:
+                return RedirectToAction("Nurse", "StaffDashboard");
+            case AppRoles.Receptionist:
+                return RedirectToAction("Reception", "StaffDashboard");
+            case AppRoles.Accountant:
+                return RedirectToAction("Accounts", "StaffDashboard");
+            case AppRoles.Patient:
+                return RedirectToAction("Index", "PatientDashboard");
         }
-
-        if (roles.Contains(AppRoles.Patient))
-            return RedirectToAction("Index", "PatientDashboard");
 
         // A user without any role should not stay signed in.
         await _signInManager.SignOutAsync();

@@ -22,17 +22,20 @@ public class ConsultationController : Controller
     private readonly IConsultationFacade _consultationFacade;
     private readonly IPrescriptionFacade _prescriptionFacade;
     private readonly IAiAssistantFacade _aiFacade;
+    private readonly IReferralFacade _referralFacade;
     private readonly UserManager<ApplicationUser> _userManager;
 
     public ConsultationController(
         IConsultationFacade consultationFacade,
         IPrescriptionFacade prescriptionFacade,
         IAiAssistantFacade aiFacade,
+        IReferralFacade referralFacade,
         UserManager<ApplicationUser> userManager)
     {
         _consultationFacade = consultationFacade;
         _prescriptionFacade = prescriptionFacade;
         _aiFacade = aiFacade;
+        _referralFacade = referralFacade;
         _userManager = userManager;
     }
 
@@ -86,7 +89,9 @@ public class ConsultationController : Controller
                 .Visits.Count(v => v.Consultation.ConsultationId != id) ?? 0,
             Prescriptions = await _prescriptionFacade.GetForConsultationAsync(id),
             Allergies = await _prescriptionFacade.GetKnownAllergiesAsync(details.Consultation.PatientId),
-            Ai = await AiCardAsync(id, details.Consultation.Status)
+            Ai = await AiCardAsync(id, details.Consultation.Status),
+            Referrals = await _referralFacade.GetForConsultationAsync(id,
+                await _referralFacade.GetViewerAsync(UserId(), User.IsInRole(AppRoles.SystemAdministrator), false))
         });
     }
 

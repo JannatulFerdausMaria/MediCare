@@ -1,0 +1,25 @@
+@using MediCare.Web.UI.Models
+@model MediCare.Facade.Models.ReceptionDashboardModel
+@{
+    ViewData["Title"] = "Reception Dashboard";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid">
+    <partial name="_Header" model="Model.Scope" />
+
+    <div class="row g-4 mb-4">
+        @await Html.PartialAsync("_StatCard", new StatCardViewModel { Title = "Today's appointments", Value = Model.TodayAppointments.ToString(), Note = $"{Model.PendingAppointments} not confirmed", Icon = "bi-calendar-check", Color = "primary", Url = Url.Action("Index", "Appointment") })
+        @await Html.PartialAsync("_StatCard", new StatCardViewModel { Title = "Checked in today", Value = Model.CheckedInToday.ToString(), Note = $"{Model.Waiting} waiting", Icon = "bi-box-arrow-in-right", Color = "success", Url = Url.Action("Index", "QueueCheckIn") })
+        @await Html.PartialAsync("_StatCard", new StatCardViewModel { Title = "Draft invoices", Value = Model.DraftInvoices.ToString(), Icon = "bi-receipt", Color = "warning", Url = Url.Action("ToBill", "Invoice") })
+        @await Html.PartialAsync("_StatCard", new StatCardViewModel { Title = "Unpaid invoices", Value = Model.UnpaidInvoices.ToString(), Icon = "bi-cash-stack", Color = "danger", Url = Url.Action("Index", "Payment") })
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a asp-controller="Appointment" asp-action="Index" class="btn btn-primary"><i class="bi bi-calendar-plus"></i> Book / manage appointments</a>
+        <a asp-controller="QueueCheckIn" asp-action="Index" class="btn btn-outline-primary"><i class="bi bi-box-arrow-in-right"></i> Check-in &amp; token</a>
+        <a asp-controller="Invoice" asp-action="ToBill" class="btn btn-outline-primary"><i class="bi bi-receipt"></i> Make invoice</a>
+    </div>
+
+    <partial name="_AppointmentTable" model="Model.Appointments" />
+</div>

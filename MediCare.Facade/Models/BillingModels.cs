@@ -74,6 +74,16 @@ public class InvoiceBalance
 
     // Paid more than the total (e.g. an online payment finished after cash was taken). Refund this part.
     public decimal Overpaid => Math.Max(0, Paid - Refunded - Total);
+
+    // Task 18: amount of the open insurance claim (Submitted = claimed, Approved / Partly approved = approved).
+    // The insurer is expected to pay this part, so it is held: the patient / desk cannot take it as a payment.
+    public decimal InsuranceHeld { get; set; }
+
+    // Task 18: what the patient still has to pay = Outstanding - insurance held.
+    public decimal PatientDue => Math.Max(0, Outstanding - InsuranceHeld);
+
+    // Task 18: money already received from insurers (Payment rows with method Insurance).
+    public decimal InsurancePaid { get; set; }
 }
 
 /// <summary>

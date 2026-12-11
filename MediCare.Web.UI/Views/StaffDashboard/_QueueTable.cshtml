@@ -1,0 +1,28 @@
+@model List<MediCare.DataAccess.Models.DashboardQueueRow>
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white fw-semibold"><i class="bi bi-people"></i> Next patients in the queue</div>
+    <div class="card-body p-0">
+        @if (Model.Count == 0)
+        {
+            <p class="text-muted p-3 mb-0">No patient is waiting right now.</p>
+        }
+        else
+        {
+            <table class="table table-hover mb-0">
+                <thead class="table-light"><tr><th>Token</th><th>Patient</th><th>Doctor</th><th>Priority</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var t in Model)
+                    {
+                        <tr>
+                            <td class="fw-bold">#@t.TokenNumber</td>
+                            <td>@t.PatientName</td>
+                            <td>@t.DoctorName</td>
+                            <td>@if (t.Priority == "Urgent") { <span class="badge bg-danger">Urgent</span> } else { <span class="text-muted">Normal</span> }</td>
+                            <td><span class="badge @(t.Status == "Called" ? "bg-warning text-dark" : "bg-secondary")">@t.Status</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

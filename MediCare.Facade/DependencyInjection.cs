@@ -1,4 +1,4 @@
-﻿
+
 using Microsoft.Extensions.DependencyInjection;
 
 using MediCare.Facade.Interface;
@@ -15,6 +15,9 @@ public static class DependencyInjection
         this IServiceCollection services)
     {
         // Repository Registration
+        // Task 19: User Management + role dashboards
+        services.AddScoped<IUserManagementRepository, UserManagementRepository>();
+        services.AddScoped<IRoleDashboardRepository, RoleDashboardRepository>();
         services.AddScoped<IAIInteractionLogRepository, AIInteractionLogRepository>();
         services.AddScoped<IApplicationUserRepository, ApplicationUserRepository>();
         services.AddScoped<IAppointmentRepository, AppointmentRepository>();
@@ -69,6 +72,9 @@ public static class DependencyInjection
         services.AddScoped<IWebhookEventRepository, WebhookEventRepository>();
 
         // Facade Registration
+        // Task 19: User Management + role dashboards
+        services.AddScoped<IUserManagementFacade, UserManagementFacade>();
+        services.AddScoped<IRoleDashboardFacade, RoleDashboardFacade>();
         services.AddScoped<IAIInteractionLogFacade, AIInteractionLogFacade>();
         services.AddScoped<IApplicationUserFacade, ApplicationUserFacade>();
         services.AddScoped<IAppointmentFacade, AppointmentFacade>();

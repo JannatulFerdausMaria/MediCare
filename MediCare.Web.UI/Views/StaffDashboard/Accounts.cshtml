@@ -1,0 +1,28 @@
+@using MediCare.Web.UI.Models
+@model MediCare.Facade.Models.AccountsDashboardModel
+@{
+    ViewData["Title"] = "Accounts Dashboard";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid">
+    <partial name="_Header" model="Model.Scope" />
+
+    <div class="row g-4 mb-4">
+        @await Html.PartialAsync("_StatCard", new StatCardViewModel { Title = "Collected today", Value = "৳ " + Model.CollectedToday.ToString("#,##0.00"), Note = $"{Model.PaymentsToday} payment(s)", Icon = "bi-cash-coin", Color = "success", Url = Url.Action("Index", "Payment") })
+        @await Html.PartialAsync("_StatCard", new StatCardViewModel { Title = "Unpaid invoices", Value = Model.UnpaidInvoices.ToString(), Note = $"{Model.PartiallyPaidInvoices} partly paid", Icon = "bi-receipt", Color = "danger", Url = Url.Action("Index", "Payment") })
+        @await Html.PartialAsync("_StatCard", new StatCardViewModel { Title = "Refund requests", Value = Model.RefundRequests.ToString(), Note = "Waiting for approval", Icon = "bi-arrow-counterclockwise", Color = "warning", Url = Url.Action("Index", "Payment") })
+        @await Html.PartialAsync("_StatCard", new StatCardViewModel { Title = "Open insurance claims", Value = Model.OpenClaims.ToString(), Icon = "bi-shield-check", Color = "info", Url = Url.Action("Index", "Insurance") })
+    </div>
+
+    <div class="row g-4 mb-4">
+        @await Html.PartialAsync("_StatCard", new StatCardViewModel { Title = "Draft invoices", Value = Model.DraftInvoices.ToString(), Icon = "bi-pencil-square", Color = "secondary", Url = Url.Action("ToBill", "Invoice") })
+        @await Html.PartialAsync("_StatCard", new StatCardViewModel { Title = "Discounts waiting approval", Value = Model.PendingDiscounts.ToString(), Icon = "bi-percent", Color = "primary" })
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="Invoice" asp-action="ToBill" class="btn btn-primary"><i class="bi bi-receipt"></i> Invoices</a>
+        <a asp-controller="Payment" asp-action="Index" class="btn btn-outline-primary"><i class="bi bi-cash-stack"></i> Payments &amp; refunds</a>
+        <a asp-controller="Insurance" asp-action="Index" class="btn btn-outline-primary"><i class="bi bi-shield-check"></i> Insurance &amp; claims</a>
+    </div>
+</div>

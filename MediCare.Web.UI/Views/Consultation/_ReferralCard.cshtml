@@ -1,0 +1,36 @@
+@using MediCare.Framework
+@model MediCare.Web.UI.Models.ConsultationScreenViewModel
+@* Referral card on the consultation screen (Task 17). *@
+@{
+    var c = Model.Details.Consultation;
+}
+<div class="card shadow-sm mt-4">
+    <div class="card-header bg-white fw-semibold d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="bi bi-send"></i> Referrals</span>
+        @if (Model.CanWrite)
+        {
+            <a asp-controller="Referral" asp-action="Create" asp-route-consultationId="@c.ConsultationId" class="btn btn-sm btn-primary">
+                <i class="bi bi-send-plus"></i> Refer Patient
+            </a>
+        }
+    </div>
+    <div class="card-body">
+        @if (!Model.Referrals.Any())
+        {
+            <div class="text-muted small">No referral from this visit. Use "Refer Patient" to send the patient to another doctor, department or branch.</div>
+        }
+        @foreach (var v in Model.Referrals)
+        {
+            var r = v.Referral;
+            <div class="border rounded p-2 mb-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <span class="fw-semibold">@r.ReferralNo</span>
+                    <span class="badge @ReferralStatus.Badge(v.DisplayStatus)">@v.DisplayStatus</span>
+                    <div class="small">To: @v.ToText</div>
+                    <div class="small text-muted">Access until @r.AccessExpiresAt?.ToString("dd MMM yyyy")</div>
+                </div>
+                <a asp-controller="Referral" asp-action="Details" asp-route-id="@r.ReferralId" class="btn btn-sm btn-outline-primary">Open</a>
+            </div>
+        }
+    </div>
+</div>

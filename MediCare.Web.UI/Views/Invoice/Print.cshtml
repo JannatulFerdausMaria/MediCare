@@ -136,7 +136,20 @@
             @if (!cancelled)
             {
                 <tr><td>Paid</td><td class="r">@BillingHelper.Money(d.Balance.Paid - d.Balance.Refunded)</td></tr>
-                <tr><td><b>Balance due</b></td><td class="r"><b>@BillingHelper.Money(d.Balance.Outstanding)</b></td></tr>
+                @if (d.Balance.InsurancePaid > 0)
+                {
+                    <tr><td>&nbsp;&nbsp;of which insurance</td><td class="r">@BillingHelper.Money(d.Balance.InsurancePaid)</td></tr>
+                }
+                @if (d.Balance.InsuranceHeld > 0 && inv.Status != InvoiceStatus.Cancelled)
+                {
+                    @* Task 18: open insurance claim *@
+                    <tr><td>Insurance claim (pending)</td><td class="r">@BillingHelper.Money(d.Balance.InsuranceHeld)</td></tr>
+                    <tr><td><b>Patient pays</b></td><td class="r"><b>@BillingHelper.Money(d.Balance.PatientDue)</b></td></tr>
+                }
+                else
+                {
+                    <tr><td><b>Balance due</b></td><td class="r"><b>@BillingHelper.Money(d.Balance.Outstanding)</b></td></tr>
+                }
             }
         </table>
 

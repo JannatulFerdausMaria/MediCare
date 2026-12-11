@@ -49,6 +49,13 @@ public class InvoiceScreenViewModel
     // Payment & Refund (Task 11)
     public string CurrentUserId { get; set; } = string.Empty;
     public bool SandboxEnabled { get; set; }
+
+    // Insurance & Claims (Task 18): claims of this invoice and the patient's usable policies.
+    // null = the invoice is not finalized yet (no insurance box).
+    public InvoiceInsuranceInfo? Insurance { get; set; }
+
+    // Branch Manager outside their branches cannot make / change claims here.
+    public bool CanUseInsurance { get; set; }
 }
 
 public class ManualItemForm

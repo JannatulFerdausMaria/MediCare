@@ -7,7 +7,9 @@
     var inv = d.Invoice;
     var bal = d.Balance;
     var cancelled = inv.Status == InvoiceStatus.Cancelled;
-    var due = cancelled ? 0 : bal.Outstanding;
+    // Task 18: an open insurance claim holds its part, the patient pays only the rest.
+    var due = cancelled ? 0 : bal.PatientDue;
+    var waitingInsurance = !cancelled && bal.InsuranceHeld > 0;
     ViewData["Title"] = $"Invoice {inv.InvoiceNo}";
     Layout = "_Layout";
 }
@@ -38,7 +40,15 @@
                     <table class="table table-sm mb-0">
                         <tr><td>Total</td><td class="text-end fw-semibold">@BillingHelper.Money(inv.TotalAmount)</td></tr>
                         <tr><td>Paid</td><td class="text-end text-success">@BillingHelper.Money(bal.NetPaid)</td></tr>
-                        <tr class="fs-5 fw-bold"><td>Balance due</td><td class="text-end text-danger">@BillingHelper.Money(due)</td></tr>
+                        @if (bal.InsurancePaid > 0)
+                        {
+                            <tr><td class="small text-muted ps-3">of which insurance paid</td><td class="text-end small text-muted">@BillingHelper.Money(bal.InsurancePaid)</td></tr>
+                        }
+                        @if (waitingInsurance)
+                        {
+                            <tr><td><i class="bi bi-shield-check"></i> Insurance claim (waiting)</td><td class="text-end text-primary">- @BillingHelper.Money(bal.InsuranceHeld)</td></tr>
+                        }
+                        <tr class="fs-5 fw-bold"><td>@(waitingInsurance ? "Your share due" : "Balance due")</td><td class="text-end text-danger">@BillingHelper.Money(due)</td></tr>
                     </table>
                 </div>
             </div>
@@ -49,6 +59,11 @@
                     @if (cancelled)
                     {
                         <p class="text-muted mb-0">This invoice was cancelled. Nothing to pay.</p>
+                    }
+                    else if (due <= 0 && waitingInsurance)
+                    {
+                        <p class="text-primary fw-semibold mb-1"><i class="bi bi-shield-check"></i> Nothing to pay now.</p>
+                        <p class="small text-muted mb-0">The rest (@BillingHelper.Money(bal.InsuranceHeld)) is waiting for your insurance claim. If the insurer pays less, the reception will tell you. See <a asp-controller="PatientInsurance" asp-action="Index">My Insurance</a>.</p>
                     }
                     else if (due <= 0)
                     {

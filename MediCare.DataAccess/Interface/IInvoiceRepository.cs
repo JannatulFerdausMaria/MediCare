@@ -59,6 +59,9 @@ public interface IInvoiceRepository
     // Audit rows written for one invoice, newest first.
     Task<List<AuditLog>> GetAuditsAsync(long invoiceId);
 
+    // Task 18: loads the policy of a tracked insurance claim (provider name for the insurer payment).
+    Task LoadPolicyAsync(InsuranceClaim claim);
+
     // Adds / removes rows (saved by SaveAsync).
     void Add(Invoice invoice);
     void Add(InvoiceItem item);

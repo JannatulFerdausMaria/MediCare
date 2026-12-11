@@ -1,4 +1,4 @@
-﻿namespace MediCare.Framework
+namespace MediCare.Framework
 {
     /// <summary>
     /// Invoice status (Invoice.Status, max 20 characters).
@@ -82,13 +82,14 @@
             AppRoles.SystemAdministrator => 100m,
             AppRoles.BranchManager => 100m,
             AppRoles.Receptionist => 5m,
+            AppRoles.Accountant => 10m,   // Task 19
             _ => 0m
         };
 
         // Roles checked (in this order) to find a user's discount limit. The highest one wins.
         public static readonly string[] DiscountRoles =
         {
-            AppRoles.SystemAdministrator, AppRoles.BranchManager, AppRoles.Receptionist
+            AppRoles.SystemAdministrator, AppRoles.BranchManager, AppRoles.Receptionist, AppRoles.Accountant
         };
 
         public const int MaxItems = 50;

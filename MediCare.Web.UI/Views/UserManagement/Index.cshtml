@@ -1,0 +1,89 @@
+@using MediCare.Framework
+@model MediCare.Facade.Models.UserListModel
+@{
+    ViewData["Title"] = "User Management";
+    Layout = "_PrivateLayout";
+    var f = Model.Filter;
+}
+
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-1">User Management</h2>
+            <p class="text-muted mb-0">Create staff accounts, give roles, link doctors and branches. Patients register themselves.</p>
+        </div>
+        <a asp-action="Create" class="btn btn-primary"><i class="bi bi-person-plus"></i> Create staff account</a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null) { <div class="alert alert-success">@TempData["SuccessMessage"]</div> }
+    @if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+
+    @* Users per role: click to filter *@
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a asp-action="Index" class="btn btn-sm @(f.Role == null ? "btn-dark" : "btn-outline-dark")">All</a>
+        @foreach (var role in AppRoles.AssignableRoles)
+        {
+            Model.RoleCounts.TryGetValue(role, out var count);
+            <a asp-action="Index" asp-route-Role="@role" class="btn btn-sm @(f.Role == role ? "btn-dark" : "btn-outline-dark")">
+                @AppRoles.DisplayName(role) <span class="badge bg-secondary">@count</span>
+            </a>
+        }
+    </div>
+
+    <form method="get" asp-action="Index" class="row g-2 mb-3">
+        <input type="hidden" name="Role" value="@f.Role" />
+        <div class="col-md-5">
+            <input name="Q" value="@f.Q" class="form-control" placeholder="Search name, email or phone" />
+        </div>
+        <div class="col-md-3">
+            <select name="Status" class="form-select">
+                <option value="" selected="@(string.IsNullOrEmpty(f.Status))">Active and inactive</option>
+                <option value="active" selected="@(f.Status == "active")">Active only</option>
+                <option value="inactive" selected="@(f.Status == "inactive")">Inactive only</option>
+            </select>
+        </div>
+        <div class="col-md-2"><button class="btn btn-outline-primary w-100"><i class="bi bi-search"></i> Search</button></div>
+    </form>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Name</th><th>Email / Phone</th><th>Role</th><th>Doctor profile / Branch</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @if (Model.Users.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center text-muted py-4">No user found.</td></tr>
+                    }
+                    @foreach (var u in Model.Users)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@u.FullName</td>
+                            <td>@u.Email<div class="small text-muted">@u.PhoneNumber</div></td>
+                            <td>
+                                @if (u.Roles.Count == 0) { <span class="badge bg-light text-danger border">No role</span> }
+                                @foreach (var r in u.Roles) { <span class="badge @AppRoles.Badge(r)">@AppRoles.DisplayName(r)</span> }
+                            </td>
+                            <td class="small">
+                                @if (u.DoctorName != null) { <div><i class="bi bi-person-badge"></i> @u.DoctorName</div> }
+                                @if (u.Branches.Count > 0) { <div><i class="bi bi-building"></i> @string.Join(", ", u.Branches)</div> }
+                            </td>
+                            <td>
+                                @if (u.IsActive) { <span class="badge bg-success">Active</span> } else { <span class="badge bg-secondary">Inactive</span> }
+                                @if (u.IsLockedOut) { <span class="badge bg-danger">Locked</span> }
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Edit" asp-route-id="@u.UserId" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> Edit</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @if (Model.Users.Count >= Model.MaxRows)
+    {
+        <p class="small text-muted mt-2">Only the newest @Model.MaxRows users are shown. Use search to find others.</p>
+    }
+</div>

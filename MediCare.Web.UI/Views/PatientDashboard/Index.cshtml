@@ -391,6 +391,18 @@
 
                     <div class="col-md-4">
                         <div class="dashboard-card">
+                            <div class="info-icon">📨</div>
+                            <h6 class="fw-bold">Referrals</h6>
+                            <p class="text-muted small mb-3">
+                                When your doctor sends you to another
+                                doctor or department, book it here.
+                            </p>
+                            <a asp-controller="PatientReferral" asp-action="Index" class="btn btn-sm btn-primary">My Referrals</a>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="dashboard-card">
                             <div class="info-icon">🤖</div>
                             <h6 class="fw-bold">Health Assistant</h6>
                             <p class="text-muted small mb-3">
@@ -410,6 +422,18 @@
                                 and print or save them as PDF.
                             </p>
                             <a asp-controller="PatientInvoice" asp-action="Index" class="btn btn-sm btn-primary">My Invoices</a>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="dashboard-card">
+                            <div class="info-icon">🛡️</div>
+                            <h6 class="fw-bold">Insurance</h6>
+                            <p class="text-muted small mb-3">
+                                Your insurance policies and the
+                                status of your claims.
+                            </p>
+                            <a asp-controller="PatientInsurance" asp-action="Index" class="btn btn-sm btn-primary">My Insurance</a>
                         </div>
                     </div>
 

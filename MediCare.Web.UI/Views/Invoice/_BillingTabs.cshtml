@@ -12,6 +12,9 @@
     <li class="nav-item"><a class="nav-link @Active("Invoice", "Index")" asp-controller="Invoice" asp-action="Index"><i class="bi bi-list-ul"></i> Invoices</a></li>
     <li class="nav-item"><a class="nav-link @Active("Payment", "Index")" asp-controller="Payment" asp-action="Index"><i class="bi bi-cash-stack"></i> Payments</a></li>
     <li class="nav-item"><a class="nav-link @Active("Payment", "Refunds")" asp-controller="Payment" asp-action="Refunds"><i class="bi bi-arrow-counterclockwise"></i> Refunds</a></li>
+    @* Insurance & Claims (Task 18) *@
+    <li class="nav-item"><a class="nav-link @Active("Insurance", "Index")@Active("Insurance", "Claim")" asp-controller="Insurance" asp-action="Index"><i class="bi bi-shield-check"></i> Insurance Claims</a></li>
+    <li class="nav-item"><a class="nav-link @Active("Insurance", "Policies")@Active("Insurance", "CreatePolicy")@Active("Insurance", "EditPolicy")" asp-controller="Insurance" asp-action="Policies"><i class="bi bi-card-checklist"></i> Policies</a></li>
     @if (approver)
     {
         <li class="nav-item"><a class="nav-link @Active("Invoice", "Approvals")" asp-controller="Invoice" asp-action="Approvals"><i class="bi bi-check2-square"></i> Discount Approvals</a></li>

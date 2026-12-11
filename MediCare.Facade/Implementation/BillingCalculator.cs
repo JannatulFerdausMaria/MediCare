@@ -120,11 +120,17 @@ public static class BillingCalculator
     {
         var successful = invoice.Payments.Where(p => p.Status == PaymentStatus.Successful).ToList();
 
-        return new InvoiceBalance
+        var balance = new InvoiceBalance
         {
             Total = invoice.TotalAmount,
             Paid = successful.Sum(p => p.Amount),
-            Refunded = successful.SelectMany(p => p.Refunds).Where(r => r.Status == RefundStatus.Completed).Sum(r => r.RefundAmount)
+            Refunded = successful.SelectMany(p => p.Refunds).Where(r => r.Status == RefundStatus.Completed).Sum(r => r.RefundAmount),
+            InsurancePaid = successful.Where(p => p.PaymentMethod == PaymentMethod.Insurance).Sum(p => p.Amount)
         };
+
+        // Task 18: an open claim holds its amount, never more than what is still outstanding.
+        balance.InsuranceHeld = Math.Min(balance.Outstanding, InsuranceCalculator.HeldAmount(invoice.InsuranceClaims));
+
+        return balance;
     }
 }

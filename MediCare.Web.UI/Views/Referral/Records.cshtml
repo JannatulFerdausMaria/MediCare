@@ -1,0 +1,122 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Facade.Models.ReferralRecords
+
+@{
+    var v = Model.View;
+    var r = v.Referral;
+    var h = Model.History;
+    var p = h.Patient;
+    ViewData["Title"] = $"Records - {p.FullName}";
+    Layout = "_PrivateLayout";
+    int? age = p.DateOfBirth is null ? null : (int)((DateTime.Today - p.DateOfBirth.Value).TotalDays / 365.25);
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+        <div>
+            <h3 class="mb-1">Patient Records <span class="small text-muted">(referral @r.ReferralNo)</span></h3>
+            <div class="fs-5">@p.FullName <span class="text-muted small">@p.PatientNo</span></div>
+            <div class="text-muted small">@p.Gender @(age.HasValue ? $"· {age} y" : "") · Blood group @(p.BloodGroup ?? "-") · @p.Phone</div>
+        </div>
+        <a asp-action="Details" asp-route-id="@r.ReferralId" class="btn btn-primary"><i class="bi bi-arrow-left"></i> Back to Referral</a>
+    </div>
+
+    <div class="alert alert-warning small">
+        <i class="bi bi-shield-lock"></i>
+        Read-only access through a referral. It ends on <strong>@r.AccessExpiresAt?.ToString("dd MMM yyyy, hh:mm tt")</strong>
+        or when the referral is completed. Every time you open this page it is written to the audit log.
+    </div>
+
+    <div class="card shadow-sm mb-4 border-primary">
+        <div class="card-header bg-white fw-semibold">Why the patient was referred · @v.FromText</div>
+        <div class="card-body">
+            <div style="white-space: pre-wrap">@r.Reason</div>
+            @if (!string.IsNullOrWhiteSpace(r.ClinicalSummary))
+            {
+                <div class="small text-muted fw-semibold mt-3">Clinical summary</div>
+                <div style="white-space: pre-wrap">@r.ClinicalSummary</div>
+            }
+        </div>
+    </div>
+
+    <partial name="_AllergyBanner" model="Model.Allergies" />
+
+    @if (!h.Visits.Any())
+    {
+        <div class="card shadow-sm"><div class="card-body text-muted">No finalized consultations yet.</div></div>
+    }
+
+    @foreach (var visit in h.Visits)
+    {
+        var c = visit.Consultation;
+        var fromThisVisit = c.ConsultationId == r.ConsultationId;
+        var rx = Model.Prescriptions.Where(x => x.ConsultationId == c.ConsultationId).ToList();
+
+        <div class="card shadow-sm mb-3 @(fromThisVisit ? "border-primary" : "")">
+            <div class="card-header bg-white d-flex flex-wrap justify-content-between gap-2">
+                <div>
+                    <span class="fw-semibold">@c.StartedAt.ToString("dd MMM yyyy, hh:mm tt")</span>
+                    · @c.Doctor?.FullName · @visit.DepartmentName · @visit.BranchName
+                </div>
+                <div>
+                    @if (c.Status == ConsultationStatus.InProgress)
+                    {
+                        <span class="badge bg-warning text-dark">In progress</span>
+                    }
+                    @if (fromThisVisit)
+                    {
+                        <span class="badge bg-primary">Referred from this visit</span>
+                    }
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-lg-7">
+                        @foreach (var type in ClinicalNoteType.All)
+                        {
+                            if (!visit.Current.TryGetValue(type, out var note)) continue;
+                            <div class="mb-2">
+                                <div class="small text-muted fw-semibold">
+                                    @ClinicalNoteType.Label(type)
+                                    @if (note.ApprovalStatus == ClinicalNoteStatus.Draft)
+                                    {
+                                        <span class="badge bg-light text-dark border">Draft</span>
+                                    }
+                                </div>
+                                <div style="white-space: pre-wrap">@note.Content</div>
+                            </div>
+                        }
+                        @if (!visit.Current.Any())
+                        {
+                            <div class="text-muted small">No notes written.</div>
+                        }
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="small text-muted fw-semibold mb-1">Vitals</div>
+                        <partial name="_VitalsTable" model="visit.Vitals" />
+                    </div>
+                    @if (rx.Any())
+                    {
+                        <div class="col-12">
+                            <div class="small text-muted fw-semibold mb-1"><i class="bi bi-capsule"></i> Prescription</div>
+                            @foreach (var p1 in rx)
+                            {
+                                <div class="border rounded p-2 mb-2">
+                                    <span class="fw-semibold">@p1.PrescriptionNo</span>
+                                    <span class="badge @PrescriptionHelper.BadgeClass(p1.Status)">@PrescriptionHelper.StatusText(p1.Status)</span>
+                                    <ol class="small mb-0 mt-1 ps-3">
+                                        @foreach (var i in p1.PrescriptionItems.OrderBy(i => i.PrescriptionItemId))
+                                        {
+                                            <li>@PrescriptionHelper.Line(i)</li>
+                                        }
+                                    </ol>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

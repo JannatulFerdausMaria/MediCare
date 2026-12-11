@@ -53,7 +53,9 @@ public sealed class AuditSaveChangesInterceptor : SaveChangesInterceptor
 
     // Used to find the branch of a row.
     private static readonly string[] BranchHints =
-        { "BranchId", "BranchDepartmentId", "DoctorBranchDepartmentId", "ScheduleSlotId", "AppointmentId" };
+        { "BranchId", "BranchDepartmentId", "DoctorBranchDepartmentId", "ScheduleSlotId", "AppointmentId",
+          "ToDoctorBranchDepartmentId", "FromDoctorBranchDepartmentId",     // Referral (Task 17)
+          "InvoiceId" };                                                    // Insurance claim (Task 18)
 
     private const int MaxValueLength = 1000;
 
@@ -294,10 +296,20 @@ public sealed class AuditSaveChangesInterceptor : SaveChangesInterceptor
             return await db.DoctorBranchDepartments.AsNoTracking()
                 .Where(x => x.DoctorBranchDepartmentId == dbdId).Select(x => (int?)x.BranchDepartment!.BranchId).FirstOrDefaultAsync(ct);
 
+        // Referral (Task 17): the branch it was sent to, else the branch it came from.
+        if ((Int(hints, "ToDoctorBranchDepartmentId") ?? Int(hints, "FromDoctorBranchDepartmentId")) is { } refAssignmentId)
+            return await db.DoctorBranchDepartments.AsNoTracking()
+                .Where(x => x.DoctorBranchDepartmentId == refAssignmentId).Select(x => (int?)x.BranchDepartment!.BranchId).FirstOrDefaultAsync(ct);
+
         if (Long(hints, "ScheduleSlotId") is { } slotId)
             return await db.ScheduleSlots.AsNoTracking()
                 .Where(x => x.ScheduleSlotId == slotId)
                 .Select(x => (int?)x.DoctorBranchDepartment.BranchDepartment!.BranchId).FirstOrDefaultAsync(ct);
+
+        // Insurance claim (Task 18): the branch of its invoice.
+        if (Long(hints, "InvoiceId") is { } invoiceId)
+            return await db.Invoices.AsNoTracking()
+                .Where(x => x.InvoiceId == invoiceId).Select(x => (int?)x.BranchId).FirstOrDefaultAsync(ct);
 
         if (Long(hints, "AppointmentId") is { } appointmentId)
             return await db.Appointments.AsNoTracking()

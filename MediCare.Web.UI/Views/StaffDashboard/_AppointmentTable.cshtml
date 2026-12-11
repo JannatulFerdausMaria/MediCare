@@ -1,0 +1,28 @@
+@model List<MediCare.DataAccess.Models.DashboardAppointmentRow>
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white fw-semibold"><i class="bi bi-calendar-check"></i> Today's appointments</div>
+    <div class="card-body p-0">
+        @if (Model.Count == 0)
+        {
+            <p class="text-muted p-3 mb-0">No open appointment for today.</p>
+        }
+        else
+        {
+            <table class="table table-hover mb-0">
+                <thead class="table-light"><tr><th>Time</th><th>No.</th><th>Patient</th><th>Doctor</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model)
+                    {
+                        <tr>
+                            <td>@DateTime.Today.Add(a.StartTime).ToString("hh:mm tt")</td>
+                            <td>@a.AppointmentNo</td>
+                            <td>@a.PatientName</td>
+                            <td>@a.DoctorName</td>
+                            <td><span class="badge @(a.Status == "Confirmed" ? "bg-success" : "bg-warning text-dark")">@a.Status</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

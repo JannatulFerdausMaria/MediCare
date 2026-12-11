@@ -43,10 +43,37 @@ builder.Services.AddIdentity<ApplicationUser, Role>(options =>
 .AddEntityFrameworkStores<ApplicationDbContext>()
 .AddDefaultTokenProviders();
 
+// Task 19: one login page for everyone; a page the role cannot open shows Access Denied.
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.LogoutPath = "/Account/Logout";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.SlidingExpiration = true;
+});
+
+// Task 19: when the Super Admin changes a role or deactivates an account, that user's login
+// is checked again within 1 minute (they must log in again and get the new menu).
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+    options.ValidationInterval = TimeSpan.FromMinutes(1));
+
+// Task 19: secure by default. Any page WITHOUT [Authorize] / [AllowAnonymous] needs a login,
+// so a new controller can never be left open by mistake. Public pages say [AllowAnonymous].
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
+
 builder.Services.AddFacade();
 
 // Every minute: unconfirmed appointment holds become Expired and the slot is freed.
 builder.Services.AddHostedService<AppointmentExpiryService>();
+
+// Task 17: open referrals past their record-access end become Expired (every 10 minutes).
+builder.Services.AddHostedService<ReferralExpiryService>();
 
 // Task 12: SMS & Email notifications (templates, sandbox sender, retry, delivery log, background job).
 // Settings: "Notifications" section in appsettings / User Secrets (optional, safe defaults).
@@ -86,7 +113,8 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapStaticAssets();
+// CSS / JS / images are public (the login page needs them too).
+app.MapStaticAssets().AllowAnonymous();
 
 app.MapControllerRoute(
     name: "default",

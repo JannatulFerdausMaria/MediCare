@@ -1,0 +1,106 @@
+@using System.Text.Json
+@model MediCare.Web.UI.Models.ReferralCreateViewModel
+
+@{
+    ViewData["Title"] = "Refer Patient";
+    Layout = "_PrivateLayout";
+
+    // Departments (one per branch-department) and doctors, for the two dropdowns.
+    var departments = Model.Targets
+        .GroupBy(t => t.BranchDepartmentId)
+        .Select(g => g.First())
+        .OrderBy(t => t.BranchName).ThenBy(t => t.DepartmentName)
+        .ToList();
+    var doctorsJson = JsonSerializer.Serialize(Model.Targets
+        .Where(t => t.DoctorId != Model.FromDoctorId)
+        .Select(t => new { a = t.AssignmentId, bd = t.BranchDepartmentId, name = t.DoctorName }));
+}
+
+<div class="container py-4" style="max-width: 900px">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h3 class="mb-1">Refer Patient</h3>
+            <div class="text-muted">
+                @Model.PatientName <span class="small">@Model.PatientNo</span> ·
+                consultation @Model.ConsultationDate.ToString("dd MMM yyyy") · @Model.FromDoctorName
+            </div>
+        </div>
+        <a asp-controller="Consultation" asp-action="Details" asp-route-id="@Model.ConsultationId" class="btn btn-outline-secondary">Back</a>
+    </div>
+
+    <div class="alert alert-info small">
+        <i class="bi bi-shield-lock"></i>
+        The referred doctor can read this patient's records for <strong>@Model.AccessDays days</strong>
+        (until @DateTime.Now.AddDays(Model.AccessDays).ToString("dd MMM yyyy")). After that the access ends by itself.
+        The patient sees the referral in their portal and can book a visit.
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <form method="post" asp-action="Create">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                <input type="hidden" asp-for="ConsultationId" />
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="ToBranchDepartmentId" class="form-label"></label>
+                        <select asp-for="ToBranchDepartmentId" class="form-select" id="bdSelect">
+                            <option value="">-- choose --</option>
+                            @foreach (var d in departments)
+                            {
+                                <option value="@d.BranchDepartmentId">@d.DepartmentName · @d.BranchName</option>
+                            }
+                        </select>
+                        <span asp-validation-for="ToBranchDepartmentId" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="ToAssignmentId" class="form-label"></label>
+                        <select asp-for="ToAssignmentId" class="form-select" id="doctorSelect" data-selected="@Model.ToAssignmentId">
+                            <option value="">Any doctor of this department</option>
+                        </select>
+                        <div class="form-text">Leave "Any doctor" to send it to the department. The first doctor there who accepts takes the patient.</div>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Reason" class="form-label"></label>
+                        <textarea asp-for="Reason" class="form-control" rows="3" placeholder="Why you refer the patient, what you want the other doctor to do"></textarea>
+                        <span asp-validation-for="Reason" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="ClinicalSummary" class="form-label"></label> <span class="text-muted small">(optional)</span>
+                        <textarea asp-for="ClinicalSummary" class="form-control" rows="5" placeholder="Findings, diagnosis so far, tests done, current medicines"></textarea>
+                        <div class="form-text">Only doctors see the reason and summary. They are never put in the patient's SMS / email.</div>
+                        <span asp-validation-for="ClinicalSummary" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i> Send Referral</button>
+                    <a asp-controller="Consultation" asp-action="Details" asp-route-id="@Model.ConsultationId" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var doctors = @Html.Raw(doctorsJson);
+        var bd = document.getElementById('bdSelect');
+        var doc = document.getElementById('doctorSelect');
+        var selected = doc.getAttribute('data-selected');
+
+        function fill() {
+            var keep = doc.value || selected;
+            while (doc.options.length > 1) doc.remove(1);
+            doctors.filter(function (d) { return String(d.bd) === bd.value; }).forEach(function (d) {
+                var o = new Option(d.name, d.a);
+                if (String(d.a) === String(keep)) o.selected = true;
+                doc.add(o);
+            });
+            selected = null;
+        }
+
+        bd.addEventListener('change', fill);
+        fill();
+    })();
+</script>

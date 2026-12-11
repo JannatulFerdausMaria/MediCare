@@ -1,0 +1,157 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.PolicyListViewModel
+
+@{
+    ViewData["Title"] = "Insurance Policies";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h3 class="mb-1">Insurance Policies</h3>
+            <p class="text-muted mb-0">
+                @if (Model.Patient is not null)
+                {
+                    <span>Policies of <b>@Model.Patient.FullName</b> (@Model.Patient.PatientNo · @Model.Patient.Phone)</span>
+                }
+                else
+                {
+                    <span>Search a patient to see or add their insurance policy.</span>
+                }
+            </p>
+        </div>
+        @if (Model.Patient is not null)
+        {
+            <div class="d-flex gap-2">
+                @if (Model.InvoiceId.HasValue)
+                {
+                    <a asp-controller="Invoice" asp-action="Details" asp-route-id="@Model.InvoiceId" asp-fragment="insurance" class="btn btn-outline-secondary"><i class="bi bi-receipt"></i> Back to invoice</a>
+                }
+                <a asp-action="CreatePolicy" asp-route-patientId="@Model.Patient.PatientId" asp-route-invoiceId="@Model.InvoiceId" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add Policy</a>
+            </div>
+        }
+    </div>
+
+    <partial name="~/Views/Invoice/_BillingTabs.cshtml" />
+    <partial name="_AppointmentAlerts" />
+
+    @if (Model.Patient is null)
+    {
+        <form method="get" asp-action="Policies" class="row g-2 mb-3">
+            <div class="col-sm-6 col-lg-4">
+                <input type="text" name="q" value="@Model.Search" class="form-control" placeholder="Patient name / no / phone, insurer, policy no" />
+            </div>
+            <div class="col-auto">
+                <select name="status" class="form-select">
+                    <option value="">All status</option>
+                    <option value="@PolicyStatus.Active" selected="@(Model.Status == PolicyStatus.Active)">Active</option>
+                    <option value="@PolicyStatus.Expired" selected="@(Model.Status == PolicyStatus.Expired)">Expired</option>
+                    <option value="@PolicyStatus.Inactive" selected="@(Model.Status == PolicyStatus.Inactive)">Inactive</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Search</button>
+                <a asp-action="Policies" class="btn btn-outline-secondary">Clear</a>
+            </div>
+        </form>
+
+        @if (Model.Patients.Any())
+        {
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-white fw-semibold">Patients</div>
+                <div class="card-body p-0">
+                    <table class="table table-sm align-middle mb-0">
+                        <tbody>
+                            @foreach (var pt in Model.Patients)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@pt.FullName</td>
+                                    <td>@pt.PatientNo</td>
+                                    <td>@pt.Phone</td>
+                                    <td class="text-end">
+                                        <a asp-action="Policies" asp-route-patientId="@pt.PatientId" class="btn btn-sm btn-outline-secondary">Policies</a>
+                                        <a asp-action="CreatePolicy" asp-route-patientId="@pt.PatientId" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg"></i> Add policy</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+        else if (Model.Search is not null)
+        {
+            <p class="small text-muted">No patient matches "@Model.Search".</p>
+        }
+    }
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white fw-semibold">Policies</div>
+        <div class="card-body p-0">
+            @if (!Model.Policies.Any())
+            {
+                <p class="text-muted p-3 mb-0">No policies found.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                @if (Model.Patient is null) { <th>Patient</th> }
+                                <th>Insurer</th><th>Policy No</th><th class="text-end">Coverage</th><th class="text-end">Limit</th>
+                                <th class="text-end">Used</th><th>Valid</th><th>Status</th><th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var v in Model.Policies)
+                            {
+                                var p = v.Policy;
+                                <tr class="@(v.DisplayStatus == PolicyStatus.Active ? "" : "text-muted")">
+                                    @if (Model.Patient is null)
+                                    {
+                                        <td><a asp-action="Policies" asp-route-patientId="@p.PatientId">@p.Patient?.FullName</a><div class="small text-muted">@p.Patient?.PatientNo</div></td>
+                                    }
+                                    <td class="fw-semibold">@p.ProviderName</td>
+                                    <td>@p.PolicyNumber</td>
+                                    <td class="text-end">@(v.CoveragePercent.HasValue ? v.CoveragePercent.Value.ToString("0.##") + "%" : "-")</td>
+                                    <td class="text-end">@(p.CoverageLimit.HasValue ? BillingHelper.Money(p.CoverageLimit.Value) : "No limit")</td>
+                                    <td class="text-end">@BillingHelper.Money(v.Used)
+                                        @if (v.Remaining.HasValue)
+                                        {
+                                            <div class="small text-muted">left @BillingHelper.Money(v.Remaining.Value)</div>
+                                        }
+                                    </td>
+                                    <td class="text-nowrap">@p.ValidFrom.ToString("dd MMM yyyy") – @p.ValidTo.ToString("dd MMM yyyy")</td>
+                                    <td><span class="badge @PolicyStatus.Badge(v.DisplayStatus)">@v.DisplayStatus</span></td>
+                                    <td class="text-end text-nowrap">
+                                        <a asp-action="EditPolicy" asp-route-id="@p.InsurancePolicyId" asp-route-invoiceId="@Model.InvoiceId" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> Edit</a>
+                                        <form method="post" asp-action="SetActive" asp-route-id="@p.InsurancePolicyId" class="d-inline">
+                                            <input type="hidden" name="patientId" value="@p.PatientId" />
+                                            @if (p.Status == PolicyStatus.Active)
+                                            {
+                                                <input type="hidden" name="active" value="false" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                                            }
+                                            else
+                                            {
+                                                <input type="hidden" name="active" value="true" />
+                                                <button type="submit" class="btn btn-sm btn-outline-success">Activate</button>
+                                            }
+                                        </form>
+                                    </td>
+                                </tr>
+                                @if (!string.IsNullOrWhiteSpace(v.Notes))
+                                {
+                                    <tr class="small text-muted"><td colspan="9" class="border-top-0 pt-0 ps-4"><i class="bi bi-chat-left-text"></i> @v.Notes</td></tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

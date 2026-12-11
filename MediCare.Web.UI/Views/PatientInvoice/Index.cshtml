@@ -1,4 +1,5 @@
 @using MediCare.Framework
+@using MediCare.Facade.Implementation
 @using MediCare.Web.UI.Infrastructure
 @model List<MediCare.Entities.Invoice>
 
@@ -33,15 +34,21 @@
                             @foreach (var inv in Model)
                             {
                                 var cancelled = inv.Status == InvoiceStatus.Cancelled;
-                                var paid = inv.Payments.Where(x => x.Status == PaymentStatus.Successful).Sum(x => x.Amount)
-                                         - inv.Payments.Where(x => x.Status == PaymentStatus.Successful).SelectMany(x => x.Refunds).Where(r => r.Status == RefundStatus.Completed).Sum(r => r.RefundAmount);
-                                var due = cancelled ? 0 : Math.Max(0, inv.TotalAmount - paid);
+                                // Task 18: same balance as the invoice screen; an open insurance claim is not "due" for the patient.
+                                var balance = BillingCalculator.Balance(inv);
+                                var due = cancelled ? 0 : balance.PatientDue;
                                 <tr class="@(cancelled ? "text-muted" : "")">
                                     <td class="fw-semibold">@inv.InvoiceNo</td>
                                     <td>@((inv.FinalizedAt ?? inv.IssuedAt).ToString("dd MMM yyyy"))</td>
                                     <td>@inv.Branch?.BranchName</td>
                                     <td class="text-end">@BillingHelper.Money(inv.TotalAmount)</td>
-                                    <td class="text-end">@BillingHelper.Money(due)</td>
+                                    <td class="text-end">
+                                        @BillingHelper.Money(due)
+                                        @if (!cancelled && balance.InsuranceHeld > 0)
+                                        {
+                                            <div class="small text-primary"><i class="bi bi-shield-check"></i> @BillingHelper.Money(balance.InsuranceHeld) with insurance</div>
+                                        }
+                                    </td>
                                     <td><span class="badge @BillingHelper.BadgeClass(inv.Status)">@InvoiceStatus.Label(inv.Status)</span></td>
                                     <td class="text-end">
                                         @if (due > 0)

@@ -6,6 +6,8 @@ namespace MediCare.Framework
     ///  Card          - POS machine at the desk. The POS slip / approval number is saved as the reference.
     ///  MobileBanking - bKash / Nagad / Rocket to the hospital number. The transaction ID is saved as the reference.
     ///  Online        - patient pays through the payment gateway (sandbox here). Confirmed only by the webhook.
+    ///  Insurance     - money from the insurance company for a claim (Task 18). Recorded only from the claim
+    ///                  screen ("Record insurer payment"), never from the desk payment form, and never refunded here.
     /// </summary>
     public static class PaymentMethod
     {
@@ -13,8 +15,9 @@ namespace MediCare.Framework
         public const string Card = "Card";
         public const string MobileBanking = "MobileBanking";
         public const string Online = "Online";
+        public const string Insurance = "Insurance";   // Task 18
 
-        public static readonly string[] All = { Cash, Card, MobileBanking, Online };
+        public static readonly string[] All = { Cash, Card, MobileBanking, Online, Insurance };
 
         // Methods the desk records by hand (money already received).
         public static readonly string[] Desk = { Cash, Card, MobileBanking };
@@ -26,6 +29,7 @@ namespace MediCare.Framework
         {
             MobileBanking => "Mobile banking",
             Online => "Online (gateway)",
+            Insurance => "Insurance claim",
             _ => method
         };
     }

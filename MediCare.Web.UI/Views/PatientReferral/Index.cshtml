@@ -1,0 +1,67 @@
+@using MediCare.Framework
+@model List<MediCare.Facade.Models.ReferralView>
+
+@{
+    ViewData["Title"] = "My Referrals";
+    Layout = "_Layout";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3>My Referrals</h3>
+            <p class="text-muted mb-0">When your doctor sends you to another doctor or department, it shows here. Book your visit before the date shown.</p>
+        </div>
+        <a asp-controller="PatientDashboard" asp-action="Index" class="btn btn-outline-secondary">Dashboard</a>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">You have no referrals.</div>
+    }
+
+    @foreach (var v in Model)
+    {
+        var r = v.Referral;
+        var bd = r.ToDoctorBranchDepartment?.BranchDepartment;
+        var open = ReferralStatus.IsOpen(v.DisplayStatus);
+        <div class="card shadow-sm mb-3 @(open ? "" : "opacity-75")">
+            <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <span class="fw-semibold">@r.ReferralNo</span>
+                    <span class="text-muted small">· @r.CreatedAt.ToString("dd MMM yyyy")</span>
+                </div>
+                <span class="badge @ReferralStatus.Badge(v.DisplayStatus)">@ReferralStatus.PatientText(v.DisplayStatus)</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-3 align-items-center">
+                    <div class="col-md-8">
+                        <div class="small text-muted">Referred by</div>
+                        <div class="mb-2">@r.FromDoctor?.FullName</div>
+                        <div class="small text-muted">Referred to</div>
+                        <div class="fw-semibold">@(r.ToDoctor?.FullName ?? "Any doctor of the department")</div>
+                        <div>@bd?.Department?.DepartmentName · @bd?.Branch?.BranchName</div>
+                        @if (open && r.AccessExpiresAt.HasValue)
+                        {
+                            <div class="small text-muted mt-2"><i class="bi bi-calendar-event"></i> Please visit before <strong>@r.AccessExpiresAt.Value.ToString("dd MMM yyyy")</strong></div>
+                        }
+                    </div>
+                    <div class="col-md-4 text-md-end">
+                        @if (open && r.ToDoctorId.HasValue && r.ToDoctorBranchDepartmentId.HasValue)
+                        {
+                            <a asp-controller="PatientAppointment" asp-action="Book" asp-route-assignmentId="@r.ToDoctorBranchDepartmentId" class="btn btn-primary">
+                                <i class="bi bi-calendar-plus"></i> Book with @r.ToDoctor?.FullName
+                            </a>
+                        }
+                        else if (open && bd is not null)
+                        {
+                            <a asp-controller="PublicDoctor" asp-action="Index" asp-route-DepartmentId="@bd.DepartmentId" asp-route-BranchId="@bd.BranchId" class="btn btn-primary">
+                                <i class="bi bi-search"></i> Find a doctor in @bd.Department?.DepartmentName
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

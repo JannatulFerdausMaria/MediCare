@@ -1,4 +1,5 @@
-﻿using MediCare.Entities;
+using MediCare.Entities;
+using MediCare.Framework;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 
@@ -6,7 +7,7 @@ namespace MediCare.Web.UI.Infrastructure;
 
 public static class IdentitySeeder
 {
-    private const string AdminRole = "SystemAdministrator";
+    private const string AdminRole = AppRoles.SystemAdministrator;
 
     public static async Task SeedRolesAsync(IServiceProvider serviceProvider)
     {
@@ -16,15 +17,10 @@ public static class IdentitySeeder
             .GetRequiredService<ILoggerFactory>()
             .CreateLogger(nameof(IdentitySeeder));
 
-        string[] roles =
-        {
-            AdminRole,
-            "BranchManager",
-            "Doctor",
-            "Receptionist",
-            "Nurse",
-            "Patient"
-        };
+        // Fixed, short role Ids (Role.Id is text, so no migration is needed):
+        // 1 = SystemAdministrator (Super Admin), 2 = BranchManager, 3 = Doctor, 4 = Receptionist,
+        // 5 = Nurse, 6 = Patient, 7 = Accountant (Task 19). A missing role is created on start-up.
+        var roles = AppRoles.RoleIds.Keys;
 
         foreach (var roleName in roles)
         {
@@ -32,7 +28,7 @@ public static class IdentitySeeder
             {
                 var role = new Role
                 {
-                    Id = Guid.NewGuid().ToString(),
+                    Id = AppRoles.RoleIds.TryGetValue(roleName, out var fixedId) ? fixedId : Guid.NewGuid().ToString(),
                     Name = roleName
                 };
 

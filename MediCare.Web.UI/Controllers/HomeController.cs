@@ -1,6 +1,7 @@
 using MediCare.Facade.Interface;
 using MediCare.Facade.Models;
 using MediCare.Web.UI.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 
@@ -8,7 +9,9 @@ namespace MediCare.Web.UI.Controllers
 {
     /// <summary>
     /// Public home page: search box, departments, featured doctors.
+    /// Task 19: public page, open without login ([AllowAnonymous] because Program.cs now needs a login by default).
     /// </summary>
+    [AllowAnonymous]
     public class HomeController : Controller
     {
         private readonly IDoctorDirectoryFacade _directoryFacade;

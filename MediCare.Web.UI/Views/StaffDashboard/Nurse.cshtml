@@ -1,0 +1,25 @@
+@using MediCare.Web.UI.Models
+@model MediCare.Facade.Models.NurseDashboardModel
+@{
+    ViewData["Title"] = "Nurse Dashboard";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid">
+    <partial name="_Header" model="Model.Scope" />
+
+    <div class="row g-4 mb-4">
+        @await Html.PartialAsync("_StatCard", new StatCardViewModel { Title = "Waiting", Value = Model.Waiting.ToString(), Icon = "bi-hourglass-split", Color = "warning", Url = Url.Action("Index", "Queue") })
+        @await Html.PartialAsync("_StatCard", new StatCardViewModel { Title = "Called now", Value = Model.Called.ToString(), Icon = "bi-megaphone", Color = "primary" })
+        @await Html.PartialAsync("_StatCard", new StatCardViewModel { Title = "Seen today", Value = Model.CompletedToday.ToString(), Icon = "bi-check2-circle", Color = "success" })
+        @await Html.PartialAsync("_StatCard", new StatCardViewModel { Title = "Open consultations", Value = Model.OpenConsultations.ToString(), Note = "Record vitals here", Icon = "bi-heart-pulse", Color = "danger", Url = Url.Action("Index", "Consultation") })
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a asp-controller="Queue" asp-action="Index" class="btn btn-primary"><i class="bi bi-people"></i> Patient queue</a>
+        <a asp-controller="Consultation" asp-action="Index" class="btn btn-outline-primary"><i class="bi bi-heart-pulse"></i> Record vitals</a>
+        <a asp-controller="PatientHistory" asp-action="Index" class="btn btn-outline-primary"><i class="bi bi-clock-history"></i> Patient history</a>
+    </div>
+
+    <partial name="_QueueTable" model="Model.NextPatients" />
+</div>

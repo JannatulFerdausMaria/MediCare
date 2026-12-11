@@ -156,8 +156,8 @@ public partial class AiAssistantFacade
 
         if (log is null || log.Purpose != AiPurpose.DoctorNoteDraft || log.ConsultationId is null)
             return AiResult.Fail("Draft not found.");
-        if (log.ApprovalStatus != AiApprovalStatus.Pending)
-            return AiResult.Fail($"This draft is already {AiApprovalStatus.Label(log.ApprovalStatus).ToLowerInvariant()}.");
+        if (LogicalStatus(log) != AiApprovalStatus.Pending)
+            return AiResult.Fail($"This draft is already {AiApprovalStatus.Label(LogicalStatus(log)).ToLowerInvariant()}.");
         if (log.UserId != userId)
             return AiResult.Fail("Only the doctor who made this draft can approve it.");
 
@@ -182,7 +182,15 @@ public partial class AiAssistantFacade
         var edited = final.Any(p => !original.TryGetValue(p.Key, out var o) || o.Trim() != p.Value)
                      || original.Any(p => p.Value.Trim().Length > 0 && !final.ContainsKey(p.Key));
 
-        log.ApprovalStatus = edited ? AiApprovalStatus.Edited : AiApprovalStatus.Approved;
+        log.ApprovalStatus = await StoredStatusAsync(edited ? AiApprovalStatus.Edited : AiApprovalStatus.Approved);
+
+        if (edited)
+        {
+            // Kept with the row, because the database may not allow a separate "edited" status.
+            var input = ReadInput(log.InputSummary);
+            input.Note = EditedNote;
+            log.InputSummary = JsonSerializer.Serialize(input, Json);
+        }
         log.ApprovedByUserId = userId;
 
         _repository.Add(new AuditLog
@@ -209,15 +217,15 @@ public partial class AiAssistantFacade
         var log = await _repository.GetForUpdateAsync(logId);
 
         if (log is null || log.Purpose != AiPurpose.DoctorNoteDraft) return AiResult.Fail("Draft not found.");
-        if (log.ApprovalStatus != AiApprovalStatus.Pending)
-            return AiResult.Fail($"This draft is already {AiApprovalStatus.Label(log.ApprovalStatus).ToLowerInvariant()}.");
+        if (LogicalStatus(log) != AiApprovalStatus.Pending)
+            return AiResult.Fail($"This draft is already {AiApprovalStatus.Label(LogicalStatus(log)).ToLowerInvariant()}.");
         if (log.UserId != userId) return AiResult.Fail("Only the doctor who made this draft can reject it.");
 
         var why = (reason ?? "").Trim();
         if (why.Length == 0) why = "Not useful";
         if (why.Length > AiRules.MaxRejectReasonLength) why = why[..AiRules.MaxRejectReasonLength];
 
-        log.ApprovalStatus = AiApprovalStatus.Rejected;
+        log.ApprovalStatus = await StoredStatusAsync(AiApprovalStatus.Rejected);
         log.ApprovedByUserId = userId;   // who decided
 
         _repository.Add(new AuditLog
@@ -361,7 +369,7 @@ public partial class AiAssistantFacade
             LogId = log.AIInteractionLogId,
             ConsultationId = log.ConsultationId ?? 0,
             UserId = log.UserId,
-            Status = log.ApprovalStatus,
+            Status = LogicalStatus(log),
             Provider = input.Provider,
             RoughText = input.Q,
             Sections = ReadSections(log.OutputContent),

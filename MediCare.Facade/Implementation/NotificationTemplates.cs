@@ -53,7 +53,12 @@ public static class NotificationTemplateRenderer
             [NotificationPlaceholder.ReceiptNo] = "MR-000012",
             [NotificationPlaceholder.Amount] = "1,000.00 BDT",
             [NotificationPlaceholder.Method] = "Cash",
-            [NotificationPlaceholder.FollowUpDate] = day.AddDays(6).ToString(NotificationRules.DateFormat)
+            [NotificationPlaceholder.FollowUpDate] = day.AddDays(6).ToString(NotificationRules.DateFormat),
+            [NotificationPlaceholder.ReferralNo] = "REF-20261208-000015",
+            [NotificationPlaceholder.FromDoctorName] = "Dr. Kamal Hossain",
+            [NotificationPlaceholder.ClaimNo] = "CLM-20261208-000004",
+            [NotificationPlaceholder.ClaimStatus] = "approved",
+            [NotificationPlaceholder.InsuranceProvider] = "Green Delta Insurance"
         };
     }
 }
@@ -117,6 +122,22 @@ public static class NotificationDefaultTemplates
             "{{HospitalName}}: Your follow-up with {{DoctorName}} is on {{FollowUpDate}}. Please book a time online or call {{BranchPhone}}."),
         new(NotificationType.FollowUpReminder, NotificationChannel.Email, "Follow-up visit on {{FollowUpDate}}",
             "Dear {{PatientName}},\n\n{{DoctorName}} ({{Department}}) asked you to come back for a follow-up on {{FollowUpDate}}.\n\nPlease book a time on the MediCare website, or call {{BranchName}} at {{BranchPhone}}." + Sign),
+
+        // ---- Referral (Task 17). Reason / clinical notes are never put in a message (private). ----
+        new(NotificationType.ReferralCreated, NotificationChannel.Sms, null,
+            "{{HospitalName}}: {{FromDoctorName}} referred you to {{DoctorName}}, {{Department}}, {{BranchName}}. Ref {{ReferralNo}}, valid until {{Date}}. Book a visit on MediCare or call {{BranchPhone}}."),
+        new(NotificationType.ReferralCreated, NotificationChannel.Email, "You have a referral: {{ReferralNo}}",
+            "Dear {{PatientName}},\n\n{{FromDoctorName}} has referred you to another doctor.\n\nReferral no: {{ReferralNo}}\nReferred to: {{DoctorName}} ({{Department}})\nBranch: {{BranchName}}\nValid until: {{Date}}\n\nLog in to MediCare and open My Referrals to book a visit, or call {{BranchPhone}}." + Sign),
+        new(NotificationType.ReferralAccepted, NotificationChannel.Sms, null,
+            "{{HospitalName}}: {{DoctorName}} ({{Department}}, {{BranchName}}) accepted your referral {{ReferralNo}}. Please book a visit before {{Date}}."),
+        new(NotificationType.ReferralAccepted, NotificationChannel.Email, "Referral accepted: {{ReferralNo}}",
+            "Dear {{PatientName}},\n\n{{DoctorName}} ({{Department}}, {{BranchName}}) has accepted your referral {{ReferralNo}}.\n\nPlease book a visit before {{Date}}: log in to MediCare and open My Referrals, or call {{BranchPhone}}." + Sign),
+
+        // ---- Insurance & Claims (Task 18): insurer approved / partly approved / rejected / paid a claim. ----
+        new(NotificationType.InsuranceClaimUpdated, NotificationChannel.Sms, null,
+            "{{HospitalName}}: Your insurance claim {{ClaimNo}} ({{InsuranceProvider}}) for invoice {{InvoiceNo}} is {{ClaimStatus}}: {{Amount}}. See My Invoices on MediCare or call {{BranchPhone}}."),
+        new(NotificationType.InsuranceClaimUpdated, NotificationChannel.Email, "Insurance claim {{ClaimNo}}: {{ClaimStatus}}",
+            "Dear {{PatientName}},\n\nYour insurance claim has an update.\n\nClaim no: {{ClaimNo}}\nInsurance: {{InsuranceProvider}}\nInvoice: {{InvoiceNo}}\nStatus: {{ClaimStatus}}\nAmount: {{Amount}}\nDate: {{Date}}\n\nLog in to MediCare and open My Insurance or My Invoices to see what is still due, or call {{BranchName}} at {{BranchPhone}}." + Sign),
     };
 
     public static DefaultTemplate? Find(string templateCode) =>

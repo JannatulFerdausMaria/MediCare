@@ -87,7 +87,8 @@ public class PatientInvoiceController : Controller
         var details = await OwnInvoiceAsync(id, patient.PatientId);
         if (details is null) return NotFound();
 
-        return View(PayModel(details, details.Balance.Outstanding, null));
+        // Task 18: an open insurance claim holds its part; the patient pays only their share.
+        return View(PayModel(details, details.Balance.PatientDue, null));
     }
 
     // POST /patient/invoices/5/pay   -> the payment gateway page
