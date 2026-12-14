@@ -1,0 +1,41 @@
+@{
+    ViewData["Title"] = "Verify Email";
+    Layout = "_Layout";
+    var verified = ViewData["Verified"] as bool? == true;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-5">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4 text-center">
+                    @if (verified)
+                    {
+                        <div class="display-5 text-success mb-3"><i class="bi bi-patch-check"></i></div>
+                        <h3 class="mb-3">Email verified</h3>
+                        <p class="text-muted">Thank you. Your email address is now verified.</p>
+                    }
+                    else
+                    {
+                        <div class="display-5 text-danger mb-3"><i class="bi bi-x-octagon"></i></div>
+                        <h3 class="mb-3">Link not valid</h3>
+                        <p class="text-muted">
+                            This link is too old or not complete.
+                            Log in and click <strong>Send link again</strong> on your dashboard.
+                        </p>
+                    }
+
+                    @if (signedIn)
+                    {
+                        <a asp-action="RedirectToDashboard" class="btn btn-primary mt-3">Go to my dashboard</a>
+                    }
+                    else
+                    {
+                        <a asp-action="Login" class="btn btn-primary mt-3">Login</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -26,15 +26,18 @@ public class UserManagementController : Controller
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IUserManagementFacade _facade;
     private readonly IAuditLogFacade _audit;
+    private readonly AccountSecurityHelper _security;
 
     public UserManagementController(
         UserManager<ApplicationUser> userManager,
         IUserManagementFacade facade,
-        IAuditLogFacade audit)
+        IAuditLogFacade audit,
+        AccountSecurityHelper security)
     {
         _userManager = userManager;
         _facade = facade;
         _audit = audit;
+        _security = security;
     }
 
     // GET /admin/users
@@ -123,6 +126,9 @@ public class UserManagementController : Controller
             return View(model);
         }
 
+        // Task 20: the password typed here is temporary. At first login the user must choose their own.
+        await _security.SetMustChangePasswordAsync(user);
+
         if (model.Role == AppRoles.Doctor)
             await _facade.SetDoctorLinkAsync(user.Id, model.DoctorId);
 
@@ -140,7 +146,8 @@ public class UserManagementController : Controller
 
         TempData["SuccessMessage"] =
             $"{AppRoles.DisplayName(model.Role)} account created for {user.FullName}. " +
-            "Give them the email and temporary password; they log in from the same login page.";
+            "Give them the email and temporary password; they log in from the same login page " +
+            "and must choose their own password at first login.";
 
         return RedirectToAction(nameof(Edit), new { id = user.Id });
     }
@@ -305,10 +312,18 @@ public class UserManagementController : Controller
         await _userManager.SetLockoutEndDateAsync(user, null);
         await _userManager.ResetAccessFailedCountAsync(user);
 
+        // Task 20: the admin knows this password, so the user must change it at next login
+        // (not when the Super Admin sets their own password here).
+        var isSelf = user.Id == Me();
+        if (!isSelf)
+            await _security.SetMustChangePasswordAsync(user);
+
         // The password itself is never written to the log.
         await AuditAsync(UserAudit.PasswordReset, user.Id, new { user.Email });
 
-        TempData["SuccessMessage"] = "Password changed. Give the new password to the user privately.";
+        TempData["SuccessMessage"] = isSelf
+            ? "Password changed."
+            : "Password changed. Give the new password to the user privately. They must choose their own password at next login.";
         return RedirectToAction(nameof(Edit), new { id });
     }
 

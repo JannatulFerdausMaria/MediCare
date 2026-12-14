@@ -198,14 +198,23 @@
                                   class="text-danger small"></span>
                         </div>
 
-                        <div class="form-check mb-4">
-                            <input asp-for="RememberMe"
-                                   class="form-check-input" />
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <div class="form-check m-0">
+                                <input asp-for="RememberMe"
+                                       class="form-check-input" />
 
-                            <label asp-for="RememberMe"
-                                   class="form-check-label">
-                                Remember Me
-                            </label>
+                                <label asp-for="RememberMe"
+                                       class="form-check-label">
+                                    Remember Me
+                                </label>
+                            </div>
+
+                            @* Task 20 *@
+                            <a asp-controller="Account"
+                               asp-action="ForgotPassword"
+                               class="small">
+                                Forgot password?
+                            </a>
                         </div>
 
                         <button type="submit"

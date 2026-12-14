@@ -17,17 +17,20 @@ public class AccountController : Controller
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly ApplicationDbContext _context;
     private readonly IAuditLogFacade _audit;
+    private readonly AccountSecurityHelper _security;
 
     public AccountController(
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
         ApplicationDbContext context,
-        IAuditLogFacade audit)
+        IAuditLogFacade audit,
+        AccountSecurityHelper security)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _context = context;
         _audit = audit;
+        _security = security;
     }
 
     // Display the login page.
@@ -84,6 +87,13 @@ public class AccountController : Controller
         if (result.Succeeded)
         {
             await AuditAsync(user.Id, AuditAction.Login, user.Id, new { model.Email, model.RememberMe });
+
+            // Task 20: temporary password from the Super Admin -> choose an own password first.
+            if (await HasMustChangeClaimAsync(user))
+            {
+                TempData["InfoMessage"] = "Please choose your own password before you continue.";
+                return RedirectToAction(nameof(ChangePassword));
+            }
 
             if (!string.IsNullOrWhiteSpace(returnUrl) &&
                 Url.IsLocalUrl(returnUrl))
@@ -215,17 +225,24 @@ public class AccountController : Controller
         await AuditAsync(user.Id, AuditAction.Registered, patient.PatientId.ToString(),
             new { patient.PatientNo, patient.FullName, model.Email, Source = "Public registration" }, nameof(Patient));
 
+        // Task 20 (FR-01): send the "verify your email" link. Registration works even if the email fails;
+        // the patient can ask for a new link from the dashboard.
+        var verifySent = await SendVerificationAsync(user);
+        var verifyText = verifySent
+            ? " We sent a link to your email. Please open it to verify your email."
+            : string.Empty;
+
         // Came from the public website (a doctor/time was picked): sign in and
         // continue the booking straight away.
         if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
         {
             await _signInManager.SignInAsync(user, isPersistent: false);
-            TempData["SuccessMessage"] = "Registration successful. Now confirm your booking.";
+            TempData["SuccessMessage"] = "Registration successful. Now confirm your booking." + verifyText;
             return Redirect(returnUrl);
         }
 
         TempData["SuccessMessage"] =
-            "Registration successful. Please log in.";
+            "Registration successful. Please log in." + verifyText;
 
         return RedirectToAction(nameof(Login));
     }
@@ -265,6 +282,239 @@ public class AccountController : Controller
     {
         return View();
     }
+
+    // =====================================================================
+    // Task 20: Forgot password / Reset password / Change password / Verify email
+    // =====================================================================
+
+    // GET /Account/ForgotPassword
+    [AllowAnonymous]
+    [HttpGet]
+    public IActionResult ForgotPassword()
+    {
+        return View(new ForgotPasswordViewModel());
+    }
+
+    // POST /Account/ForgotPassword
+    // The answer is always the same, so nobody can find out which emails have an account.
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model)
+    {
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var user = await _userManager.FindByEmailAsync(model.Email.Trim());
+
+        if (user != null && user.IsActive)
+        {
+            var sent = await _security.SendPasswordResetAsync(user,
+                code => Url.Action(nameof(ResetPassword), "Account", new { code }, Request.Scheme)!);
+
+            if (sent)
+                await AuditAsync(user.Id, AccountAudit.PasswordResetRequested, user.Id, new { user.Email });
+        }
+        else
+        {
+            await AuditAsync(user?.Id, AccountAudit.PasswordResetRequested, user?.Id,
+                new { Email = model.Email.Trim(), Result = user == null ? "Unknown email (no email sent)" : "Inactive account (no email sent)" });
+        }
+
+        return RedirectToAction(nameof(ForgotPasswordSent));
+    }
+
+    // GET /Account/ForgotPasswordSent
+    [AllowAnonymous]
+    [HttpGet]
+    public IActionResult ForgotPasswordSent()
+    {
+        return View();
+    }
+
+    // GET /Account/ResetPassword?code=...   (the link in the email)
+    [AllowAnonymous]
+    [HttpGet]
+    public IActionResult ResetPassword(string? code)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            TempData["ErrorMessage"] = "This reset link is not complete. Please ask for a new one.";
+            return RedirectToAction(nameof(ForgotPassword));
+        }
+
+        return View(new ResetPasswordViewModel { Token = code });
+    }
+
+    // POST /Account/ResetPassword
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
+    {
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var user = await _userManager.FindByEmailAsync(model.Email.Trim());
+        var token = AccountSecurityHelper.Decode(model.Token);
+
+        // Wrong email, inactive account or a broken link: one message for all (no hints).
+        if (user == null || !user.IsActive || token == null)
+        {
+            ModelState.AddModelError(string.Empty, "This link is not valid for this email. Please ask for a new link.");
+            return View(model);
+        }
+
+        var result = await _userManager.ResetPasswordAsync(user, token, model.Password);
+
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError(string.Empty, error.Code == "InvalidToken"
+                    ? "This link is not valid any more (too old, already used, or for another email). Please ask for a new link."
+                    : error.Description);
+            }
+
+            return View(model);
+        }
+
+        // A new password also unlocks the account. The link came by email, so the email is proven too.
+        await _userManager.SetLockoutEndDateAsync(user, null);
+        await _userManager.ResetAccessFailedCountAsync(user);
+        await _security.ClearMustChangePasswordAsync(user);
+
+        if (!user.EmailConfirmed)
+        {
+            user.EmailConfirmed = true;
+            await _userManager.UpdateAsync(user);
+        }
+
+        await AuditAsync(user.Id, AccountAudit.PasswordResetDone, user.Id, new { user.Email });
+
+        TempData["SuccessMessage"] = "Your password is changed. Please log in with the new password.";
+        return RedirectToAction(nameof(Login));
+    }
+
+    // GET /Account/ChangePassword   (any signed-in user)
+    [Authorize]
+    [HttpGet]
+    public async Task<IActionResult> ChangePassword()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null) return RedirectToAction(nameof(Login));
+
+        return View(new ChangePasswordViewModel { IsRequired = await HasMustChangeClaimAsync(user) });
+    }
+
+    // POST /Account/ChangePassword
+    [Authorize]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null) return RedirectToAction(nameof(Login));
+
+        model.IsRequired = await HasMustChangeClaimAsync(user);
+
+        if (ModelState.IsValid && model.NewPassword == model.CurrentPassword)
+            ModelState.AddModelError(nameof(model.NewPassword), "The new password must be different from the current one.");
+
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var result = await _userManager.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
+
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError(error.Code == "PasswordMismatch" ? nameof(model.CurrentPassword) : string.Empty,
+                    error.Code == "PasswordMismatch" ? "Current password is not correct." : error.Description);
+            }
+
+            return View(model);
+        }
+
+        await _security.ClearMustChangePasswordAsync(user);
+
+        // New login cookie (without the "must change" mark). Other browsers are signed out within a minute.
+        await _signInManager.RefreshSignInAsync(user);
+
+        await AuditAsync(user.Id, AccountAudit.PasswordChanged, user.Id, new { user.Email, WasTemporary = model.IsRequired });
+
+        TempData["SuccessMessage"] = "Your password is changed.";
+        return await RedirectToRoleDashboardAsync(user);
+    }
+
+    // GET /Account/ConfirmEmail?userId=...&code=...   (the link in the email)
+    [AllowAnonymous]
+    [HttpGet]
+    public async Task<IActionResult> ConfirmEmail(string? userId, string? code)
+    {
+        var user = string.IsNullOrWhiteSpace(userId) ? null : await _userManager.FindByIdAsync(userId);
+        var token = AccountSecurityHelper.Decode(code);
+
+        if (user == null || token == null)
+        {
+            ViewData["Verified"] = false;
+            return View();
+        }
+
+        if (user.EmailConfirmed)
+        {
+            ViewData["Verified"] = true;
+            return View();
+        }
+
+        var result = await _userManager.ConfirmEmailAsync(user, token);
+        ViewData["Verified"] = result.Succeeded;
+
+        if (result.Succeeded)
+            await AuditAsync(user.Id, AccountAudit.EmailVerified, user.Id, new { user.Email });
+
+        return View();
+    }
+
+    // POST /Account/ResendVerification   (button on the patient dashboard)
+    [Authorize]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResendVerification()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null) return RedirectToAction(nameof(Login));
+
+        if (user.EmailConfirmed)
+        {
+            TempData["SuccessMessage"] = "Your email is already verified.";
+        }
+        else if (await SendVerificationAsync(user))
+        {
+            TempData["SuccessMessage"] = $"We sent a new link to {user.Email}. Please open it.";
+        }
+        else
+        {
+            TempData["ErrorMessage"] = $"Could not send the email now. Please wait {AccountSecurity.ResendWaitSeconds} seconds and try again.";
+        }
+
+        return await RedirectToRoleDashboardAsync(user);
+    }
+
+    private async Task<bool> SendVerificationAsync(ApplicationUser user)
+    {
+        var sent = await _security.SendEmailVerificationAsync(user,
+            code => Url.Action(nameof(ConfirmEmail), "Account", new { userId = user.Id, code }, Request.Scheme)!);
+
+        if (sent)
+            await AuditAsync(user.Id, AccountAudit.EmailVerificationSent, user.Id, new { user.Email });
+
+        return sent;
+    }
+
+    private async Task<bool> HasMustChangeClaimAsync(ApplicationUser user) =>
+        (await _userManager.GetClaimsAsync(user)).Any(c => c.Type == AccountSecurity.MustChangePasswordClaim);
 
     // Decide the dashboard from the user's assigned roles (Task 19: one dashboard per role).
     // Priority when a user has more than one role: Super Admin > Branch Manager > Doctor > Nurse

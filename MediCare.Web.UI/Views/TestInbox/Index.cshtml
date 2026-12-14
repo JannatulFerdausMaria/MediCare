@@ -1,0 +1,36 @@
+@model List<MediCare.Web.UI.Controllers.TestInboxEmail>
+@{
+    ViewData["Title"] = "Test Inbox";
+    Layout = "_Layout";
+    var to = ViewData["To"] as string;
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h3 class="mb-0"><i class="bi bi-inbox"></i> Test Inbox</h3>
+            <small class="text-muted">Development only. Emails are not really sent; they are shown here. Newest first.</small>
+        </div>
+        <form method="get" class="d-flex gap-2">
+            <input name="to" value="@to" class="form-control form-control-sm" placeholder="Filter by email" />
+            <button class="btn btn-sm btn-outline-primary">Filter</button>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-clockwise"></i> Refresh</a>
+        </form>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="alert alert-info">No email yet. Register a patient or use "Forgot password?", then press Refresh.</div>
+    }
+
+    @foreach (var email in Model)
+    {
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-header bg-white d-flex flex-wrap justify-content-between gap-2">
+                <span class="fw-semibold">@email.Subject</span>
+                <small class="text-muted">To: @email.To · @email.SavedAt.ToString("dd MMM yyyy hh:mm:ss tt")</small>
+            </div>
+            <div class="card-body" style="white-space: pre-wrap;">@foreach (var part in email.Parts()) { if (part.IsLink) { <a href="@part.Text" class="btn btn-primary btn-sm my-1"><i class="bi bi-box-arrow-up-right"></i> Open this link</a> } else { @part.Text } }</div>
+        </div>
+    }
+</div>

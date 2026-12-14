@@ -157,6 +157,10 @@
                                 </li>
                             }
                             <li class="nav-item">
+                                <a class="nav-link @Active("Account", "ChangePassword")" asp-controller="Account" asp-action="ChangePassword"
+                                   title="Change password"><i class="bi bi-key"></i><span class="d-lg-none"> Change Password</span></a>
+                            </li>
+                            <li class="nav-item">
                                 <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
                                     @Html.AntiForgeryToken()
                                     <button type="submit" class="btn btn-outline-secondary btn-sm">

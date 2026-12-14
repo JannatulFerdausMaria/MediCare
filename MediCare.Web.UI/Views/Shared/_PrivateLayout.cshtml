@@ -558,6 +558,12 @@
 
         <div class="menu-title">Account</div>
 
+        @* Task 20 *@
+        <a asp-controller="Account" asp-action="ChangePassword" class="@ActiveClass("Account")">
+            <i class="bi bi-key"></i>
+            <span>Change Password</span>
+        </a>
+
         <form asp-controller="Account"
               asp-action="Logout"
               method="post"

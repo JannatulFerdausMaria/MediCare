@@ -1,0 +1,52 @@
+@using MediCare.Entities
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.Extensions.Hosting
+@inject UserManager<ApplicationUser> UserManager
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
+@*
+    Task 20 (FR-01): shown on the patient dashboard while the email is not verified,
+    with a button to send the verify link again. Also shows the result message of that button.
+*@
+@{
+    var account = await UserManager.GetUserAsync(User);
+}
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show mb-4">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show mb-4">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (account != null && !account.EmailConfirmed && !string.IsNullOrWhiteSpace(account.Email))
+{
+    <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <span>
+            <i class="bi bi-envelope-exclamation"></i>
+            Your email <strong>@account.Email</strong> is not verified yet. Please open the link we emailed you.
+        </span>
+        <div class="d-flex gap-2">
+            @if (Env.IsDevelopment())
+            {
+                @* Development only: no real email, the Test Inbox shows it. *@
+                <a asp-controller="TestInbox" asp-action="Index" asp-route-to="@account.Email" class="btn btn-sm btn-outline-dark">
+                    <i class="bi bi-inbox"></i> Open Test Inbox
+                </a>
+            }
+            <form asp-controller="Account" asp-action="ResendVerification" method="post" class="m-0">
+                <button type="submit" class="btn btn-sm btn-warning">
+                    <i class="bi bi-send"></i> Send link again
+                </button>
+            </form>
+        </div>
+    </div>
+}

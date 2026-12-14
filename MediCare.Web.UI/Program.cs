@@ -10,7 +10,9 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllersWithViews();
+// Task 20: a user with a temporary password is sent to "Change password" first.
+builder.Services.AddControllersWithViews(options =>
+    options.Filters.Add<MustChangePasswordFilter>());
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException(
@@ -42,6 +44,14 @@ builder.Services.AddIdentity<ApplicationUser, Role>(options =>
 })
 .AddEntityFrameworkStores<ApplicationDbContext>()
 .AddDefaultTokenProviders();
+
+// Task 20: reset-password and verify-email links in emails work for 2 hours only.
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
+    options.TokenLifespan = TimeSpan.FromHours(MediCare.Framework.AccountSecurity.LinkValidHours));
+
+// Task 20: forgot password, reset password, change password, verify email.
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<AccountSecurityHelper>();
 
 // Task 19: one login page for everyone; a page the role cannot open shows Access Denied.
 builder.Services.ConfigureApplicationCookie(options =>
