@@ -13,8 +13,10 @@ namespace MediCare.Web.UI.Controllers;
 /// <summary>
 /// Doctor / Nurse queue screen (FR-23): call next, call out of order, skip, recall, done.
 /// URL: /staff/queue
+/// Task 22 (FR-03): Branch Manager / Nurse see only the queues of their branches.
 /// </summary>
 [Authorize(Roles = AppRoles.QueueCaller)]
+[BranchGuard(BranchRecord.QueueToken)]
 [Route(UrlRewrite.StaffUrl.Queue)]
 public class QueueController : Controller
 {
@@ -37,7 +39,8 @@ public class QueueController : Controller
     public async Task<IActionResult> Index(int? assignmentId)
     {
         var assignments = await QueueHelper.QueueAssignmentListAsync(
-            _assignmentFacade, _userManager.GetUserId(User), IsDoctorOnly(), assignmentId);
+            _assignmentFacade, _userManager.GetUserId(User), IsDoctorOnly(), assignmentId,
+            await HttpContext.BranchScopeAsync());
 
         // A doctor with only one assignment goes straight to it.
         if (!assignmentId.HasValue && assignments.Count == 1)
@@ -135,7 +138,8 @@ public class QueueController : Controller
     private async Task<bool> CanUseAsync(int assignmentId)
     {
         var list = await QueueHelper.QueueAssignmentListAsync(
-            _assignmentFacade, _userManager.GetUserId(User), IsDoctorOnly(), null);
+            _assignmentFacade, _userManager.GetUserId(User), IsDoctorOnly(), null,
+            await HttpContext.BranchScopeAsync());
 
         return list.Any(x => x.Value == assignmentId.ToString());
     }

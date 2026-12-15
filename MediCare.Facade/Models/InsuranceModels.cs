@@ -25,6 +25,8 @@ public class InsuranceResult
 /// Who is working on claims, and which branches they may see.
 ///  System Administrator / Receptionist - all branches (same as the invoice screens).
 ///  Branch Manager (not Admin)          - only claims of invoices of their branches (UserBranch).
+/// Task 22 (FR-03): the web screens now set the scope from the user's BranchScope
+/// (Receptionist / Accountant with branches are limited to their branches too).
 /// </summary>
 public class InsuranceViewer
 {
@@ -34,7 +36,8 @@ public class InsuranceViewer
     public bool IsReceptionist { get; set; }
     public List<int> BranchIds { get; set; } = new();
 
-    public bool IsBranchScoped => IsBranchManager && !IsAdmin && !IsReceptionist;
+    // Set by GetViewerAsync (old rule) and again by the web layer from the user's BranchScope (Task 22).
+    public bool IsBranchScoped { get; set; }
 
     // null = all branches.
     public IReadOnlyCollection<int>? Branches => IsBranchScoped ? BranchIds : null;

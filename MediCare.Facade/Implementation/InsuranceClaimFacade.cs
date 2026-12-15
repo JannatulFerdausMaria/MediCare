@@ -65,7 +65,8 @@ public class InsuranceClaimFacade : IInsuranceClaimFacade
             User = user,
             IsAdmin = isAdmin,
             IsBranchManager = isBranchManager,
-            IsReceptionist = isReceptionist
+            IsReceptionist = isReceptionist,
+            IsBranchScoped = isBranchManager && !isAdmin && !isReceptionist
         };
 
         if (viewer.IsBranchScoped)

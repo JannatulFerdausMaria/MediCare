@@ -300,9 +300,11 @@ public class InsuranceController : Controller
     private BillingUser Me()
         => BillingHelper.ToBillingUser(User, _userManager.GetUserId(User)!, HttpContext.Connection.RemoteIpAddress?.ToString());
 
+    // Task 22 (FR-03): every desk role is limited to the branches given to it (UserBranch).
     private Task<InsuranceViewer> ViewerAsync()
         => _claimFacade.GetViewerAsync(Me(), User.IsInRole(AppRoles.SystemAdministrator),
-                                       User.IsInRole(AppRoles.BranchManager), User.IsInRole(AppRoles.Receptionist));
+                                       User.IsInRole(AppRoles.BranchManager), User.IsInRole(AppRoles.Receptionist))
+                       .WithBranchScopeAsync(HttpContext);
 
     private IActionResult Back(InsuranceResult result, long id)
     {

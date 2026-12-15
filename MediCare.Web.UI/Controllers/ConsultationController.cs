@@ -2,6 +2,7 @@ using MediCare.Entities;
 using MediCare.Facade.Interface;
 using MediCare.Facade.Models;
 using MediCare.Framework;
+using MediCare.Web.UI.Infrastructure;
 using MediCare.Web.UI.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -14,8 +15,11 @@ namespace MediCare.Web.UI.Controllers;
 /// diagnosis, plan, finalize, and versioned amendment after finalize.
 /// URL: /staff/consultations
 /// Doctor / Admin write notes. Nurse records vitals and reads.
+/// Task 22 (FR-03): staff with branches (UserBranch) see only consultations of their branches.
 /// </summary>
 [Authorize(Roles = AppRoles.ClinicalTeam)]
+[BranchGuard(BranchRecord.Consultation)]
+[BranchGuard(BranchRecord.QueueToken, "queueTokenId")]
 [Route(UrlRewrite.StaffUrl.Consultations)]
 public class ConsultationController : Controller
 {
@@ -50,6 +54,7 @@ public class ConsultationController : Controller
         };
 
         model.Items = await _consultationFacade.SearchAsync(model.Date, model.Status, await OwnDoctorFilterAsync());
+        model.Items = await HttpContext.FilterByBranchAsync(BranchRecord.Consultation, model.Items, c => c.ConsultationId);
         return View(model);
     }
 

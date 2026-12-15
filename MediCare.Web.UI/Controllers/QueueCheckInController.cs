@@ -1,5 +1,6 @@
 using MediCare.Entities;
 using MediCare.Facade.Interface;
+using MediCare.Facade.Models;
 using MediCare.Framework;
 using MediCare.Web.UI.Infrastructure;
 using MediCare.Web.UI.Models;
@@ -14,8 +15,12 @@ namespace MediCare.Web.UI.Controllers;
 /// check in today's confirmed appointments, give walk-in tokens, register walk-in patients,
 /// cancel a token, print a token slip.
 /// URL: /staff/check-in
+/// Task 22 (FR-03): Branch Manager / Receptionist work only on their branches' doctors, appointments and tokens.
 /// </summary>
 [Authorize(Roles = AppRoles.QueueDesk)]
+[BranchGuard(BranchRecord.Assignment, "assignmentId")]
+[BranchGuard(BranchRecord.Appointment, "appointmentId")]
+[BranchGuard(BranchRecord.QueueToken)]
 [Route(UrlRewrite.StaffUrl.CheckIn)]
 public class QueueCheckInController : Controller
 {
@@ -46,15 +51,19 @@ public class QueueCheckInController : Controller
         // Online holds that ran out should not appear as "confirm first".
         await _appointmentFacade.ExpireOverdueHoldsAsync();
 
+        var rows = await _queueFacade.GetCheckInListAsync(DateTime.Today, assignmentId);
+        var walkIns = await _queueFacade.GetWalkInsAsync(DateTime.Today, assignmentId);
+
         var model = new CheckInViewModel
         {
             Date = DateTime.Today,
             AssignmentId = assignmentId,
-            Rows = await _queueFacade.GetCheckInListAsync(DateTime.Today, assignmentId),
-            WalkIns = await _queueFacade.GetWalkInsAsync(DateTime.Today, assignmentId)
+            Rows = await HttpContext.FilterByBranchAsync(BranchRecord.Appointment, rows, r => r.Appointment.AppointmentId),
+            WalkIns = await HttpContext.FilterByBranchAsync(BranchRecord.Assignment, walkIns, t => t.DoctorBranchDepartmentId)
         };
 
-        ViewBag.Assignments = await AppointmentHelper.AssignmentListAsync(_assignmentFacade, assignmentId);
+        ViewBag.Assignments = await AppointmentHelper.AssignmentListAsync(_assignmentFacade, assignmentId,
+                                                                          await HttpContext.BranchScopeAsync());
         return View(model);
     }
 
@@ -98,7 +107,8 @@ public class QueueCheckInController : Controller
             model.Matches = await _patientFacade.SearchAsync(model.Search);
         }
 
-        ViewBag.Assignments = await AppointmentHelper.AssignmentListAsync(_assignmentFacade, assignmentId);
+        ViewBag.Assignments = await AppointmentHelper.AssignmentListAsync(_assignmentFacade, assignmentId,
+                                                                          await HttpContext.BranchScopeAsync());
         return View(model);
     }
 

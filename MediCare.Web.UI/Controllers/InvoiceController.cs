@@ -16,8 +16,12 @@ namespace MediCare.Web.UI.Controllers;
 /// finalize (locked), print, cancel with a reason.
 /// URL: /staff/invoices
 /// Receptionist / Branch Manager / Admin. Discount approval and cancelling a finalized invoice: Branch Manager / Admin.
+/// Task 22 (FR-03): staff with branches (UserBranch) see and change only invoices of their branches.
 /// </summary>
 [Authorize(Roles = AppRoles.BillingDesk)]
+[BranchGuard(BranchRecord.Invoice)]
+[BranchGuard(BranchRecord.Appointment, "appointmentId")]
+[BranchGuard(BranchRecord.BranchService, "branchServiceId")]
 [Route(UrlRewrite.StaffUrl.Invoices)]
 public class InvoiceController : Controller
 {
@@ -48,7 +52,10 @@ public class InvoiceController : Controller
             Search = string.IsNullOrWhiteSpace(q) ? null : q.Trim()
         };
 
-        model.Items = await _invoiceFacade.SearchAsync(model.Date, model.Status, model.Search, null);
+        var scope = await HttpContext.BranchScopeAsync();
+        model.Items = (await _invoiceFacade.SearchAsync(model.Date, model.Status, model.Search, null))
+            .Where(i => scope.CanSee(i.BranchId))
+            .ToList();
         return View(model);
     }
 
@@ -57,7 +64,8 @@ public class InvoiceController : Controller
     public async Task<IActionResult> ToBill(DateTime? date)
     {
         var model = new ToBillViewModel { Date = (date ?? DateTime.Today).Date };
-        model.Appointments = await _invoiceFacade.GetAppointmentsToBillAsync(model.Date, null);
+        model.Appointments = await HttpContext.FilterByBranchAsync(BranchRecord.Appointment,
+            await _invoiceFacade.GetAppointmentsToBillAsync(model.Date, null), a => a.AppointmentId);
         return View(model);
     }
 
@@ -67,7 +75,10 @@ public class InvoiceController : Controller
     public async Task<IActionResult> Approvals()
     {
         var model = new InvoiceListViewModel { Status = InvoiceStatus.PendingApproval };
-        model.Items = await _invoiceFacade.SearchAsync(null, InvoiceStatus.PendingApproval, null, null);
+        var scope = await HttpContext.BranchScopeAsync();
+        model.Items = (await _invoiceFacade.SearchAsync(null, InvoiceStatus.PendingApproval, null, null))
+            .Where(i => scope.CanSee(i.BranchId))
+            .ToList();
         return View(model);
     }
 
@@ -233,7 +244,8 @@ public class InvoiceController : Controller
         {
             insurance = await _claimFacade.GetInvoiceInsuranceAsync(details);
             var viewer = await _claimFacade.GetViewerAsync(me, User.IsInRole(AppRoles.SystemAdministrator),
-                                                           User.IsInRole(AppRoles.BranchManager), User.IsInRole(AppRoles.Receptionist));
+                                                           User.IsInRole(AppRoles.BranchManager), User.IsInRole(AppRoles.Receptionist))
+                                           .WithBranchScopeAsync(HttpContext);
             canUseInsurance = viewer.CanSee(details.Invoice.BranchId);
         }
 

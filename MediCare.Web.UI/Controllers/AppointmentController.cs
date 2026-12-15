@@ -1,5 +1,6 @@
 using MediCare.Entities;
 using MediCare.Facade.Interface;
+using MediCare.Facade.Models;
 using MediCare.Framework;
 using MediCare.Web.UI.Infrastructure;
 using MediCare.Web.UI.Models;
@@ -13,8 +14,12 @@ namespace MediCare.Web.UI.Controllers;
 /// Staff side of the appointment module (Admin, Branch Manager, Receptionist):
 /// list, book for a patient, confirm, cancel, reschedule, status history.
 /// URL: /admin/appointments
+/// Task 22 (FR-03): Branch Manager / Receptionist see and change only appointments of their branches.
 /// </summary>
 [Authorize(Roles = AppRoles.AppointmentDesk)]
+[BranchGuard(BranchRecord.Appointment)]
+[BranchGuard(BranchRecord.Assignment, "assignmentId")]
+[BranchGuard(BranchRecord.ScheduleSlot, "scheduleSlotId")]
 [Route(UrlRewrite.AdminUrl.Appointments)]
 public class AppointmentController : Controller
 {
@@ -42,8 +47,10 @@ public class AppointmentController : Controller
         await _appointmentFacade.ExpireOverdueHoldsAsync();
 
         var list = await _appointmentFacade.SearchAsync(null, date, status, assignmentId);
+        list = await HttpContext.FilterByBranchAsync(BranchRecord.Appointment, list, a => a.AppointmentId);
 
-        ViewBag.Assignments = await AppointmentHelper.AssignmentListAsync(_assignmentFacade, assignmentId);
+        ViewBag.Assignments = await AppointmentHelper.AssignmentListAsync(_assignmentFacade, assignmentId,
+                                                                          await HttpContext.BranchScopeAsync());
         ViewBag.Date = date?.ToString("yyyy-MM-dd");
         ViewBag.Status = status ?? "";
 
@@ -187,7 +194,8 @@ public class AppointmentController : Controller
 
     private async Task LoadSlotsAsync(AppointmentBookViewModel model, string postUrl)
     {
-        var assignments = await AppointmentHelper.AssignmentListAsync(_assignmentFacade, model.AssignmentId);
+        var assignments = await AppointmentHelper.AssignmentListAsync(_assignmentFacade, model.AssignmentId,
+                                                                      await HttpContext.BranchScopeAsync());
         ViewBag.Assignments = assignments;
 
         if (model.AssignmentId.HasValue)

@@ -1,6 +1,8 @@
 using MediCare.Entities;
 using MediCare.Facade.Interface;
+using MediCare.Facade.Models;
 using MediCare.Framework;
+using MediCare.Web.UI.Infrastructure;
 using MediCare.Web.UI.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,6 +18,9 @@ namespace MediCare.Web.UI.Controllers;
 /// </summary>
 [Authorize(Roles = AppRoles.BillingApprover)]
 [Route(UrlRewrite.AdminUrl.ServicePrices)]
+// Task 22 (FR-03): a Branch Manager edits the price list of their own branches only.
+[BranchGuard(BranchRecord.BranchService)]
+[BranchGuard(BranchRecord.Branch, "branchId")]
 public class ServicePriceController : Controller
 {
     private readonly IBranchServiceFacade _serviceFacade;
@@ -37,6 +42,9 @@ public class ServicePriceController : Controller
             Branches = await BranchListAsync(branchId),
             Items = await _serviceFacade.GetListAsync(branchId)
         };
+
+        var scope = await HttpContext.BranchScopeAsync();
+        model.Items = model.Items.Where(x => scope.CanSee(x.BranchId)).ToList();
 
         return View(model);
     }
@@ -104,6 +112,12 @@ public class ServicePriceController : Controller
     {
         string? error = null;
 
+        // Task 22: the branch posted in the form must be one of the user's branches.
+        if (!await HttpContext.CanAccessAsync(BranchRecord.Branch, model.BranchId))
+        {
+            ModelState.AddModelError(nameof(model.BranchId), "You can only change prices of your own branch.");
+        }
+
         if (ModelState.IsValid)
         {
             error = await _serviceFacade.SaveAsync(new BranchService
@@ -141,8 +155,10 @@ public class ServicePriceController : Controller
 
     private async Task<List<SelectListItem>> BranchListAsync(int? selected)
     {
+        var scope = await HttpContext.BranchScopeAsync();
+
         return (await _branchFacade.GetAllAsync())
-            .Where(b => b.IsActive)
+            .Where(b => b.IsActive && scope.CanSee(b.BranchId))
             .OrderBy(b => b.BranchName)
             .Select(b => new SelectListItem(b.BranchName, b.BranchId.ToString(), b.BranchId == selected))
             .ToList();

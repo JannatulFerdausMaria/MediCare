@@ -1,4 +1,5 @@
 using MediCare.Facade.Interface;
+using MediCare.Facade.Models;
 using MediCare.Framework;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -27,12 +28,15 @@ public static class QueueHelper
     /// Doctor assignments a user may run the queue for.
     /// A Doctor whose login is linked to a Doctor record (Doctor.UserId) sees only their own;
     /// everyone else (Admin, Branch Manager, Nurse, or a doctor login that is not linked yet) sees all active ones.
+    /// Task 22: and only the assignments in the user's branches (BranchScope).
     /// </summary>
     public static async Task<List<SelectListItem>> QueueAssignmentListAsync(
-        IDoctorBranchDepartmentFacade assignmentFacade, string? userId, bool isDoctorOnly, int? selectedId)
+        IDoctorBranchDepartmentFacade assignmentFacade, string? userId, bool isDoctorOnly, int? selectedId,
+        BranchScope? scope = null)
     {
         var active = (await assignmentFacade.GetAllAsync())
             .Where(x => x.IsActive && (x.Doctor?.IsActive ?? false))
+            .Where(x => scope is null || scope.CanSee(x.BranchDepartment?.BranchId))
             .ToList();
 
         if (isDoctorOnly && userId is not null)

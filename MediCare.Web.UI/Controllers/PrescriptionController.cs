@@ -2,6 +2,7 @@ using MediCare.Entities;
 using MediCare.Facade.Interface;
 using MediCare.Facade.Models;
 using MediCare.Framework;
+using MediCare.Web.UI.Infrastructure;
 using MediCare.Web.UI.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -14,8 +15,11 @@ namespace MediCare.Web.UI.Controllers;
 /// warnings, finalize (locked), print, and revise (old one cancelled with a reason, new draft copy).
 /// URL: /staff/prescriptions
 /// Doctor / Admin write. Nurse reads and prints.
+/// Task 22 (FR-03): staff with branches (UserBranch) see only prescriptions of their branches.
 /// </summary>
 [Authorize(Roles = AppRoles.ClinicalTeam)]
+[BranchGuard(BranchRecord.Prescription)]
+[BranchGuard(BranchRecord.Consultation, "consultationId")]
 [Route(UrlRewrite.StaffUrl.Prescriptions)]
 public class PrescriptionController : Controller
 {
@@ -44,6 +48,7 @@ public class PrescriptionController : Controller
         };
 
         model.Items = await _prescriptionFacade.SearchAsync(model.Date, model.Status, await OwnDoctorFilterAsync());
+        model.Items = await HttpContext.FilterByBranchAsync(BranchRecord.Prescription, model.Items, p => p.PrescriptionId);
         return View(model);
     }
 

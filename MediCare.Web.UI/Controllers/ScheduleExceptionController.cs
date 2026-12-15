@@ -4,7 +4,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using MediCare.Entities;
 using MediCare.Facade.Interface;
+using MediCare.Facade.Models;
 using MediCare.Framework;
+using MediCare.Web.UI.Infrastructure;
 using MediCare.Web.UI.Models;
 
 namespace MediCare.Web.UI.Controllers;
@@ -12,8 +14,10 @@ namespace MediCare.Web.UI.Controllers;
 /// <summary>
 /// Doctor leave / unavailability (ScheduleException) with approval flow.
 /// URL: /admin/schedule-exceptions
+/// Task 22 (FR-03): a Branch Manager sees, creates and approves leave only for doctors of their branches.
 /// </summary>
 [Authorize(Roles = AppRoles.SystemAdministrator + "," + AppRoles.BranchManager)]
+[BranchGuard(BranchRecord.ScheduleException)]
 [Route(UrlRewrite.AdminUrl.ScheduleExceptions)]
 public class ScheduleExceptionController : Controller
 {
@@ -37,6 +41,8 @@ public class ScheduleExceptionController : Controller
             .OrderBy(x => x.Status == ScheduleExceptionStatus.Pending ? 0 : 1)
             .ThenByDescending(x => x.StartDate)
             .ToList();
+
+        items = await HttpContext.FilterByBranchAsync(BranchRecord.Assignment, items, x => x.DoctorBranchDepartmentId);
 
         ViewBag.Status = status;
         return View(items);
@@ -95,6 +101,10 @@ public class ScheduleExceptionController : Controller
         if (assignment is null || !assignment.IsActive)
         {
             ModelState.AddModelError(nameof(model.DoctorBranchDepartmentId), "Please select an active doctor assignment.");
+        }
+        else if (!await HttpContext.CanAccessAsync(BranchRecord.Assignment, assignment.DoctorBranchDepartmentId))
+        {
+            ModelState.AddModelError(nameof(model.DoctorBranchDepartmentId), "You can only add leave for doctors of your own branch.");
         }
 
         // A doctor cannot have two Pending/Approved leaves on the same dates.
@@ -190,8 +200,11 @@ public class ScheduleExceptionController : Controller
 
     private async Task LoadDropdownsAsync(int? selectedAssignmentId, string selectedType)
     {
+        var scope = await HttpContext.BranchScopeAsync();
+
         ViewBag.Assignments = (await _assignmentFacade.GetAllAsync())
             .Where(x => x.IsActive && (x.Doctor?.IsActive ?? false))
+            .Where(x => scope.CanSee(x.BranchDepartment?.BranchId))
             .OrderBy(x => x.Doctor?.FullName)
             .Select(x => new SelectListItem
             {

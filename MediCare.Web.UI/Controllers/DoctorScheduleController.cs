@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using MediCare.Entities;
 using MediCare.Facade.Interface;
+using MediCare.Facade.Models;
 using MediCare.Framework;
+using MediCare.Web.UI.Infrastructure;
 using MediCare.Web.UI.Models;
 
 namespace MediCare.Web.UI.Controllers;
@@ -11,8 +13,11 @@ namespace MediCare.Web.UI.Controllers;
 /// <summary>
 /// Doctor weekly schedule: list, create, edit, deactivate and slot preview.
 /// URL: /admin/doctor-schedules
+/// Task 22 (FR-03): a Branch Manager sees and changes only the schedules of their branches.
 /// </summary>
 [Authorize(Roles = AppRoles.SystemAdministrator + "," + AppRoles.BranchManager)]
+[BranchGuard(BranchRecord.DoctorSchedule)]
+[BranchGuard(BranchRecord.Assignment, "assignmentId")]
 [Route(UrlRewrite.AdminUrl.DoctorSchedules)]
 public class DoctorScheduleController : Controller
 {
@@ -39,6 +44,8 @@ public class DoctorScheduleController : Controller
             .ThenBy(x => x.StartTime)
             .ToList();
 
+        schedules = await HttpContext.FilterByBranchAsync(BranchRecord.Assignment, schedules, x => x.DoctorBranchDepartmentId);
+
         await LoadAssignmentsAsync(assignmentId);
         ViewBag.SelectedAssignmentId = assignmentId;
 
@@ -60,6 +67,7 @@ public class DoctorScheduleController : Controller
     {
         var entity = new DoctorSchedule { IsActive = true, CreatedAt = DateTime.Now };
         CopyToEntity(model, entity);
+        await CheckAssignmentBranchAsync(model.DoctorBranchDepartmentId);
 
         if (ModelState.IsValid)
         {
@@ -127,6 +135,7 @@ public class DoctorScheduleController : Controller
         }
 
         CopyToEntity(model, entity);
+        await CheckAssignmentBranchAsync(model.DoctorBranchDepartmentId);
 
         if (ModelState.IsValid)
         {
@@ -204,6 +213,16 @@ public class DoctorScheduleController : Controller
         entity.EffectiveTo = model.EffectiveTo?.Date;
     }
 
+    // Task 22: the chosen doctor assignment must be in the user's branches.
+    private async Task CheckAssignmentBranchAsync(int? assignmentId)
+    {
+        if (assignmentId.HasValue && !await HttpContext.CanAccessAsync(BranchRecord.Assignment, assignmentId.Value))
+        {
+            ModelState.AddModelError(nameof(DoctorScheduleViewModel.DoctorBranchDepartmentId),
+                "You can only manage doctors of your own branch.");
+        }
+    }
+
     // Week starts on Saturday (Bangladesh): Sat, Sun, Mon ... Fri.
     private static int WeekOrder(byte dayOfWeek) => (dayOfWeek + 1) % 7;
 
@@ -225,8 +244,11 @@ public class DoctorScheduleController : Controller
     // Active doctor assignments as "Doctor - Branch - Department".
     private async Task<List<SelectListItem>> LoadAssignmentsAsync(int? selectedId)
     {
+        var scope = await HttpContext.BranchScopeAsync();
+
         var assignments = (await _assignmentFacade.GetAllAsync())
             .Where(x => x.IsActive && (x.Doctor?.IsActive ?? false))
+            .Where(x => scope.CanSee(x.BranchDepartment?.BranchId))
             .OrderBy(x => x.Doctor?.FullName)
             .Select(x => new SelectListItem
             {

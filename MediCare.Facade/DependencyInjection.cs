@@ -16,8 +16,14 @@ public static class DependencyInjection
     {
         // Repository Registration
         // Task 19: User Management + role dashboards
+
+        services.AddScoped<IBranchAccessRepository, BranchAccessRepository>();
+        services.AddScoped<IBranchAccessFacade, BranchAccessFacade>();
+
+
         services.AddScoped<IUserManagementRepository, UserManagementRepository>();
         services.AddScoped<IRoleDashboardRepository, RoleDashboardRepository>();
+        services.AddScoped<IBranchAccessRepository, BranchAccessRepository>();      // Task 22: branch-wise access (FR-03)
         services.AddScoped<IAIInteractionLogRepository, AIInteractionLogRepository>();
         services.AddScoped<IApplicationUserRepository, ApplicationUserRepository>();
         services.AddScoped<IAppointmentRepository, AppointmentRepository>();
@@ -123,6 +129,7 @@ public static class DependencyInjection
         services.AddScoped<IAiAssistantFacade, AiAssistantFacade>();              // Task 16: MediCare AI Assistant
         // The AI provider (rule-based / Claude) is registered by AddAiAssistant() in MediCare.Web.UI (it needs configuration).
         services.AddScoped<IUserBranchFacade, UserBranchFacade>();
+        services.AddScoped<IBranchAccessFacade, BranchAccessFacade>();              // Task 22: branch-wise access (FR-03)
         services.AddScoped<IUserClaimFacade, UserClaimFacade>();
         services.AddScoped<IUserLoginFacade, UserLoginFacade>();
         services.AddScoped<IUserRoleFacade, UserRoleFacade>();

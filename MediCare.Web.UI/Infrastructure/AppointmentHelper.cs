@@ -1,4 +1,5 @@
 using MediCare.Facade.Interface;
+using MediCare.Facade.Models;
 using MediCare.Framework;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -10,11 +11,14 @@ namespace MediCare.Web.UI.Infrastructure;
 public static class AppointmentHelper
 {
     // Active doctor assignments as "Doctor - Branch - Department (fee)".
+    // Task 22: staff screens pass their BranchScope, so only doctors of their branches are listed.
+    // Patient screens pass nothing (patients can book in any branch).
     public static async Task<List<SelectListItem>> AssignmentListAsync(
-        IDoctorBranchDepartmentFacade assignmentFacade, int? selectedId)
+        IDoctorBranchDepartmentFacade assignmentFacade, int? selectedId, BranchScope? scope = null)
     {
         return (await assignmentFacade.GetAllAsync())
             .Where(x => x.IsActive && (x.Doctor?.IsActive ?? false))
+            .Where(x => scope is null || scope.CanSee(x.BranchDepartment?.BranchId))
             .OrderBy(x => x.Doctor?.FullName)
             .Select(x => new SelectListItem
             {

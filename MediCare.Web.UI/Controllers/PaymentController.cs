@@ -19,6 +19,10 @@ namespace MediCare.Web.UI.Controllers;
 /// </summary>
 [Authorize(Roles = AppRoles.BillingDesk)]
 [Route(UrlRewrite.StaffUrl.Payments)]
+// Task 22 (FR-03): staff with branches (UserBranch) see and change only payments / refunds of their branches.
+[BranchGuard(BranchRecord.Invoice, "invoiceId")]
+[BranchGuard(BranchRecord.Payment, "paymentId")]
+[BranchGuard(BranchRecord.Refund, "refundId")]
 public class PaymentController : Controller
 {
     private readonly IPaymentFacade _paymentFacade;
@@ -47,11 +51,17 @@ public class PaymentController : Controller
             Search = string.IsNullOrWhiteSpace(q) ? null : q.Trim()
         };
 
-        model.Items = await _paymentFacade.SearchAsync(model.Date, model.Method, model.Status, model.Search);
+        var scope = await HttpContext.BranchScopeAsync();
+
+        model.Items = (await _paymentFacade.SearchAsync(model.Date, model.Method, model.Status, model.Search))
+            .Where(p => scope.CanSee(p.Invoice?.BranchId))
+            .ToList();
 
         if (model.Date.HasValue)
         {
-            model.RefundsCompleted = await _paymentFacade.GetRefundsAsync(model.Date, RefundStatus.Completed);
+            model.RefundsCompleted = (await _paymentFacade.GetRefundsAsync(model.Date, RefundStatus.Completed))
+                .Where(r => scope.CanSee(r.Payment?.Invoice?.BranchId))
+                .ToList();
         }
 
         return View(model);
@@ -69,7 +79,10 @@ public class PaymentController : Controller
             CanApprove = me.IsApprover
         };
 
-        model.Items = await _paymentFacade.GetRefundsAsync(null, model.Status);
+        var scope = await HttpContext.BranchScopeAsync();
+        model.Items = (await _paymentFacade.GetRefundsAsync(null, model.Status))
+            .Where(r => scope.CanSee(r.Payment?.Invoice?.BranchId))
+            .ToList();
         return View(model);
     }
 
