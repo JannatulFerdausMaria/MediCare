@@ -19,6 +19,9 @@ public static class DependencyInjection
 
         services.AddScoped<IBranchAccessRepository, BranchAccessRepository>();
         services.AddScoped<IBranchAccessFacade, BranchAccessFacade>();
+        services.AddScoped<IPatientManagementRepository, PatientManagementRepository>();
+        services.AddScoped<IPatientManagementFacade, PatientManagementFacade>();
+
 
 
         services.AddScoped<IUserManagementRepository, UserManagementRepository>();

@@ -265,6 +265,19 @@
                 <span>Doctor Leave</span>
             </a>
 
+            @* Patient Management (Task 23) *@
+            <div class="menu-title">Patients</div>
+
+            <a asp-controller="PatientManagement" asp-action="Index" class="@ActiveClass("PatientManagement")">
+                <i class="bi bi-person-vcard"></i>
+                <span>Patients</span>
+            </a>
+
+            <a asp-controller="PatientManagement" asp-action="Duplicates">
+                <i class="bi bi-people"></i>
+                <span>Duplicate Patients</span>
+            </a>
+
             <div class="menu-title">Appointments</div>
 
             <a asp-controller="Appointment" asp-action="Index" class="@ActiveClass("Appointment")">
@@ -389,6 +402,12 @@
             <a asp-controller="StaffDashboard" asp-action="Index" class="@ActiveClass("StaffDashboard")">
                 <i class="bi bi-grid"></i>
                 <span>Dashboard</span>
+            </a>
+
+            @* Patient Management (Task 23): every staff role can search patients. *@
+            <a asp-controller="PatientManagement" asp-action="Index" class="@ActiveClass("PatientManagement")">
+                <i class="bi bi-person-vcard"></i>
+                <span>Patients</span>
             </a>
 
             @if (User.IsInRole(AppRoles.BranchManager))

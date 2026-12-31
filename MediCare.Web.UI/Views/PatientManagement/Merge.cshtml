@@ -1,0 +1,129 @@
+@using MediCare.Framework
+@model PatientMergeViewModel
+@{
+    ViewData["Title"] = "Merge Patients";
+    Layout = "_PrivateLayout";
+    var m = Model.Preview;
+    var k = m.Keep;
+    var d = m.Duplicate;
+
+    string Show(string? v) => string.IsNullOrWhiteSpace(v) ? "-" : v;
+    var rows = new (string Label, string Keep, string Dup)[]
+    {
+        ("Patient No", k.PatientNo, d.PatientNo),
+        ("Name", k.FullName, d.FullName),
+        ("Phone", k.Phone, d.Phone),
+        ("Gender", k.Gender, d.Gender),
+        ("Date of birth", Show(k.DateOfBirth?.ToString("dd MMM yyyy")), Show(d.DateOfBirth?.ToString("dd MMM yyyy"))),
+        ("Email", Show(k.Email), Show(d.Email)),
+        ("Blood group", Show(k.BloodGroup), Show(d.BloodGroup)),
+        ("Address", Show(k.Address), Show(d.Address)),
+        ("City", Show(k.City), Show(d.City)),
+        ("Guardian", Show(k.GuardianName), Show(d.GuardianName)),
+        ("Guardian phone", Show(k.GuardianPhone), Show(d.GuardianPhone)),
+        ("Emergency contact", Show(k.EmergencyContact), Show(d.EmergencyContact)),
+        ("Online login", k.UserId != null ? "Yes" : "No", d.UserId != null ? "Yes" : "No"),
+        ("Registered", k.CreatedAt.ToLocalTime().ToString("dd MMM yyyy"), d.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")),
+        ("Status", k.IsActive ? "Active" : "Inactive", d.IsActive ? "Active" : "Inactive"),
+        ("Appointments", m.KeepCounts.Appointments.ToString(), m.DuplicateCounts.Appointments.ToString()),
+        ("Consultations", m.KeepCounts.Consultations.ToString(), m.DuplicateCounts.Consultations.ToString()),
+        ("Prescriptions", m.KeepCounts.Prescriptions.ToString(), m.DuplicateCounts.Prescriptions.ToString()),
+        ("Invoices", m.KeepCounts.Invoices.ToString(), m.DuplicateCounts.Invoices.ToString()),
+        ("All linked records", m.KeepCounts.Total.ToString(), m.DuplicateCounts.Total.ToString())
+    };
+}
+
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-1">Merge Patients</h2>
+            <p class="text-muted mb-0">Everything of the duplicate moves to the record you keep. The duplicate becomes inactive. This cannot be undone from the screen.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Merge" asp-route-keepId="@d.PatientId" asp-route-duplicateId="@k.PatientId" class="btn btn-outline-secondary"><i class="bi bi-arrow-left-right"></i> Swap (keep the other one)</a>
+            <a asp-action="Details" asp-route-id="@k.PatientId" class="btn btn-secondary">Cancel</a>
+        </div>
+    </div>
+
+    @if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+    @if (!m.CanMerge) { <div class="alert alert-danger">@m.Error</div> }
+
+    @if (m.Level != null)
+    {
+        <div class="alert @(m.Level == DuplicateLevel.Strong ? "alert-warning" : "alert-light border")">
+            <span class="badge @(m.Level == DuplicateLevel.Strong ? "bg-danger" : "bg-warning text-dark")">@m.Level</span>
+            @string.Join("; ", m.Reasons)
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-warning">These two records have no matching phone, email or name + date of birth. Check carefully that they are the same person.</div>
+    }
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-0 table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 20%"></th>
+                        <th class="text-success"><i class="bi bi-check-circle"></i> Keep</th>
+                        <th class="text-danger"><i class="bi bi-x-circle"></i> Duplicate (becomes inactive)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in rows)
+                    {
+                        <tr class="@(r.Keep != r.Dup ? "table-warning" : "")">
+                            <th class="fw-normal text-muted">@r.Label</th>
+                            <td>@r.Keep</td>
+                            <td>@r.Dup</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white fw-semibold">What will happen</div>
+        <div class="card-body">
+            <ul class="mb-0">
+                <li>@m.DuplicateCounts.Total record(s) of @d.PatientNo (appointments, queue tokens, consultations, prescriptions, referrals, invoices, insurance, waitlist, feedback, notifications) move to @k.PatientNo.</li>
+                <li>Name, phone and gender of @k.PatientNo stay as they are. Edit them after the merge if needed.</li>
+                @if (m.FieldsToFill.Any())
+                {
+                    <li>Empty fields of @k.PatientNo are filled from the duplicate: @string.Join(", ", m.FieldsToFill.Select(f => $"{f.Field} = {f.Value}")).</li>
+                }
+                @if (m.MovesLogin)
+                {
+                    <li>The duplicate's online login moves to @k.PatientNo. The patient logs in as before and sees all records.</li>
+                }
+                @if (m.BothHaveLogin)
+                {
+                    <li class="text-danger">Both records have an online login. The login of @d.PatientNo will show no records after the merge. Tell the patient to use the other login, and deactivate the extra account in User Management.</li>
+                }
+                <li>@d.PatientNo becomes inactive and shows "merged into @k.PatientNo". Both records get an Audit Log row.</li>
+            </ul>
+        </div>
+    </div>
+
+    @if (m.CanMerge)
+    {
+        <form method="post" asp-action="Merge" class="card border-warning shadow-sm">
+            <div class="card-body">
+                <input type="hidden" name="keepId" value="@k.PatientId" />
+                <input type="hidden" name="duplicateId" value="@d.PatientId" />
+                <input type="hidden" name="keepRowVersion" value="@Model.KeepRowVersion" />
+                <input type="hidden" name="duplicateRowVersion" value="@Model.DuplicateRowVersion" />
+
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" name="confirm" value="true" id="confirm" required />
+                    <label class="form-check-label" for="confirm">
+                        I checked: <b>@k.FullName (@k.PatientNo)</b> and <b>@d.FullName (@d.PatientNo)</b> are the same person.
+                    </label>
+                </div>
+                <button class="btn btn-warning"><i class="bi bi-intersect"></i> Merge @d.PatientNo into @k.PatientNo</button>
+            </div>
+        </form>
+    }
+</div>

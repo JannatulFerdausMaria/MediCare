@@ -70,6 +70,9 @@ namespace MediCare.Framework
 
             // Insurance & Claims (Task 18)
             public const string Insurance = "staff/insurance";
+
+            // Patient Management (Task 23): search, register, edit, duplicates, merge
+            public const string Patients = "staff/patients";
         }
 
         /// <summary>

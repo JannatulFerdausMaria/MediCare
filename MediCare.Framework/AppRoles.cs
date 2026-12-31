@@ -89,6 +89,16 @@ namespace MediCare.Framework
         // Everyone who works in the hospital (can open the waiting-room display).
         public const string AllStaff = SystemAdministrator + "," + Staff;
 
+        // Task 23: Patient Management.
+        // Search and open a patient's profile: everyone who works in the hospital.
+        public const string PatientViewer = AllStaff;
+
+        // Register a patient, edit contact / personal details: the front desk.
+        public const string PatientEditor = AppointmentDesk;
+
+        // Find duplicate patients, merge two records into one, activate / deactivate a record.
+        public const string PatientMerger = SystemAdministrator + "," + BranchManager;
+
         // Task 19: User Management (create staff accounts, give / change roles, link doctor, branches,
         // activate / deactivate, reset password). Super Admin (System Administrator) only.
         public const string UserAdmin = SystemAdministrator;
