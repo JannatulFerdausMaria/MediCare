@@ -16,14 +16,6 @@ public static class DependencyInjection
     {
         // Repository Registration
         // Task 19: User Management + role dashboards
-
-        services.AddScoped<IBranchAccessRepository, BranchAccessRepository>();
-        services.AddScoped<IBranchAccessFacade, BranchAccessFacade>();
-        services.AddScoped<IPatientManagementRepository, PatientManagementRepository>();
-        services.AddScoped<IPatientManagementFacade, PatientManagementFacade>();
-
-
-
         services.AddScoped<IUserManagementRepository, UserManagementRepository>();
         services.AddScoped<IRoleDashboardRepository, RoleDashboardRepository>();
         services.AddScoped<IBranchAccessRepository, BranchAccessRepository>();      // Task 22: branch-wise access (FR-03)
@@ -58,6 +50,7 @@ public static class DependencyInjection
         services.AddScoped<INotificationEventRepository, NotificationEventRepository>();   // Task 12
         services.AddScoped<IReportRepository, ReportRepository>();                         // Task 13
         services.AddScoped<IPatientRepository, PatientRepository>();
+        services.AddScoped<IPatientManagementRepository, PatientManagementRepository>();   // Task 23: Patient Management
         services.AddScoped<IPaymentRepository, PaymentRepository>();
         services.AddScoped<IPermissionRepository, PermissionRepository>();
         services.AddScoped<IPrescriptionRepository, PrescriptionRepository>();
@@ -113,6 +106,7 @@ public static class DependencyInjection
         services.AddScoped<INotificationFacade, NotificationFacade>();
         services.AddScoped<INotificationTemplateFacade, NotificationTemplateFacade>();
         services.AddScoped<IPatientFacade, PatientFacade>();
+        services.AddScoped<IPatientManagementFacade, PatientManagementFacade>();           // Task 23: Patient Management
         services.AddScoped<IReportFacade, ReportFacade>();                                 // Task 13
         services.AddScoped<IPaymentFacade, PaymentFacade>();
         services.AddScoped<IPermissionFacade, PermissionFacade>();

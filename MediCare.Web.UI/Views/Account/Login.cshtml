@@ -190,9 +190,22 @@
                                    class="form-label fw-semibold">
                             </label>
 
-                            <input asp-for="Password"
-                                   class="form-control"
-                                   placeholder="Enter your password" />
+                            <style>
+                                                            #Password::-ms-reveal {
+                                                                display: none;
+                                                            }
+                            </style>
+                            <div style="position:relative">
+                                <input asp-for="Password" type="password"
+                                       class="form-control" style="padding-right:50px"
+                                       placeholder="Enter your password" />
+                                <button type="button" aria-label="Show or hide password"
+                                        style="position:absolute;right:10px;top:50%;transform:translateY(-50%);border:none;background:transparent"
+                                        onclick="var p=this.previousElementSibling; p.type = p.type==='password' ? 'text' : 'password';">
+                                    &#128065;
+                                </button>
+                            </div>
+
 
                             <span asp-validation-for="Password"
                                   class="text-danger small"></span>
