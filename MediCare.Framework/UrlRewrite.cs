@@ -8,6 +8,11 @@ namespace MediCare.Framework
             public const string DoctorSchedules = "admin/doctor-schedules";
             public const string ScheduleExceptions = "admin/schedule-exceptions";
             public const string Appointments = "admin/appointments";
+
+            // Branch working hours and holidays (Task 25)
+            public const string BranchHours = "admin/branch-hours";
+            public const string BranchHolidays = "admin/branch-holidays";
+
             public const string Specialties = "admin/specialties";
 
             // Billing (Task 10)

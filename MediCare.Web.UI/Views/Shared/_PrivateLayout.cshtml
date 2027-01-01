@@ -238,6 +238,17 @@
                 <span>Branch Departments</span>
             </a>
 
+            @* Task 25 *@
+            <a asp-controller="BranchWorkingHour" asp-action="Index" class="@ActiveClass("BranchWorkingHour")">
+                <i class="bi bi-clock"></i>
+                <span>Branch Hours</span>
+            </a>
+
+            <a asp-controller="BranchHoliday" asp-action="Index" class="@ActiveClass("BranchHoliday")">
+                <i class="bi bi-calendar-heart"></i>
+                <span>Branch Holidays</span>
+            </a>
+
             <div class="menu-title">Doctors</div>
 
             <a asp-controller="Doctor" asp-action="Index" class="@ActiveClass("Doctor")">
@@ -412,6 +423,19 @@
 
             @if (User.IsInRole(AppRoles.BranchManager))
             {
+                <div class="menu-title">Branch</div>
+
+                @* Task 25 *@
+                <a asp-controller="BranchWorkingHour" asp-action="Index" class="@ActiveClass("BranchWorkingHour")">
+                    <i class="bi bi-clock"></i>
+                    <span>Branch Hours</span>
+                </a>
+
+                <a asp-controller="BranchHoliday" asp-action="Index" class="@ActiveClass("BranchHoliday")">
+                    <i class="bi bi-calendar-heart"></i>
+                    <span>Branch Holidays</span>
+                </a>
+
                 <div class="menu-title">Doctors</div>
 
                 <a asp-controller="DoctorSchedule" asp-action="Index" class="@ActiveClass("DoctorSchedule")">

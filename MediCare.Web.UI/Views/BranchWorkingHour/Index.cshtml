@@ -1,0 +1,138 @@
+@using MediCare.Framework
+@model BranchHoursViewModel
+
+@{
+    ViewData["Title"] = "Branch Hours";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="mb-4">
+        <h3>Branch Working Hours</h3>
+        <p class="text-muted mb-0">Slots outside these hours cannot be booked. For Eid and other special days use
+            <a asp-controller="BranchHoliday" asp-action="Index">Branch Holidays</a>.</p>
+    </div>
+
+    <partial name="_BranchTimeAlerts" />
+
+    <form asp-action="Index" method="get" class="row g-2 mb-3">
+        <div class="col-md-5">
+            <select name="branchId" class="form-select" aria-label="Branch" onchange="this.form.submit()">
+                <option value="">-- Select branch --</option>
+                @foreach (var b in Model.Branches)
+                {
+                    <option value="@b.Value" selected="@b.Selected">@b.Text</option>
+                }
+            </select>
+        </div>
+    </form>
+
+    @if (Model.Branches.Count == 0)
+    {
+        <div class="alert alert-info">No branch is assigned to you. Ask the Super Admin to add one in User Management.</div>
+    }
+    else if (Model.BranchId is null)
+    {
+        <div class="alert alert-info">Select a branch to see its working hours.</div>
+    }
+    else
+    {
+        <form asp-action="Save" asp-route-branchId="@Model.BranchId" method="post">
+            <div asp-validation-summary="All" class="text-danger"></div>
+            <partial name="_AffectedAppointments" model="Model.Affected" />
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table align-middle" id="hours">
+                            <thead class="table-light">
+                                <tr><th>Day</th><th>Status</th><th>Opens</th><th>Closes</th></tr>
+                            </thead>
+                            <tbody>
+                                @for (var i = 0; i < Model.Days.Count; i++)
+                                {
+                                    var day = Model.Days[i];
+                                    <tr>
+                                        <td>
+                                            <strong>@day.DayName</strong>
+                                            <input type="hidden" name="Days[@i].DayOfWeek" value="@day.DayOfWeek" />
+                                        </td>
+                                        <td>
+                                            <select name="Days[@i].Status" class="form-select js-status" aria-label="@day.DayName status">
+                                                <option value="@BranchDayStatus.NotSet" selected="@(day.Status == BranchDayStatus.NotSet)">Not set (no limit)</option>
+                                                <option value="@BranchDayStatus.Open" selected="@(day.Status == BranchDayStatus.Open)">Open</option>
+                                                <option value="@BranchDayStatus.Closed" selected="@(day.Status == BranchDayStatus.Closed)">Closed</option>
+                                            </select>
+                                        </td>
+                                        <td><input type="time" name="Days[@i].OpeningTime" value="@day.OpeningTime?.ToString(@"hh\:mm")" class="form-control js-open" aria-label="@day.DayName opens" /></td>
+                                        <td><input type="time" name="Days[@i].ClosingTime" value="@day.ClosingTime?.ToString(@"hh\:mm")" class="form-control js-close" aria-label="@day.DayName closes" /></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save hours</button>
+                    <button type="button" class="btn btn-outline-secondary" id="copyFirst">Copy Saturday to all days</button>
+                </div>
+            </div>
+        </form>
+
+        @if (Model.OutsideSchedules.Count > 0)
+        {
+            <div class="card shadow-sm border-warning">
+                <div class="card-header bg-warning-subtle">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    Doctor schedules outside the saved hours (the slots outside are blocked)
+                </div>
+                <div class="table-responsive">
+                    <table class="table mb-0">
+                        <thead><tr><th>Doctor</th><th>Department</th><th>Day</th><th>Schedule</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var s in Model.OutsideSchedules)
+                            {
+                                <tr>
+                                    <td>@s.DoctorBranchDepartment?.Doctor?.FullName</td>
+                                    <td>@s.DoctorBranchDepartment?.BranchDepartment?.Department?.DepartmentName</td>
+                                    <td>@((DayOfWeek)s.DayOfWeek)</td>
+                                    <td>@BranchTimeRules.FormatTime(s.StartTime) - @BranchTimeRules.FormatTime(s.EndTime)</td>
+                                    <td><a asp-controller="DoctorSchedule" asp-action="Edit" asp-route-id="@s.DoctorScheduleId">Edit schedule</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const rows = [...document.querySelectorAll('#hours tbody tr')];
+            const part = (row, name) => row.querySelector('.js-' + name);
+
+            // Times are used only when the day is Open.
+            function refresh(row) {
+                const open = part(row, 'status').value === 'Open';
+                for (const [name, time] of [['open', '09:00'], ['close', '17:00']]) {
+                    const input = part(row, name);
+                    input.disabled = !open;
+                    if (open && !input.value) input.value = time;
+                }
+            }
+
+            rows.forEach(row => {
+                part(row, 'status').addEventListener('change', () => refresh(row));
+                refresh(row);
+            });
+
+            document.getElementById('copyFirst')?.addEventListener('click', () => {
+                rows.slice(1).forEach(row => {
+                    ['status', 'open', 'close'].forEach(n => part(row, n).value = part(rows[0], n).value);
+                    refresh(row);
+                });
+            });
+        })();
+    </script>
+}

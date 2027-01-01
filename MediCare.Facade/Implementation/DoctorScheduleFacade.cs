@@ -170,6 +170,11 @@ public class DoctorScheduleFacade : IDoctorScheduleFacade
                         x.HolidayDate.Date >= from && x.HolidayDate.Date <= to)
             .ToList();
 
+        // Task 25: a schedule can be older than the branch hours, so the hours are checked here too.
+        var branchHours = branchId.HasValue
+            ? await _workingHourRepository.GetByBranchAsync(branchId.Value)
+            : new List<BranchWorkingHour>();
+
         for (var date = from; date <= to; date = date.AddDays(1))
         {
             var dayOfWeek = (byte)date.DayOfWeek;
@@ -201,6 +206,11 @@ public class DoctorScheduleFacade : IDoctorScheduleFacade
                     {
                         slot.IsBlocked = true;
                         slot.BlockReason = $"Branch holiday: {holiday.HolidayName}";
+                    }
+                    else if (BranchWorkingHourFacade.BlockReason(branchHours, date, start, end) is { } closedReason)
+                    {
+                        slot.IsBlocked = true;
+                        slot.BlockReason = closedReason;
                     }
                     else
                     {

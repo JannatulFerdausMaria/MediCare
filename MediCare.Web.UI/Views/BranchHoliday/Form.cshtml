@@ -1,0 +1,81 @@
+@model BranchHolidayFormViewModel
+
+@{
+    ViewData["Title"] = Model.IsEdit ? "Edit Holiday" : "Add Holiday";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="col-lg-9">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white"><h4 class="mb-0">@ViewData["Title"]</h4></div>
+            <div class="card-body">
+                <form method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <partial name="_AffectedAppointments" model="Model.Affected" />
+
+                    <div class="mb-3">
+                        @if (Model.IsEdit)
+                        {
+                            <label class="form-label">Branch</label>
+                            <input class="form-control" value="@Model.BranchName" disabled />
+                        }
+                        else
+                        {
+                            <label class="form-label">Branches</label>
+                            @foreach (var b in Model.Branches)
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input js-branch" type="checkbox" name="BranchIds" value="@b.Value" id="b@(b.Value)" checked="@b.Selected" />
+                                    <label class="form-check-label" for="b@(b.Value)">@b.Text</label>
+                                </div>
+                            }
+                            @if (Model.Branches.Count > 1)
+                            {
+                                <button type="button" class="btn btn-sm btn-link p-0"
+                                        onclick="document.querySelectorAll('.js-branch').forEach(x => x.checked = true)">Select all</button>
+                            }
+                            else if (Model.Branches.Count == 0)
+                            {
+                                <div class="text-muted">No branch is assigned to you.</div>
+                            }
+                            <span asp-validation-for="BranchIds" class="text-danger d-block"></span>
+                        }
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="HolidayName" class="form-label"></label>
+                        <input asp-for="HolidayName" class="form-control" placeholder="Eid-ul-Fitr" />
+                        <span asp-validation-for="HolidayName" class="text-danger"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="FromDate" class="form-label">@(Model.IsEdit ? "Date" : "From date")</label>
+                            <input asp-for="FromDate" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="FromDate" class="text-danger"></span>
+                        </div>
+                        @if (!Model.IsEdit)
+                        {
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="ToDate" class="form-label"></label>
+                                <input asp-for="ToDate" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                                <div class="form-text">Leave empty for a one-day holiday.</div>
+                                <span asp-validation-for="ToDate" class="text-danger"></span>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label"></label>
+                        <input asp-for="Description" class="form-control" />
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Back</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
