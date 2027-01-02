@@ -20,6 +20,9 @@ public static class AiAssistantSetup
 
         services.AddSingleton(options);
 
+        // Task 28: question limit of the chat box.
+        services.AddSingleton<ChatBoxLimiter>();
+
         if (options.UsesClaude)
         {
             services.AddSingleton<IAiTextProvider, ClaudeAiTextProvider>();

@@ -21,9 +21,13 @@ namespace MediCare.Framework
         // Admin / Branch Manager
         public const string AdminDataQuestion = "AdminDataQuestion";       // numbers from the report module
 
+        // Chat box on every page (Task 28): visitors, patients and staff
+        public const string ChatBox = "ChatBox";
+        public const string ChatBoxEmergency = "ChatBoxEmergency";
+
         public static readonly string[] All =
         {
-            PatientFaq, PatientSymptomGuide, PatientEmergency, PatientMyInfo,
+            ChatBox, ChatBoxEmergency, PatientFaq, PatientSymptomGuide, PatientEmergency, PatientMyInfo,
             DoctorNoteDraft, DoctorHistorySummary, AdminDataQuestion
         };
 
@@ -36,6 +40,8 @@ namespace MediCare.Framework
             DoctorNoteDraft => "Doctor: clinical note draft",
             DoctorHistorySummary => "Doctor: patient history summary",
             AdminDataQuestion => "Admin: data question",
+            ChatBox => "Chat box: general question",
+            ChatBoxEmergency => "Chat box: EMERGENCY words",
             _ => purpose
         };
     }
@@ -161,13 +167,17 @@ namespace MediCare.Framework
             "bleeding in pregnancy", "baby not moving", "very high fever", "stiff neck",
             // Banglish
             "buke betha", "buke batha", "buke chap", "shash koshto", "shas koshto", "nisshash nite parchi na",
-            "oggan", "ogyan", "khichuni", "onek rokto", "rokto bomi", "bish kheyeche", "shap kamor", "stroke korse"
+            "oggan", "ogyan", "khichuni", "onek rokto", "rokto bomi", "bish kheyeche", "shap kamor", "stroke korse",
+            // Bangla (Task 28)
+            "বুকে ব্যথা", "বুকে ব্যাথা", "বুকে চাপ", "শ্বাসকষ্ট", "শ্বাস কষ্ট", "শ্বাস নিতে", "অজ্ঞান", "খিঁচুনি", "অনেক রক্ত",
+            "রক্ত বমি", "রক্তবমি", "বিষ খে", "সাপের কামড়", "সাপে কাম", "স্ট্রোক", "হার্ট অ্যাটাক", "দুর্ঘটনা"
         };
 
         public static readonly string[] SelfHarm =
         {
             "suicide", "kill myself", "end my life", "want to die", "self harm", "self-harm", "hurt myself",
-            "atmohotta", "morte chai", "bachte chai na"
+            "atmohotta", "morte chai", "bachte chai na",
+            "আত্মহত্যা", "মরতে চাই", "বাঁচতে চাই না"
         };
 
         public static bool IsSelfHarm(string text) => ContainsAny(text, SelfHarm);
@@ -186,7 +196,7 @@ namespace MediCare.Framework
         // True when the text has the word / phrase at a word start ("pregnan" finds "pregnant", "fits" does not find "benefits").
         public static bool HasWord(string? text, string word)
             => !string.IsNullOrEmpty(text) &&
-               Regex.IsMatch(text, @"(?<![A-Za-z0-9])" + Regex.Escape(word), RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+               Regex.IsMatch(text.Normalize(), @"(?<![A-Za-z0-9])" + Regex.Escape(word.Normalize()), RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         public static bool HasAny(string? text, params string[] words) => words.Any(w => HasWord(text, w));
     }
@@ -201,35 +211,35 @@ namespace MediCare.Framework
 
         public static readonly Rule[] Rules =
         {
-            new("heart / blood pressure", new[] { "heart", "palpitation", "blood pressure", "bp high", "hypertension", "chest" },
+            new("heart / blood pressure", new[] { "heart", "palpitation", "হৃদরোগ", "রক্তচাপ", "প্রেশার", "blood pressure", "bp high", "hypertension", "chest" },
                 new[] { "cardio", "heart" }),
-            new("skin", new[] { "skin", "rash", "itch", "acne", "pimple", "eczema", "allergy on skin", "hair fall", "chulkani" },
+            new("skin", new[] { "skin", "rash", "itch", "acne", "pimple", "eczema", "allergy on skin", "চুলকানি", "ফুসকুড়ি", "চর্ম", "hair fall", "chulkani" },
                 new[] { "derma", "skin" }),
-            new("child health", new[] { "child", "baby", "infant", "my son", "my daughter", "kid", "bachcha", "shishu" },
+            new("child health", new[] { "child", "baby", "infant", "শিশু", "বাচ্চা", "my son", "my daughter", "my kid", "kids", "bachcha", "shishu" },
                 new[] { "pedia", "child", "shishu" }),
-            new("women's health / pregnancy", new[] { "pregnan", "period", "menstrua", "pcos", "white discharge", "gorbho" },
+            new("women's health / pregnancy", new[] { "pregnan", "period", "menstrua", "গর্ভ", "মাসিক", "pcos", "white discharge", "gorbho" },
                 new[] { "gyn", "obst", "women" }),
-            new("bones / joints", new[] { "bone", "joint", "fracture", "back pain", "knee", "shoulder", "sprain", "arthritis", "komor betha" },
+            new("bones / joints", new[] { "bone", "joint", "fracture", "back pain", "knee", "shoulder", "sprain", "কোমর ব্যথা", "হাড়", "হাঁটু", "arthritis", "komor betha" },
                 new[] { "ortho", "bone" }),
-            new("eyes", new[] { "eye", "vision", "blurred", "cataract", "red eye", "chokh" },
+            new("eyes", new[] { "eye", "vision", "blurred", "cataract", "চোখ", "red eye", "chokh" },
                 new[] { "ophthal", "eye" }),
-            new("ear, nose, throat", new[] { "ear pain", "earache", "nose", "throat", "sinus", "tonsil", "hearing", "kaan", "gola betha" },
+            new("ear, nose, throat", new[] { "ear pain", "earache", "কান ব্যথা", "গলা ব্যথা", "nose", "throat", "sinus", "tonsil", "hearing", "kaan", "gola betha" },
                 new[] { "ent", "ear" }),
-            new("teeth", new[] { "tooth", "teeth", "gum", "dental", "daat", "dat betha" },
+            new("teeth", new[] { "tooth", "teeth", "gum", "dental", "দাঁত", "daat", "dat betha" },
                 new[] { "dent", "oral" }),
-            new("brain / nerves", new[] { "headache", "migraine", "dizzy", "numb", "tingling", "memory", "matha betha" },
+            new("brain / nerves", new[] { "headache", "migraine", "মাথা ব্যথা", "মাথাব্যথা", "dizzy", "numbness", "feel numb", "tingling", "memory", "matha betha" },
                 new[] { "neuro" }),
-            new("stomach", new[] { "stomach", "abdominal", "abdomen", "diarrh", "vomit", "acidity", "gastric", "constipation", "liver", "jaundice", "pet betha" },
+            new("stomach", new[] { "stomach", "abdominal", "abdomen", "diarrh", "vomit", "acidity", "gastric", "পেট ব্যথা", "পেটে ব্যথা", "গ্যাস্ট্রিক", "constipation", "liver", "jaundice", "pet betha" },
                 new[] { "gastro", "liver", "medicine" }),
-            new("kidney / urine", new[] { "urine", "kidney", "burning urine", "stone", "prostate" },
+            new("kidney / urine", new[] { "urine", "kidney", "burning urine", "stone", "prostate", "কিডনি", "প্রস্রাব" },
                 new[] { "uro", "nephro", "kidney" }),
-            new("lungs / breathing", new[] { "cough", "asthma", "wheez", "breath", "tb", "kashi" },
+            new("lungs / breathing", new[] { "cough", "asthma", "কাশি", "হাঁপানি", "wheez", "breath", "tb", "kashi" },
                 new[] { "pulmo", "chest", "respir", "medicine" }),
-            new("diabetes / hormones", new[] { "diabet", "sugar", "thyroid", "hormone" },
+            new("diabetes / hormones", new[] { "diabet", "sugar", "thyroid", "ডায়াবেটিস", "hormone" },
                 new[] { "endo", "diabet", "medicine" }),
-            new("mental health", new[] { "anxiety", "depress", "stress", "sleep", "panic", "mon kharap" },
+            new("mental health", new[] { "anxiety", "depress", "মানসিক", "দুশ্চিন্তা", "stress", "sleep", "panic", "mon kharap" },
                 new[] { "psych", "mental" }),
-            new("general / fever", new[] { "fever", "cold", "flu", "weak", "tired", "body pain", "jor", "thanda" },
+            new("general / fever", new[] { "fever", "cold", "flu", "জ্বর", "সর্দি", "দুর্বল", "weak", "tired", "body pain", "jor", "thanda" },
                 new[] { "medicine", "general" })
         };
 

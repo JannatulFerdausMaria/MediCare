@@ -88,6 +88,7 @@ namespace MediCare.Framework
         {
             public const string Doctors = "doctors";
             public const string Departments = "departments";
+            public const string ChatBox = "chat";   // Task 28
         }
 
         public static class PatientUrl

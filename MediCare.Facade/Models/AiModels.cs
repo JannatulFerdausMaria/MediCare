@@ -63,6 +63,18 @@ public class AiReply
     public static AiReply Fail(string error) => new() { Success = false, Error = error };
 }
 
+/// <summary>One question from the chat box (Task 28).</summary>
+public class ChatBoxQuestion
+{
+    public string? Text { get; set; }
+
+    // The questions asked just before, oldest first (only for the online model).
+    public List<string> Previous { get; set; } = new();
+
+    public string? UserId { get; set; }   // null = visitor, not logged in
+    public string Role { get; set; } = ChatBoxRules.VisitorRole;
+}
+
 /// <summary>The assistant's on / off state for one audience, and how many requests are left today.</summary>
 public class AiStatus
 {

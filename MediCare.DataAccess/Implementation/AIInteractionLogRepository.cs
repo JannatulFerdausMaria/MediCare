@@ -62,7 +62,9 @@ public class AIInteractionLogRepository : IAIInteractionLogRepository
 
     public Task<int> CountSinceAsync(string userId, DateTime since)
         => _context.Set<AIInteractionLog>().AsNoTracking()
-            .CountAsync(l => l.UserId == userId && l.CreatedAt >= since);
+            // Chat box questions (Task 28) have their own limit, so they do not use up the daily AI requests.
+            .CountAsync(l => l.UserId == userId && l.CreatedAt >= since
+                             && l.Purpose != AiPurpose.ChatBox && l.Purpose != AiPurpose.ChatBoxEmergency);
 
     public Task<List<AIInteractionLog>> GetRecentAsync(string userId, IReadOnlyCollection<string> purposes, DateTime since, int take)
         => _context.Set<AIInteractionLog>().AsNoTracking()

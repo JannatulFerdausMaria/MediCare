@@ -50,6 +50,13 @@ public interface IAiAssistantFacade
 
     Task<AiReply> AskDataAsync(string userId, bool isAdmin, string? question);
 
+    // ---------------- Chat box on every page (Task 28) ----------------
+
+    Task<bool> IsChatBoxOnAsync();
+
+    // General questions from visitors, patients and staff. Never private data, never medical advice.
+    Task<AiReply> AskChatBoxAsync(ChatBoxQuestion request);
+
     // ---------------- AI usage log (System Administrator) ----------------
 
     Task<AiLogPage> SearchLogAsync(AiLogFilter filter);

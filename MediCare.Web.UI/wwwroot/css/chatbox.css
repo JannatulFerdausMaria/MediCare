@@ -1,0 +1,34 @@
+/* MediCare chat box (Task 28) */
+.mcc { position: fixed; right: 20px; bottom: 20px; z-index: 1040; font-family: system-ui, "Segoe UI", "Nirmala UI", Arial, sans-serif; font-size: 14px; }
+.mcc *, .mcc *::before { box-sizing: border-box; }
+.mcc [hidden] { display: none !important; }
+.mcc button { font: inherit; cursor: pointer; }
+.mcc button:focus-visible, .mcc input:focus-visible, .mcc a:focus-visible { outline: 3px solid #7cc7cf; outline-offset: 1px; }
+.mcc-open { width: 58px; height: 58px; border: 0; border-radius: 50%; background: #087f8c; color: #fff; box-shadow: 0 6px 20px rgba(7, 81, 107, .35); display: flex; align-items: center; justify-content: center; }
+.mcc-open:hover { background: #07516b; }
+.mcc-panel { position: absolute; right: 0; bottom: 70px; width: 370px; max-width: calc(100vw - 32px); height: 540px; max-height: calc(100vh - 110px); max-height: calc(100dvh - 110px); display: flex; flex-direction: column; background: #fff; color: #1f3a44; border-radius: 14px; overflow: hidden; box-shadow: 0 14px 44px rgba(7, 81, 107, .3); }
+.mcc-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; background: #07516b; color: #fff; }
+.mcc-head div { flex: 1; line-height: 1.3; }
+.mcc-head small { display: block; color: #cfe6ea; font-size: 12px; }
+.mcc-head button { border: 0; background: transparent; color: #fff; padding: 4px 8px; border-radius: 6px; }
+.mcc-head button:hover { background: rgba(255, 255, 255, .16); }
+#mccClose { font-size: 24px; line-height: 1; }
+.mcc-body { flex: 1; overflow-y: auto; padding: 14px; background: #f3f8f9; display: flex; flex-direction: column; gap: 10px; }
+.mcc-msg { max-width: 88%; padding: 9px 12px; border-radius: 12px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.mcc-bot { align-self: flex-start; background: #fff; border: 1px solid #d9e8ea; }
+.mcc-me { align-self: flex-end; background: #087f8c; color: #fff; }
+.mcc-alert { background: #fdecec; border-color: #d9534f; color: #8c1d18; font-weight: 600; }
+.mcc-error { background: #fff6e0; border-color: #e8c66a; color: #664d03; }
+.mcc-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.mcc-links a { padding: 5px 10px; border-radius: 8px; background: #e6f6f5; color: #07516b; font-weight: 600; text-decoration: none; }
+.mcc-links a:hover { background: #cdebea; }
+.mcc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.mcc-chips button { border: 1px solid #087f8c; background: #fff; color: #07516b; border-radius: 16px; padding: 6px 12px; text-align: left; }
+.mcc-chips button:hover { background: #e6f6f5; }
+.mcc-form { display: flex; gap: 8px; padding: 10px 12px 6px; border-top: 1px solid #d9e8ea; }
+.mcc-form input[type=text] { flex: 1; min-width: 0; border: 1px solid #a9c3c9; border-radius: 8px; padding: 9px 11px; font: inherit; color: inherit; background: #fff; }
+.mcc-form button { border: 0; border-radius: 8px; padding: 0 16px; background: #087f8c; color: #fff; font-weight: 600; }
+.mcc-form button:disabled { opacity: .55; cursor: default; }
+.mcc-note { margin: 0; padding: 0 12px 10px; font-size: 11.5px; color: #55707a; }
+@media (max-width: 480px) { .mcc { right: 14px; bottom: 14px; font-size: 16px; } .mcc-panel { width: calc(100vw - 28px); } }
+@media print { .mcc { display: none; } }

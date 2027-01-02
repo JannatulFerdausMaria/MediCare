@@ -1,0 +1,53 @@
+@using MediCare.Facade.Interface
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@using System.Security.Claims
+@inject IAiAssistantFacade Ai
+@* Chat box on every page (Task 28). Used by _Layout and _PrivateLayout. Turn off: System Settings > AI Assistant. *@
+@if (await Ai.IsChatBoxOnAsync())
+{
+    var role = ChatBoxLimiter.RoleOf(User);
+    // The chat is kept in this browser tab only, and is cleared when another person logs in.
+    var owner = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "visitor";
+
+    <link rel="stylesheet" href="~/css/chatbox.css" asp-append-version="true" />
+
+    <div id="mcChat" class="mcc" data-url="@Url.Content("~/" + ChatBoxRules.AskUrl)" data-owner="@owner">
+        <button type="button" class="mcc-open" id="mccOpen" aria-expanded="false" aria-controls="mccPanel" aria-label="Ask MediCare">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 11.5a8.4 8.4 0 0 1-12 7.6L3 21l1.9-5.7A8.4 8.4 0 1 1 21 11.5z" /><path d="M12 8.2v6.6M8.7 11.5h6.6" />
+            </svg>
+        </button>
+
+        <section class="mcc-panel" id="mccPanel" role="dialog" aria-label="Ask MediCare" hidden>
+            <header class="mcc-head">
+                <div>
+                    <strong>Ask MediCare</strong>
+                    <small>AI assistant for general questions</small>
+                </div>
+                <button type="button" id="mccClear" title="Clear chat">Clear</button>
+                <button type="button" id="mccClose" aria-label="Close chat">&times;</button>
+            </header>
+
+            <div class="mcc-body" id="mccBody" aria-live="polite">
+                <div class="mcc-msg mcc-bot">Hello! Ask me in English or Bangla.</div>
+                <div class="mcc-chips" id="mccChips">
+                    @foreach (var s in ChatBoxRules.Suggestions(role))
+                    {
+                        <button type="button">@s</button>
+                    }
+                </div>
+            </div>
+
+            <form class="mcc-form" id="mccForm">
+                @Html.AntiForgeryToken()
+                <input type="text" id="mccInput" maxlength="@ChatBoxRules.MaxQuestionLength" autocomplete="off"
+                       placeholder="Type your question" aria-label="Your question" />
+                <button type="submit" id="mccSend">Send</button>
+            </form>
+            <p class="mcc-note">Not medical advice. Do not write private information. Emergency: @AiRules.EmergencyNumber</p>
+        </section>
+    </div>
+
+    <script src="~/js/chatbox.js" asp-append-version="true"></script>
+}

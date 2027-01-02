@@ -31,6 +31,8 @@ public partial class AiAssistantFacade : IAiAssistantFacade
     private readonly IPrescriptionFacade _prescriptions;
     private readonly IConsultationFacade _consultations;
     private readonly IReportFacade _reports;
+    private readonly IBranchWorkingHourFacade _branchHours;      // Task 28
+    private readonly IBranchHolidayFacade _branchHolidays;       // Task 28
     private readonly IAiTextProvider _provider;
     private readonly ILogger<AiAssistantFacade> _logger;
 
@@ -45,6 +47,8 @@ public partial class AiAssistantFacade : IAiAssistantFacade
         IPrescriptionFacade prescriptions,
         IConsultationFacade consultations,
         IReportFacade reports,
+        IBranchWorkingHourFacade branchHours,
+        IBranchHolidayFacade branchHolidays,
         IAiTextProvider provider,
         ILogger<AiAssistantFacade> logger)
     {
@@ -56,6 +60,8 @@ public partial class AiAssistantFacade : IAiAssistantFacade
         _prescriptions = prescriptions;
         _consultations = consultations;
         _reports = reports;
+        _branchHours = branchHours;
+        _branchHolidays = branchHolidays;
         _provider = provider;
         _logger = logger;
     }
@@ -113,11 +119,11 @@ public partial class AiAssistantFacade : IAiAssistantFacade
         => _provider.IsConfigured && await _settings.GetBoolAsync(SettingKeys.AiUseExternalProvider);
 
     // Asks the online model when it is allowed. Returns null when it is not used or fails (use the rule-based text).
-    private async Task<AiProviderResult?> TryOnlineAsync(string systemPrompt, string userText)
+    private async Task<AiProviderResult?> TryOnlineAsync(string systemPrompt, string userText, bool alreadyMasked = false)
     {
         if (!await UseOnlineModelAsync()) return null;
 
-        var result = await _provider.CompleteAsync(systemPrompt, AiRules.Mask(userText));
+        var result = await _provider.CompleteAsync(systemPrompt, alreadyMasked ? userText : AiRules.Mask(userText));
 
         if (!result.Success)
         {
@@ -215,7 +221,7 @@ public partial class AiAssistantFacade : IAiAssistantFacade
 
     // ---------------- Logging (FR-75) ----------------
 
-    private async Task<AIInteractionLog> LogAsync(string userId, string role, string purpose, string input, string provider,
+    private async Task<AIInteractionLog> LogAsync(string? userId, string role, string purpose, string input, string provider,
                                                   string output, string status, long? consultationId = null, string? note = null)
     {
         var log = new AIInteractionLog
@@ -267,7 +273,7 @@ public partial class AiAssistantFacade : IAiAssistantFacade
             Question = input.Q,
             Answer = log.OutputContent ?? "",
             Provider = input.Provider,
-            IsEmergency = log.Purpose == AiPurpose.PatientEmergency,
+            IsEmergency = log.Purpose is AiPurpose.PatientEmergency or AiPurpose.ChatBoxEmergency,
             CreatedAt = log.CreatedAt
         };
     }

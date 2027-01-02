@@ -117,7 +117,7 @@
                     }
                     @foreach (var i in Model.Items)
                     {
-                        <tr class="@(i.Purpose == AiPurpose.PatientEmergency ? "table-danger" : "")">
+                        <tr class="@(i.Purpose is AiPurpose.PatientEmergency or AiPurpose.ChatBoxEmergency ? "table-danger" : "")">
                             <td>@i.LogId</td>
                             <td class="text-nowrap">@i.CreatedAt.ToString("dd MMM yyyy hh:mm tt")</td>
                             <td>@(i.UserName ?? "-")<div class="small text-muted">@AppRoles.DisplayName(i.UserRole)</div></td>

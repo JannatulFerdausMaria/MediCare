@@ -97,6 +97,10 @@ namespace MediCare.Framework
         public const string AiUseExternalProvider = "Ai.UseExternalProvider";
         public const string AiDailyLimitPerUser = "Ai.DailyLimitPerUser";
 
+        // Chat box on every page (Task 28)
+        public const string AiChatBoxEnabled = "Ai.ChatBoxEnabled";
+        public const string AiChatBoxOnlinePerDay = "Ai.ChatBoxOnlinePerDay";
+
         // Referral (Task 17)
         public const string ReferralAccessDays = "Referral.AccessDays";
         public const string ReferralNotifyPatient = "Referral.NotifyPatient";
@@ -356,6 +360,22 @@ namespace MediCare.Framework
                 Min = 1, Max = 500, Unit = "questions",
                 Label = "AI questions per user per day",
                 Description = "After this many AI requests in one day a user must wait until tomorrow."
+            },
+            new()
+            {
+                Key = SettingKeys.AiChatBoxEnabled, Category = SettingCategory.AiAssistant,
+                DataType = SettingDataType.Bool, DefaultValue = "true",
+                Label = "Chat box on every page",
+                Description = "The \"Ask MediCare\" window for visitors, patients and staff. General questions only, no patient data."
+            },
+            new()
+            {
+                Key = SettingKeys.AiChatBoxOnlinePerDay, Category = SettingCategory.AiAssistant,
+                DataType = SettingDataType.Int, DefaultValue = "200",
+                Min = 0, Max = 10000, Unit = "answers",
+                Label = "Chat box: online AI answers per day",
+                Description = "The most answers the online model writes for the chat box in one day, for everyone together. " +
+                              "After that the built-in answers are used. This limits the cost, because visitors do not log in."
             },
 
             // ---------------- Referrals (Task 17) ----------------
