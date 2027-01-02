@@ -60,6 +60,18 @@ namespace MediCare.Framework
         public const string AppointmentPatientCancelHours = "Appointment.PatientCancelHours";
         public const string AppointmentOnlineBookingEnabled = "Appointment.OnlineBookingEnabled";
 
+        // Waitlist and alternative slots (Task 26)
+        public const string WaitlistEnabled = "Appointment.WaitlistEnabled";
+        public const string WaitlistResponseMinutes = "Appointment.WaitlistResponseMinutes";
+        public const string BusyDoctorPercent = "Appointment.BusyDoctorPercent";
+
+        // No-show, reschedule limit, follow-up fee (Task 27)
+        public const string NoShowGraceMinutes = "Appointment.NoShowGraceMinutes";
+        public const string NoShowWarnCount = "Appointment.NoShowWarnCount";
+        public const string MaxPatientReschedules = "Appointment.MaxPatientReschedules";
+        public const string FollowUpFeeDays = "Appointment.FollowUpFeeDays";
+        public const string FollowUpDiscountPercent = "Appointment.FollowUpDiscountPercent";
+
         // Billing (Task 10). These keys were already read by the invoice module.
         public const string BillingTaxPercent = BillingRules.TaxPercentKey;
         public const string BillingDiscountLimitReceptionist = BillingRules.DiscountLimitKeyPrefix + AppRoles.Receptionist;
@@ -152,6 +164,71 @@ namespace MediCare.Framework
                 Label = "Patient cancel / reschedule window",
                 Description = "A patient can cancel or move an appointment online only until this many hours before it starts. " +
                               "0 = until the start time. Reception can always cancel / move."
+            },
+            new()
+            {
+                Key = SettingKeys.WaitlistEnabled, Category = SettingCategory.Appointments,
+                DataType = SettingDataType.Bool, DefaultValue = "true",
+                Label = "Waitlist",
+                Description = "On = when a doctor is fully booked a patient can join the waitlist, and a freed slot is offered to the first patient on the list. " +
+                              "Off = nobody can join and no new offer is made."
+            },
+            new()
+            {
+                Key = SettingKeys.WaitlistResponseMinutes, Category = SettingCategory.Appointments,
+                DataType = SettingDataType.Int, DefaultValue = WaitlistRules.ResponseMinutes.ToString(),
+                Min = 1, Max = 240, Unit = "minutes",
+                Label = "Waitlist offer time",
+                Description = "A freed slot is held this long for the waitlisted patient. No answer = the next patient gets the offer. " +
+                              "The offer SMS / email text says 15 minutes: change the template too if you change this."
+            },
+            new()
+            {
+                Key = SettingKeys.BusyDoctorPercent, Category = SettingCategory.Appointments,
+                DataType = SettingDataType.Int, DefaultValue = AlternativeSlotRules.DefaultBusyPercent.ToString(),
+                Min = 10, Max = 100, Unit = "%",
+                Label = "Busy doctor limit",
+                Description = "When a doctor's day is booked this much or more, that day goes lower in the list of suggested other times."
+            },
+            new()
+            {
+                Key = SettingKeys.NoShowGraceMinutes, Category = SettingCategory.Appointments,
+                DataType = SettingDataType.Int, DefaultValue = AppointmentRules.NoShowGraceMinutes.ToString(),
+                Min = 0, Max = 240, Unit = "minutes",
+                Label = "No-show waiting time",
+                Description = "Reception can mark a patient as No-show this many minutes after the appointment time, if the patient did not check in."
+            },
+            new()
+            {
+                Key = SettingKeys.NoShowWarnCount, Category = SettingCategory.Appointments,
+                DataType = SettingDataType.Int, DefaultValue = AppointmentRules.NoShowWarnCount.ToString(),
+                Min = 1, Max = 20, Unit = "times",
+                Label = "No-show warning after",
+                Description = "A patient with this many no-shows in the last 90 days gets a warning on the reception booking page. They can still be booked. Waived no-shows do not count."
+            },
+            new()
+            {
+                Key = SettingKeys.MaxPatientReschedules, Category = SettingCategory.Appointments,
+                DataType = SettingDataType.Int, DefaultValue = AppointmentRules.MaxPatientReschedules.ToString(),
+                Min = 0, Max = 20, Unit = "times",
+                Label = "Online reschedule limit",
+                Description = "How many times a patient can move the same appointment online. Reception can always move it."
+            },
+            new()
+            {
+                Key = SettingKeys.FollowUpFeeDays, Category = SettingCategory.Appointments,
+                DataType = SettingDataType.Int, DefaultValue = "0",
+                Min = 0, Max = 365, Unit = "days",
+                Label = "Follow-up fee period",
+                Description = "A new appointment with the same doctor within this many days after a completed visit gets the follow-up discount. 0 = off."
+            },
+            new()
+            {
+                Key = SettingKeys.FollowUpDiscountPercent, Category = SettingCategory.Appointments,
+                DataType = SettingDataType.Int, DefaultValue = "50",
+                Min = 0, Max = 90, Unit = "%",
+                Label = "Follow-up discount",
+                Description = "Taken off the doctor's fee for a follow-up visit. The fee is saved on the appointment when it is booked."
             },
 
             // ---------------- Billing ----------------

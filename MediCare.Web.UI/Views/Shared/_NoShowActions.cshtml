@@ -1,0 +1,33 @@
+@using MediCare.Framework
+@model MediCare.Entities.Appointment
+
+@* Task 27 (BR-07): staff only. No-show button after the appointment time, or waive a no-show with a reason. *@
+@{
+    var started = Model.ScheduleSlot.SlotDate.Date.Add(Model.ScheduleSlot.StartTime) <= DateTime.Now;
+    var waived = Model.AppointmentStatusHistories.Any(h => (h.Reason ?? "").StartsWith(AppointmentRules.NoShowWaivedReason));
+}
+
+@if (Model.Status == AppointmentStatus.Confirmed && started)
+{
+    <div class="card shadow-sm mb-4">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>The appointment time has started. Did the patient not come?</span>
+            <form method="post" asp-action="NoShow" asp-route-id="@Model.AppointmentId" onsubmit="return confirm('Mark this patient as no-show?');">
+                <button type="submit" class="btn btn-outline-danger"><i class="bi bi-person-x"></i> Mark as No-show</button>
+            </form>
+        </div>
+    </div>
+}
+else if (Model.Status == AppointmentStatus.NoShow && !waived)
+{
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="post" asp-action="WaiveNoShow" asp-route-id="@Model.AppointmentId" class="d-flex flex-wrap gap-2">
+                <input type="text" name="reason" class="form-control w-auto flex-grow-1" maxlength="400" required
+                       placeholder="Reason (for example: came late, family emergency)" />
+                <button type="submit" class="btn btn-outline-primary">Waive no-show</button>
+            </form>
+            <div class="small text-muted mt-1">A waived no-show is not counted. On the same day the appointment becomes Confirmed again, so the patient can check in.</div>
+        </div>
+    </div>
+}

@@ -11,7 +11,7 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h3>Book Appointment for Patient</h3>
-            <p class="text-muted mb-0">Step 1: find the patient. Step 2: choose doctor. Step 3: click a green time. Booking is confirmed at once.</p>
+            <p class="text-muted mb-0">Step 1: find the patient. Step 2: choose doctor. Step 3: click a green time (or a Full time for other times and the waitlist). Booking is confirmed at once.</p>
         </div>
         <a asp-action="Index" class="btn btn-secondary">Back to Appointments</a>
     </div>
@@ -69,6 +69,14 @@
             <span>Patient: <strong>@Model.Patient.FullName</strong> (@Model.Patient.PatientNo, @Model.Patient.Phone)</span>
             <a asp-action="Book" class="btn btn-sm btn-outline-secondary">Change patient</a>
         </div>
+
+        <partial name="_NoShowWarning" model="Model.Patient" />
+
+        @* Task 26: the wanted time is full. *@
+        @if (Model.Alternatives is not null)
+        {
+            <partial name="_SlotAlternatives" model="Model.Alternatives" />
+        }
 
         @* Step 2: doctor + date *@
         <form method="get" asp-action="Book" class="row g-2 mb-4">

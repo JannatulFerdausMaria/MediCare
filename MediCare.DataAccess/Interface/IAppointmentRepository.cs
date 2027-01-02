@@ -44,6 +44,17 @@ public interface IAppointmentRepository
     // Pending holds whose time is over (tracked).
     Task<List<Appointment>> GetOverdueHoldsAsync(DateTime now);
 
+    // ---- Task 27 ----
+
+    // How many times this appointment was moved (reasonStart = first words of its history rows).
+    Task<int> CountHistoryAsync(long appointmentId, string reasonStart);
+
+    // No-shows of the patient since a date, without the waived ones.
+    Task<int> CountNoShowsAsync(int patientId, DateTime since, string waivedReasonStart);
+
+    // Did the patient have a completed visit with this doctor between these dates?
+    Task<bool> HadCompletedVisitAsync(int patientId, int doctorId, DateTime fromDate, DateTime toDate);
+
     // Save all tracked changes.
     Task SaveAsync();
 }

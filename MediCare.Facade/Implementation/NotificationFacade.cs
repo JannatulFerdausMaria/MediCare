@@ -139,6 +139,13 @@ public class NotificationFacade : INotificationFacade
                 // A Pending hold that is cancelled never got a confirmation, so no message is needed.
                 type = NotificationType.AppointmentCancelled;
             }
+            else if (change.NewStatus == AppointmentStatus.Pending && change.OldStatus is null &&
+                     appointment.Status == AppointmentStatus.Pending &&
+                     (change.Reason ?? "").StartsWith(WaitlistRules.OfferReason, StringComparison.OrdinalIgnoreCase))
+            {
+                // Task 26 (BR-04): a free slot is held for a waitlisted patient. Already answered = no message.
+                type = NotificationType.WaitlistOffer;
+            }
 
             if (type is null) continue;
 

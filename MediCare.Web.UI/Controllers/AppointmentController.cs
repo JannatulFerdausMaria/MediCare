@@ -27,17 +27,23 @@ public class AppointmentController : Controller
     private readonly IDoctorBranchDepartmentFacade _assignmentFacade;
     private readonly IPatientFacade _patientFacade;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly ISlotSuggestionFacade _suggestions;
+    private readonly ISystemSettingFacade _settings;
 
     public AppointmentController(
         IAppointmentFacade appointmentFacade,
         IDoctorBranchDepartmentFacade assignmentFacade,
         IPatientFacade patientFacade,
-        UserManager<ApplicationUser> userManager)
+        UserManager<ApplicationUser> userManager,
+        ISlotSuggestionFacade suggestions,
+        ISystemSettingFacade settings)
     {
         _appointmentFacade = appointmentFacade;
         _assignmentFacade = assignmentFacade;
         _patientFacade = patientFacade;
         _userManager = userManager;
+        _suggestions = suggestions;
+        _settings = settings;
     }
 
     // GET /admin/appointments?date=2026-12-05&status=Confirmed&assignmentId=5
@@ -58,8 +64,9 @@ public class AppointmentController : Controller
     }
 
     // GET /admin/appointments/book?search=017&patientId=3&assignmentId=5&fromDate=2026-12-05
+    // wantedSlotId = a full time that was clicked: shows other free times and the waitlist (Task 26).
     [HttpGet("book")]
-    public async Task<IActionResult> Book(string? search, int? patientId, int? assignmentId, DateTime? fromDate)
+    public async Task<IActionResult> Book(string? search, int? patientId, int? assignmentId, DateTime? fromDate, long? wantedSlotId)
     {
         var model = new AppointmentBookViewModel
         {
@@ -92,6 +99,17 @@ public class AppointmentController : Controller
             await LoadSlotsAsync(model, Url.Action(nameof(Book))!);
             model.Grid.Hidden["patientId"] = model.Patient.PatientId.ToString();
             model.Grid.ConfirmText = $"Book this slot for {model.Patient.FullName}?";
+
+            // Task 26: only doctors of the user's own branches are suggested.
+            var scope = await HttpContext.BranchScopeAsync();
+            model.Grid.FullSlotUrl = SlotAlternativesHelper.FullSlotUrl(Url.Action(nameof(Book))!, model, model.Patient.PatientId);
+            model.Alternatives = await SlotAlternativesHelper.BuildAsync(model, wantedSlotId, _suggestions, _settings,
+                Url.Action(nameof(Book))!, Url.Action("Join", "Waitlist")!, model.Patient.PatientId, scope.CanSee);
+
+            if (model.Alternatives is not null)
+            {
+                model.Alternatives.ConfirmText = model.Grid.ConfirmText;
+            }
         }
 
         return View(model);
@@ -108,7 +126,7 @@ public class AppointmentController : Controller
         {
             TempData["ErrorMessage"] = result.Error;
             return RedirectToAction(nameof(Book),
-                new { patientId, assignmentId, fromDate = fromDate?.ToString("yyyy-MM-dd") });
+                new { patientId, assignmentId, fromDate = fromDate?.ToString("yyyy-MM-dd"), wantedSlotId = scheduleSlotId });
         }
 
         TempData["SuccessMessage"] = $"Appointment {result.Appointment!.AppointmentNo} booked and confirmed.";
@@ -143,6 +161,28 @@ public class AppointmentController : Controller
     {
         var result = await _appointmentFacade.CancelAsync(id, reason, _userManager.GetUserId(User), null);
         SetMessage(result.Success, "Appointment cancelled.", result.Error);
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    // POST /admin/appointments/12/no-show   (Task 27)
+    [HttpPost("{id:long}/no-show")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> NoShow(long id)
+    {
+        var result = await _appointmentFacade.MarkNoShowAsync(id, _userManager.GetUserId(User)!);
+        SetMessage(result.Success, "Marked as no-show.", result.Error);
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    // POST /admin/appointments/12/waive-no-show   (Task 27)
+    [HttpPost("{id:long}/waive-no-show")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> WaiveNoShow(long id, string reason)
+    {
+        var result = await _appointmentFacade.WaiveNoShowAsync(id, reason, _userManager.GetUserId(User)!);
+        SetMessage(result.Success, "No-show waived.", result.Error);
 
         return RedirectToAction(nameof(Details), new { id });
     }

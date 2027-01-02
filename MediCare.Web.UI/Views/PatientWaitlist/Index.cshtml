@@ -1,0 +1,79 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model List<MediCare.Facade.Models.WaitlistItem>
+
+@{
+    ViewData["Title"] = "My Waitlist";
+    Layout = "_Layout";
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h3>My Waitlist</h3>
+            <p class="text-muted mb-0">Doctors who were fully booked. When a slot is free, it is held for the first person in the line.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-controller="PatientAppointment" asp-action="Index" class="btn btn-outline-secondary">My Appointments</a>
+            <a asp-controller="PatientAppointment" asp-action="Book" class="btn btn-primary">+ Book Appointment</a>
+        </div>
+    </div>
+
+    <partial name="_AppointmentAlerts" />
+    <partial name="_WaitlistOfferBanner" />
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            You are not on a waitlist. On the <a asp-controller="PatientAppointment" asp-action="Book">booking page</a>, click a <strong>Full</strong> time to join.
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Doctor</th><th>Branch / Department</th><th>Dates</th><th>Status</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var i in Model)
+                        {
+                            var d = i.Entry.DoctorBranchDepartment;
+                            <tr>
+                                <td>@d?.Doctor?.FullName</td>
+                                <td>@d?.BranchDepartment?.Branch?.BranchName - @d?.BranchDepartment?.Department?.DepartmentName</td>
+                                <td>
+                                    @i.Entry.PreferredDateFrom.ToString("dd MMM yyyy")
+                                    @if (i.Entry.PreferredDateTo.Date != i.Entry.PreferredDateFrom.Date)
+                                    {
+                                        <text>- @i.Entry.PreferredDateTo.ToString("dd MMM yyyy")</text>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge @WaitlistStatus.Badge(i.Status)">@WaitlistStatus.Label(i.Status)</span>
+                                    @if (i.Position > 0)
+                                    {
+                                        <div class="small text-muted">No. @i.Position in the line</div>
+                                    }
+                                    @if (i.HasOpenOffer)
+                                    {
+                                        <div class="small">@i.Offer!.ScheduleSlot.SlotDate.ToString("dd MMM") @AppointmentHelper.Time(i.Offer.ScheduleSlot.StartTime), until @i.Offer.ExpiresAt?.ToString("hh:mm tt")</div>
+                                    }
+                                </td>
+                                <td class="text-nowrap">
+                                    @if (i.Status == WaitlistStatus.Waiting)
+                                    {
+                                        <form method="post" asp-action="Leave" asp-route-id="@i.Entry.AppointmentWaitlistId" onsubmit="return confirm('Leave this waitlist?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Leave</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

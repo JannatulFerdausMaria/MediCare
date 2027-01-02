@@ -5,6 +5,7 @@
     ViewData["Title"] = "Doctor Leave";
     Layout = "_PrivateLayout";
 
+    var booked = ViewBag.Booked as Dictionary<int, List<MediCare.Entities.Appointment>> ?? new();
     string currentStatus = ViewBag.Status as string ?? "";
     string Time(TimeSpan? t) => t.HasValue ? DateTime.Today.Add(t.Value).ToString("hh:mm tt") : "";
 
@@ -93,7 +94,18 @@
                                         }
                                     </td>
                                     <td>@item.Reason</td>
-                                    <td><span class="badge @StatusBadge(item.Status)">@item.Status</span></td>
+                                    <td>
+                                        <span class="badge @StatusBadge(item.Status)">@item.Status</span>
+                                        @if (booked.TryGetValue(item.ScheduleExceptionId, out var list) && list.Count > 0)
+                                        {
+                                            @* Task 27: links to the appointments to move or cancel *@
+                                            <div class="small text-danger mt-1">@list.Count booked, move or cancel first:</div>
+                                            @foreach (var b in list.Take(5))
+                                            {
+                                                <div class="small"><a asp-controller="Appointment" asp-action="Details" asp-route-id="@b.AppointmentId">@b.ScheduleSlot.SlotDate.ToString("dd MMM") @Time(b.ScheduleSlot.StartTime), @b.Patient?.FullName</a></div>
+                                            }
+                                        }
+                                    </td>
                                     <td>@(item.ApprovedByUser?.Email ?? "-")</td>
                                     <td>
                                         <div class="d-flex gap-1 flex-wrap">

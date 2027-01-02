@@ -1,0 +1,101 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.SlotAlternativesViewModel
+
+@* Task 26 (FR-18, FR-20): the wanted time is full. Shows the closest free times and the waitlist form. *@
+
+<div id="alternatives" class="card border-warning shadow-sm mb-4">
+    <div class="card-header bg-warning-subtle">
+        <i class="bi bi-exclamation-circle"></i>
+        <strong>@Model.WantedAt.ToString("dddd, dd MMM yyyy") at @AppointmentHelper.Time(Model.WantedAt.TimeOfDay) is not available.</strong>
+        <div class="small">@Model.DoctorName</div>
+    </div>
+    <div class="card-body">
+
+        <h6 class="mb-3"><i class="bi bi-lightbulb"></i> Other free times for you</h6>
+
+        @if (!Model.Items.Any())
+        {
+            <p class="text-muted">No free time was found near this date, also not with other doctors of this department.</p>
+        }
+        else
+        {
+            <div class="row g-3 mb-2">
+                @foreach (var item in Model.Items)
+                {
+                    var time = AppointmentHelper.Time(item.Slot.StartTime);
+                    <div class="col-md-6 col-xl-4">
+                        <div class="border rounded p-3 h-100 d-flex flex-column">
+                            <div class="fw-semibold">@item.Slot.Date.ToString("ddd, dd MMM") at @time</div>
+                            <div>@item.DoctorName</div>
+                            <div class="small text-muted mb-2">@item.BranchName - @item.DepartmentName (Fee @item.Fee.ToString("0"))</div>
+                            <div class="mb-3">
+                                <span class="badge @(item.SameDoctor ? "bg-primary" : "bg-light text-dark border")">@(item.SameDoctor ? "Same doctor" : "Same department")</span>
+                                @if (!item.SameBranch)
+                                {
+                                    <span class="badge bg-light text-dark border">Other branch</span>
+                                }
+                                @if (item.IsBusyDay)
+                                {
+                                    <span class="badge bg-warning text-dark" title="@item.DayLoadPercent% of this day is booked">Busy day</span>
+                                }
+                            </div>
+                            <form method="post" action="@Model.BookUrl" class="mt-auto"
+                                  onsubmit="return confirm('@Model.ConfirmText.Replace("'", "") (@item.Slot.Date.ToString("dd MMM"), @time)');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="scheduleSlotId" value="@item.Slot.ScheduleSlotId" />
+                                <input type="hidden" name="assignmentId" value="@item.AssignmentId" />
+                                <input type="hidden" name="fromDate" value="@item.Slot.Date.ToString("yyyy-MM-dd")" />
+                                @if (Model.PatientId.HasValue)
+                                {
+                                    <input type="hidden" name="patientId" value="@Model.PatientId" />
+                                }
+                                <button type="submit" class="btn btn-sm btn-success">Book this time</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (Model.WaitlistEnabled)
+        {
+            <hr />
+            <h6><i class="bi bi-hourglass-split"></i> Waitlist</h6>
+
+            @if (Model.DayIsFull)
+            {
+                <p class="small text-muted mb-2">
+                    Only this doctor? Join the waitlist. When somebody cancels, the slot is held for the first person in the line and an SMS / email is sent.
+                </p>
+                <form method="post" action="@Model.JoinUrl" class="row g-2 align-items-end">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="assignmentId" value="@Model.AssignmentId" />
+                    @if (Model.PatientId.HasValue)
+                    {
+                        <input type="hidden" name="patientId" value="@Model.PatientId" />
+                    }
+                    <div class="col-sm-auto">
+                        <label class="form-label small mb-1" for="wl-from">From date</label>
+                        <input id="wl-from" type="date" name="dateFrom" class="form-control" required
+                               value="@Model.WantedAt.ToString("yyyy-MM-dd")"
+                               min="@DateTime.Today.ToString("yyyy-MM-dd")" max="@Model.LastDate.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-sm-auto">
+                        <label class="form-label small mb-1" for="wl-to">To date</label>
+                        <input id="wl-to" type="date" name="dateTo" class="form-control" required
+                               value="@Model.WantedAt.ToString("yyyy-MM-dd")"
+                               min="@DateTime.Today.ToString("yyyy-MM-dd")" max="@Model.LastDate.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-sm-auto">
+                        <button type="submit" class="btn btn-warning">Join the waitlist</button>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <p class="small text-muted mb-0">The doctor still has a free (green) time on this day, so the waitlist is not needed. Please choose a green time.</p>
+            }
+        }
+    </div>
+</div>

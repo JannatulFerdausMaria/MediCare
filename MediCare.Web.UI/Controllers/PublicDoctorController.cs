@@ -93,6 +93,13 @@ public class PublicDoctorController : Controller
             model.Grid.ConfirmText = "Book this time?";
             model.Grid.Hidden["assignmentId"] = location.AssignmentId.ToString();
             model.Grid.Hidden["fromDate"] = model.FromDate.ToString("yyyy-MM-dd");
+
+            // Task 26: a full time opens the patient booking page with other free times and the waitlist (login first if needed).
+            if (User.Identity?.IsAuthenticated != true || User.IsInRole(AppRoles.Patient))
+            {
+                model.Grid.FullSlotUrl = $"/{UrlRewrite.PatientUrl.Appointments}/book?assignmentId={location.AssignmentId}" +
+                                         $"&fromDate={model.FromDate:yyyy-MM-dd}&wantedSlotId={{0}}";
+            }
         }
 
         return View(model);

@@ -27,7 +27,10 @@ public class NotificationEventRepository : INotificationEventRepository
         var changes = await _context.AppointmentStatusHistories
             .AsNoTracking()
             .Where(h => h.ChangedAt >= since &&
-                        (h.NewStatus == AppointmentStatus.Confirmed || h.NewStatus == AppointmentStatus.Cancelled))
+                        (h.NewStatus == AppointmentStatus.Confirmed || h.NewStatus == AppointmentStatus.Cancelled ||
+                         // Task 26: a slot held for a waitlisted patient.
+                         (h.NewStatus == AppointmentStatus.Pending && h.Reason != null &&
+                          h.Reason.StartsWith(WaitlistRules.OfferReason))))
             .OrderBy(h => h.AppointmentStatusHistoryId)
             .ToListAsync();
 

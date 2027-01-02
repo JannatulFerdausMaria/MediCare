@@ -4,7 +4,7 @@ namespace MediCare.Framework
     /// Allowed values for Appointment.Status.
     /// Flow:
     ///   Pending (slot held for a few minutes) -> Confirmed / Expired / Cancelled
-    ///   Confirmed -> Cancelled (later modules: Completed / NoShow)
+    ///   Confirmed -> Cancelled / Completed / NoShow
     /// </summary>
     public static class AppointmentStatus
     {
@@ -56,5 +56,17 @@ namespace MediCare.Framework
 
         // How many days of slots one page shows.
         public const int SlotPageDays = 7;
+
+        // Task 27: defaults of the settings.
+        public const int NoShowGraceMinutes = 30;     // BR-07
+        public const int NoShowWarnCount = 2;
+        public const int MaxPatientReschedules = 2;   // BR-03
+
+        // No-shows older than this are not counted.
+        public const int NoShowPeriodDays = 90;
+
+        // First words of history rows that are counted later.
+        public const string RescheduledReason = "Rescheduled from";
+        public const string NoShowWaivedReason = "No-show waived:";
     }
 }

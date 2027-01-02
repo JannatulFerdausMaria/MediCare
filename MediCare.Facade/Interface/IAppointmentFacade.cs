@@ -42,6 +42,25 @@ public interface IAppointmentFacade
     /// <summary>Marks Pending holds whose time is over as Expired. Returns how many.</summary>
     Task<int> ExpireOverdueHoldsAsync();
 
+    /// <summary>
+    /// Task 26 (BR-04): closes finished waitlist requests and offers free slots to the next patients.
+    /// Runs by itself after cancel, reschedule and expiry, and every minute in the background.
+    /// Returns the number of new offers.
+    /// </summary>
+    Task<int> ProcessWaitlistAsync(int? doctorBranchDepartmentId = null);
+
+    /// <summary>Task 27 (BR-07): Confirmed -> NoShow. Only after the waiting time and only when the patient did not check in.</summary>
+    Task<AppointmentResult> MarkNoShowAsync(long appointmentId, string staffUserId);
+
+    /// <summary>
+    /// Staff forgive a no-show, with a reason. It is not counted any more.
+    /// On the same day the appointment is Confirmed again, so a late patient can check in.
+    /// </summary>
+    Task<AppointmentResult> WaiveNoShowAsync(long appointmentId, string reason, string staffUserId);
+
+    /// <summary>No-shows of the last 90 days that were not waived.</summary>
+    Task<int> CountNoShowsAsync(int patientId);
+
     Task<Appointment?> GetDetailsAsync(long appointmentId);
     Task<List<Appointment>> SearchAsync(int? patientId, DateTime? date, string? status, int? doctorBranchDepartmentId);
 }

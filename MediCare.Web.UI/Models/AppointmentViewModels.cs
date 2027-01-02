@@ -26,6 +26,9 @@ public class AppointmentBookViewModel
     // Public website: the time the patient picked before logging in.
     public BookableSlot? SelectedSlot { get; set; }
     public bool SelectedSlotGone { get; set; }
+
+    // Task 26: the wanted time is full. Other free times + waitlist.
+    public SlotAlternativesViewModel? Alternatives { get; set; }
 }
 
 /// <summary>
@@ -45,4 +48,7 @@ public class SlotGridViewModel
 
     // Slot the patient picked on the public website (shown with a ring).
     public long? SelectedSlotId { get; set; }
+
+    // Task 26: a full slot becomes a link to this address ({0} = slot id). null = plain grey text.
+    public string? FullSlotUrl { get; set; }
 }

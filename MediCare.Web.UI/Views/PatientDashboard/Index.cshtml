@@ -143,6 +143,7 @@
 
         @* Task 20: "verify your email" banner + messages *@
         <partial name="_EmailVerifyBanner" />
+        <partial name="_WaitlistOfferBanner" />
 
         @if (pendingBooking is not null)
         {
@@ -366,6 +367,7 @@
                             </p>
                             <a asp-controller="PatientAppointment" asp-action="Book" class="btn btn-sm btn-primary">Book Appointment</a>
                             <a asp-controller="PatientAppointment" asp-action="Index" class="btn btn-sm btn-outline-primary">My Appointments</a>
+                            <a asp-controller="PatientWaitlist" asp-action="Index" class="btn btn-sm btn-outline-secondary">My Waitlist</a>
                         </div>
                     </div>
 

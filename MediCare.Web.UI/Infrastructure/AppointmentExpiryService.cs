@@ -5,7 +5,7 @@ namespace MediCare.Web.UI.Infrastructure;
 /// <summary>
 /// Runs in the background every minute.
 /// Pending (held) appointments that were not confirmed in time become Expired,
-/// so the slot is free again for other patients.
+/// so the slot is free again for other patients. Task 26: free slots are offered to the waitlist.
 /// </summary>
 public class AppointmentExpiryService : BackgroundService
 {
@@ -37,6 +37,14 @@ public class AppointmentExpiryService : BackgroundService
                     if (count > 0)
                     {
                         _logger.LogInformation("{Count} appointment hold(s) expired.", count);
+                    }
+
+                    // Task 26: a slot can also become free in other ways (leave cancelled, new schedule).
+                    var offers = await facade.ProcessWaitlistAsync();
+
+                    if (offers > 0)
+                    {
+                        _logger.LogInformation("{Count} waitlist offer(s) made.", offers);
                     }
                 }
                 catch (Exception ex)

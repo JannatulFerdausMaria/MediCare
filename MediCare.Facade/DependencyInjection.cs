@@ -82,6 +82,7 @@ public static class DependencyInjection
         services.AddScoped<IAppointmentFacade, AppointmentFacade>();
         services.AddScoped<IAppointmentStatusHistoryFacade, AppointmentStatusHistoryFacade>();
         services.AddScoped<IAppointmentWaitlistFacade, AppointmentWaitlistFacade>();
+        services.AddScoped<ISlotSuggestionFacade, SlotSuggestionFacade>();   // Task 26
         services.AddScoped<IAuditLogFacade, AuditLogFacade>();
         services.AddScoped<IBranchDepartmentFacade, BranchDepartmentFacade>();
         services.AddScoped<IBranchFacade, BranchFacade>();

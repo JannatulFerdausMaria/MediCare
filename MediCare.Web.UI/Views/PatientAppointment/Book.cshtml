@@ -16,7 +16,7 @@
         <div>
             <h3>Book Appointment</h3>
             <p class="text-muted mb-0">
-                Choose a doctor, then click a green time.
+                Choose a doctor, then click a green time. Click a Full time to see other times or join the waitlist.
                 The slot is held for @holdMinutes minutes until you confirm.
             </p>
         </div>
@@ -63,6 +63,12 @@
         <div class="alert alert-warning">
             Sorry, the time you selected is no longer free. Please choose another green time below.
         </div>
+    }
+
+    @* Task 26: the wanted time is full. *@
+    @if (Model.Alternatives is not null)
+    {
+        <partial name="_SlotAlternatives" model="Model.Alternatives" />
     }
 
     <form method="get" asp-action="Book" class="row g-2 mb-4">

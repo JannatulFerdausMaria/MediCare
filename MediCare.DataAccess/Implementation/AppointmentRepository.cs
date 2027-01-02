@@ -198,6 +198,32 @@ public class AppointmentRepository : IAppointmentRepository
             .ToListAsync();
     }
 
+    public Task<int> CountHistoryAsync(long appointmentId, string reasonStart)
+    {
+        return _context.Set<AppointmentStatusHistory>()
+            .CountAsync(h => h.AppointmentId == appointmentId && h.Reason != null && h.Reason.StartsWith(reasonStart));
+    }
+
+    public Task<int> CountNoShowsAsync(int patientId, DateTime since, string waivedReasonStart)
+    {
+        var day = since.Date;
+
+        return _context.Set<Appointment>()
+            .CountAsync(a => a.PatientId == patientId && a.Status == "NoShow" && a.ScheduleSlot.SlotDate >= day &&
+                             !a.AppointmentStatusHistories.Any(h => h.Reason != null && h.Reason.StartsWith(waivedReasonStart)));
+    }
+
+    public Task<bool> HadCompletedVisitAsync(int patientId, int doctorId, DateTime fromDate, DateTime toDate)
+    {
+        var from = fromDate.Date;
+        var to = toDate.Date;
+
+        return _context.Set<Appointment>()
+            .AnyAsync(a => a.PatientId == patientId && a.Status == "Completed" &&
+                           a.ScheduleSlot.DoctorBranchDepartment.DoctorId == doctorId &&
+                           a.ScheduleSlot.SlotDate >= from && a.ScheduleSlot.SlotDate <= to);
+    }
+
     public async Task SaveAsync()
     {
         await _context.SaveChangesAsync();

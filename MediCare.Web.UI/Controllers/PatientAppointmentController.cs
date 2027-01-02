@@ -22,19 +22,22 @@ public class PatientAppointmentController : Controller
     private readonly IPatientFacade _patientFacade;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly ISystemSettingFacade _settings;
+    private readonly ISlotSuggestionFacade _suggestions;
 
     public PatientAppointmentController(
         IAppointmentFacade appointmentFacade,
         IDoctorBranchDepartmentFacade assignmentFacade,
         IPatientFacade patientFacade,
         UserManager<ApplicationUser> userManager,
-        ISystemSettingFacade settings)
+        ISystemSettingFacade settings,
+        ISlotSuggestionFacade suggestions)
     {
         _appointmentFacade = appointmentFacade;
         _assignmentFacade = assignmentFacade;
         _patientFacade = patientFacade;
         _userManager = userManager;
         _settings = settings;
+        _suggestions = suggestions;
     }
 
     // GET /patient/appointments
@@ -52,8 +55,9 @@ public class PatientAppointmentController : Controller
 
     // GET /patient/appointments/book?assignmentId=5&fromDate=2026-12-05&slotId=88
     // slotId comes from the public website (the time picked before login).
+    // wantedSlotId = a full time the patient clicked: shows other free times and the waitlist (Task 26).
     [HttpGet("book")]
-    public async Task<IActionResult> Book(int? assignmentId, DateTime? fromDate, long? slotId)
+    public async Task<IActionResult> Book(int? assignmentId, DateTime? fromDate, long? slotId, long? wantedSlotId)
     {
         var patient = await CurrentPatientAsync();
         if (patient is null) return NotFound("Patient profile was not found.");
@@ -74,6 +78,18 @@ public class PatientAppointmentController : Controller
             model.SelectedSlot = model.Grid.Slots.FirstOrDefault(s => s.ScheduleSlotId == slotId.Value && s.CanBook);
             model.SelectedSlotGone = model.SelectedSlot is null;
             model.Grid.SelectedSlotId = model.SelectedSlot?.ScheduleSlotId;
+
+            if (model.SelectedSlotGone) wantedSlotId ??= slotId;
+        }
+
+        // Task 26: full times open the "other free times / waitlist" panel.
+        model.Grid.FullSlotUrl = SlotAlternativesHelper.FullSlotUrl(Url.Action(nameof(Book))!, model);
+        model.Alternatives = await SlotAlternativesHelper.BuildAsync(model, wantedSlotId, _suggestions, _settings,
+            Url.Action(nameof(Book))!, Url.Action("Join", "PatientWaitlist")!);
+
+        if (model.Alternatives is not null)
+        {
+            model.Alternatives.ConfirmText = model.Grid.ConfirmText;
         }
 
         return View(model);
@@ -92,7 +108,8 @@ public class PatientAppointmentController : Controller
         if (!result.Success)
         {
             TempData["ErrorMessage"] = result.Error;
-            return RedirectToAction(nameof(Book), new { assignmentId, fromDate = fromDate?.ToString("yyyy-MM-dd") });
+            return RedirectToAction(nameof(Book),
+                new { assignmentId, fromDate = fromDate?.ToString("yyyy-MM-dd"), wantedSlotId = scheduleSlotId });
         }
 
         // The choice from the public website is used now; forget it.

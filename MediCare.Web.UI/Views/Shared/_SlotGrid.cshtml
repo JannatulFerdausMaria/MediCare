@@ -3,7 +3,7 @@
 
 @*
     Slot buttons grouped by day.
-    Green = free (click to book), Grey = blocked / past / full.
+    Green = free (click to book), Grey = blocked / past. Full = click to see other times and the waitlist (Task 26).
 *@
 
 @if (!Model.Slots.Any())
@@ -49,6 +49,11 @@
                             }
                         </button>
                     </form>
+                }
+                else if (Model.FullSlotUrl is not null && !slot.IsBlocked && !slot.IsPast)
+                {
+                    <a class="btn btn-sm btn-outline-warning text-dark" href="@string.Format(Model.FullSlotUrl, slot.ScheduleSlotId)"
+                       title="This time is full. Click to see other times or join the waitlist.">@label - Full</a>
                 }
                 else
                 {

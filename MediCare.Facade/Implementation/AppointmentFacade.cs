@@ -18,8 +18,9 @@ namespace MediCare.Facade.Implementation;
 ///  - Online booking holds the slot for the "Booking hold time" setting (Task 15); unconfirmed holds expire.
 ///  - Task 15 settings: online booking on/off, hold minutes, days ahead, patient cancel / reschedule window.
 ///  - Every status change is written to AppointmentStatusHistory.
+///  - Task 26: a freed slot goes to the waitlist first (see AppointmentFacade.Waitlist.cs).
 /// </summary>
-public class AppointmentFacade : IAppointmentFacade
+public partial class AppointmentFacade : IAppointmentFacade
 {
     private readonly IAppointmentRepository _repository;
     private readonly IScheduleSlotRepository _slotRepository;
@@ -28,6 +29,7 @@ public class AppointmentFacade : IAppointmentFacade
     private readonly IPatientRepository _patientRepository;
     private readonly IQueueTokenRepository _queueRepository;
     private readonly ISystemSettingFacade _settings;
+    private readonly IAppointmentWaitlistRepository _waitlistRepository;
 
     public AppointmentFacade(
         IAppointmentRepository repository,
@@ -36,7 +38,8 @@ public class AppointmentFacade : IAppointmentFacade
         IDoctorBranchDepartmentRepository assignmentRepository,
         IPatientRepository patientRepository,
         IQueueTokenRepository queueRepository,
-        ISystemSettingFacade settings)
+        ISystemSettingFacade settings,
+        IAppointmentWaitlistRepository waitlistRepository)
     {
         _repository = repository;
         _slotRepository = slotRepository;
@@ -45,6 +48,7 @@ public class AppointmentFacade : IAppointmentFacade
         _patientRepository = patientRepository;
         _queueRepository = queueRepository;
         _settings = settings;
+        _waitlistRepository = waitlistRepository;
     }
 
     // ---------------- Basic CRUD (kept from the generated facade) ----------------
@@ -65,7 +69,11 @@ public class AppointmentFacade : IAppointmentFacade
     public async Task<List<BookableSlot>> GetBookableSlotsAsync(int doctorBranchDepartmentId, DateTime fromDate, int days)
     {
         await ExpireOverdueHoldsAsync();
+        return await LoadSlotsAsync(doctorBranchDepartmentId, fromDate, days);
+    }
 
+    private async Task<List<BookableSlot>> LoadSlotsAsync(int doctorBranchDepartmentId, DateTime fromDate, int days)
+    {
         var now = DateTime.Now;
         var from = fromDate.Date < now.Date ? now.Date : fromDate.Date;
         days = Math.Clamp(days, 1, ScheduleRules.MaxPreviewDays);
@@ -187,6 +195,7 @@ public class AppointmentFacade : IAppointmentFacade
             return AppointmentResult.Fail("This doctor is not available for booking.");
         }
 
+        var (fee, isFollowUp) = await FeeAsync(patientId, doctor, slotInfo.SlotDate);
         var holdMinutes = await _settings.GetIntAsync(SettingKeys.AppointmentHoldMinutes);
         var maxDaysAhead = await _settings.GetIntAsync(SettingKeys.AppointmentMaxBookingDaysAhead);
 
@@ -213,7 +222,7 @@ public class AppointmentFacade : IAppointmentFacade
                 ScheduleSlotId = scheduleSlotId,
                 AppointmentType = AppointmentTypes.InPerson,
                 Status = status,
-                ConsultationFee = doctor.ConsultationFee,
+                ConsultationFee = fee,
                 PaymentRequired = false,
                 ExpiresAt = byStaff ? null : now.AddMinutes(holdMinutes),
                 IsSlotReserved = true,
@@ -223,7 +232,7 @@ public class AppointmentFacade : IAppointmentFacade
             };
 
             AddHistory(appointment, null, status, userId, now,
-                byStaff ? "Booked at reception" : $"Slot held for {holdMinutes} minutes");
+                (byStaff ? "Booked at reception" : $"Slot held for {holdMinutes} minutes") + (isFollowUp ? " (follow-up fee)" : ""));
 
             await _repository.AddAsync(appointment);
             return AppointmentResult.Ok(appointment);
@@ -232,7 +241,7 @@ public class AppointmentFacade : IAppointmentFacade
 
     public async Task<AppointmentResult> ConfirmAsync(long appointmentId, string? userId, int? ownerPatientId)
     {
-        return await SafeAsync(() => _repository.RunInTransactionAsync(async () =>
+        var result = await SafeAsync(() => _repository.RunInTransactionAsync(async () =>
         {
             var now = DateTime.Now;
             var appointment = await _repository.GetForUpdateAsync(appointmentId);
@@ -260,6 +269,10 @@ public class AppointmentFacade : IAppointmentFacade
             await _repository.SaveAsync();
             return AppointmentResult.Ok(appointment);
         }));
+
+        // A confirmed waitlist offer closes its request; a hold that was too late frees the slot.
+        await TryProcessWaitlistAsync(null);
+        return result;
     }
 
     public async Task<AppointmentResult> CancelAsync(long appointmentId, string reason, string? userId, int? ownerPatientId)
@@ -285,7 +298,7 @@ public class AppointmentFacade : IAppointmentFacade
 
         var cancelHours = ownerPatientId.HasValue ? await _settings.GetIntAsync(SettingKeys.AppointmentPatientCancelHours) : 0;
 
-        return await SafeAsync(() => _repository.RunInTransactionAsync(async () =>
+        var result = await SafeAsync(() => _repository.RunInTransactionAsync(async () =>
         {
             var now = DateTime.Now;
             var appointment = await _repository.GetForUpdateAsync(appointmentId);
@@ -321,6 +334,13 @@ public class AppointmentFacade : IAppointmentFacade
             await _repository.SaveAsync();
             return AppointmentResult.Ok(appointment);
         }));
+
+        if (result.Success)
+        {
+            await TryProcessWaitlistAsync(null);
+        }
+
+        return result;
     }
 
     public async Task<AppointmentResult> RescheduleAsync(long appointmentId, long newScheduleSlotId, string? userId, int? ownerPatientId)
@@ -336,8 +356,9 @@ public class AppointmentFacade : IAppointmentFacade
 
         var cancelHours = ownerPatientId.HasValue ? await _settings.GetIntAsync(SettingKeys.AppointmentPatientCancelHours) : 0;
         var maxDaysAhead = await _settings.GetIntAsync(SettingKeys.AppointmentMaxBookingDaysAhead);
+        var maxMoves = await _settings.GetIntAsync(SettingKeys.MaxPatientReschedules);
 
-        return await SafeAsync(() => _repository.RunInTransactionAsync(async () =>
+        var result = await SafeAsync(() => _repository.RunInTransactionAsync(async () =>
         {
             var now = DateTime.Now;
             var appointment = await _repository.GetForUpdateAsync(appointmentId);
@@ -350,6 +371,14 @@ public class AppointmentFacade : IAppointmentFacade
             if (!AppointmentStatus.Active.Contains(appointment.Status))
             {
                 return AppointmentResult.Fail($"A {appointment.Status} appointment cannot be rescheduled.");
+            }
+
+            // Task 27 (BR-03): online moves are limited. A hold that is not confirmed yet is not counted.
+            if (ownerPatientId.HasValue && appointment.Status == AppointmentStatus.Confirmed &&
+                await _repository.CountHistoryAsync(appointmentId, AppointmentRules.RescheduledReason) >= maxMoves)
+            {
+                return AppointmentResult.Fail(
+                    $"You can move an appointment online at most {maxMoves} time(s). Please call the hospital reception.");
             }
 
             if (appointment.ScheduleSlotId == newScheduleSlotId)
@@ -397,16 +426,35 @@ public class AppointmentFacade : IAppointmentFacade
 
             appointment.ScheduleSlotId = newSlot.ScheduleSlotId;
             ChangeStatus(appointment, appointment.Status, userId, now,
-                $"Rescheduled from {Describe(oldSlot)} to {Describe(newSlot)}");
+                $"{(appointment.Status == AppointmentStatus.Confirmed ? AppointmentRules.RescheduledReason : "Hold moved from")} {Describe(oldSlot)} to {Describe(newSlot)}");
 
             await _repository.SaveAsync();
             return AppointmentResult.Ok(appointment);
         }));
+
+        if (result.Success)
+        {
+            await TryProcessWaitlistAsync(null);
+        }
+
+        return result;
     }
 
     // ---------------- Expiry ----------------
 
     public async Task<int> ExpireOverdueHoldsAsync()
+    {
+        var count = await ExpireHoldsAsync();
+
+        if (count > 0)
+        {
+            await TryProcessWaitlistAsync(null);
+        }
+
+        return count;
+    }
+
+    private async Task<int> ExpireHoldsAsync()
     {
         try
         {

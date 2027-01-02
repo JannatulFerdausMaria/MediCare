@@ -8,6 +8,7 @@ namespace MediCare.Framework
             public const string DoctorSchedules = "admin/doctor-schedules";
             public const string ScheduleExceptions = "admin/schedule-exceptions";
             public const string Appointments = "admin/appointments";
+            public const string Waitlist = "admin/waitlist";   // Task 26
 
             // Branch working hours and holidays (Task 25)
             public const string BranchHours = "admin/branch-hours";
@@ -92,6 +93,7 @@ namespace MediCare.Framework
         public static class PatientUrl
         {
             public const string Appointments = "patient/appointments";
+            public const string Waitlist = "patient/waitlist";   // Task 26
             public const string Prescriptions = "patient/prescriptions";
             public const string Invoices = "patient/invoices";
 

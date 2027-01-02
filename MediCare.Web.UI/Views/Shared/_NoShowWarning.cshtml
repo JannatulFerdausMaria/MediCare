@@ -1,0 +1,18 @@
+@using MediCare.Framework
+@model MediCare.Entities.Patient
+@inject MediCare.Facade.Interface.IAppointmentFacade AppointmentFacade
+@inject MediCare.Facade.Interface.ISystemSettingFacade SystemSettings
+
+@* Task 27 (BR-07): reception sees a warning for a patient who often does not come. *@
+@{
+    var count = await AppointmentFacade.CountNoShowsAsync(Model.PatientId);
+    var limit = await SystemSettings.GetIntAsync(SettingKeys.NoShowWarnCount);
+}
+
+@if (count >= limit)
+{
+    <div class="alert alert-warning">
+        <i class="bi bi-exclamation-triangle"></i>
+        @Model.FullName missed @count appointment(s) in the last @AppointmentRules.NoShowPeriodDays days. Please confirm by phone before the visit.
+    </div>
+}

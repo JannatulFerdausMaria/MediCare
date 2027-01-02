@@ -296,6 +296,12 @@
                 <span>Appointments</span>
             </a>
 
+            @* Task 26 *@
+            <a asp-controller="Waitlist" asp-action="Index" class="@ActiveClass("Waitlist")">
+                <i class="bi bi-hourglass-split"></i>
+                <span>Waitlist</span>
+            </a>
+
             <div class="menu-title">Queue</div>
 
             <a asp-controller="QueueCheckIn" asp-action="Index" class="@ActiveClass("QueueCheckIn")">
@@ -456,6 +462,12 @@
                 <a asp-controller="Appointment" asp-action="Index" class="@ActiveClass("Appointment")">
                     <i class="bi bi-calendar-check"></i>
                     <span>Appointments</span>
+                </a>
+
+                @* Task 26 *@
+                <a asp-controller="Waitlist" asp-action="Index" class="@ActiveClass("Waitlist")">
+                    <i class="bi bi-hourglass-split"></i>
+                    <span>Waitlist</span>
                 </a>
             }
 

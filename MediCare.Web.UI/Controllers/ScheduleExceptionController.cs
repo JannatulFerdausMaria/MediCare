@@ -44,6 +44,15 @@ public class ScheduleExceptionController : Controller
 
         items = await HttpContext.FilterByBranchAsync(BranchRecord.Assignment, items, x => x.DoctorBranchDepartmentId);
 
+        // Task 27: booked appointments inside a pending leave (they must be moved or cancelled before approval).
+        var booked = new Dictionary<int, List<Appointment>>();
+
+        foreach (var leave in items.Where(x => x.Status == ScheduleExceptionStatus.Pending))
+        {
+            booked[leave.ScheduleExceptionId] = await _exceptionFacade.GetBookedAppointmentsAsync(leave);
+        }
+
+        ViewBag.Booked = booked;
         ViewBag.Status = status;
         return View(items);
     }
@@ -183,6 +192,19 @@ public class ScheduleExceptionController : Controller
         {
             TempData["ErrorMessage"] = $"A {entity.Status} request cannot be changed to {newStatus}.";
             return RedirectToAction(nameof(Index));
+        }
+
+        // Task 27 (BR-02): no booked patient may be left without a doctor.
+        if (newStatus == ScheduleExceptionStatus.Approved)
+        {
+            var booked = await _exceptionFacade.GetBookedAppointmentsAsync(entity);
+
+            if (booked.Count > 0)
+            {
+                TempData["ErrorMessage"] =
+                    $"Not approved: {booked.Count} booked appointment(s) fall in this leave. Move or cancel them first, then approve.";
+                return RedirectToAction(nameof(Index));
+            }
         }
 
         entity.Status = newStatus;

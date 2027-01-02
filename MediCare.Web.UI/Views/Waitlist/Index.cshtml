@@ -1,0 +1,108 @@
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@model MediCare.Web.UI.Models.WaitlistIndexViewModel
+
+@{
+    ViewData["Title"] = "Waitlist";
+    Layout = "_PrivateLayout";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h3>Waitlist</h3>
+            <p class="text-muted mb-0">
+                Patients waiting for a fully booked doctor. A freed slot is held @Model.ResponseMinutes minutes for the first patient in the line, then for the next.
+            </p>
+        </div>
+        <a asp-controller="Appointment" asp-action="Book" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Book for Patient</a>
+    </div>
+
+    <partial name="_AppointmentAlerts" />
+
+    @if (!Model.Enabled)
+    {
+        <div class="alert alert-warning">The waitlist is turned off in System Settings. No new offers are made.</div>
+    }
+
+    <div class="d-flex gap-2 mb-3">
+        <span class="badge bg-warning text-dark fs-6">@Model.WaitingCount waiting</span>
+        <span class="badge bg-info text-dark fs-6">@Model.OfferedCount slot offered</span>
+    </div>
+
+    <form method="get" asp-action="Index" class="row g-2 mb-3">
+        <div class="col-md-5">
+            <select name="assignmentId" asp-items="ViewBag.Assignments" class="form-select">
+                <option value="">-- All doctors --</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select name="status" class="form-select">
+                <option value="">-- All status --</option>
+                @foreach (var s in WaitlistStatus.All)
+                {
+                    <option value="@s" selected="@(s == Model.Status)">@WaitlistStatus.Label(s)</option>
+                }
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+        </div>
+    </form>
+
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Line</th><th>Patient</th><th>Doctor</th><th>Branch / Department</th>
+                        <th>Dates</th><th>Joined</th><th>Status</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Items.Any())
+                    {
+                        <tr><td colspan="8" class="text-center text-muted py-4">Nobody is on the waitlist. To add a patient: Book for Patient, then click a Full time.</td></tr>
+                    }
+                    @foreach (var i in Model.Items)
+                    {
+                        var d = i.Entry.DoctorBranchDepartment;
+                        <tr>
+                            <td>@(i.Position > 0 ? "#" + i.Position : "-")</td>
+                            <td>@i.Entry.Patient?.FullName<div class="small text-muted">@i.Entry.Patient?.Phone</div></td>
+                            <td>@d?.Doctor?.FullName</td>
+                            <td>@d?.BranchDepartment?.Branch?.BranchName - @d?.BranchDepartment?.Department?.DepartmentName</td>
+                            <td>
+                                @i.Entry.PreferredDateFrom.ToString("dd MMM")
+                                @if (i.Entry.PreferredDateTo.Date != i.Entry.PreferredDateFrom.Date)
+                                {
+                                    <text>- @i.Entry.PreferredDateTo.ToString("dd MMM")</text>
+                                }
+                            </td>
+                            <td>@i.Entry.CreatedAt.ToString("dd MMM hh:mm tt")</td>
+                            <td>
+                                <span class="badge @WaitlistStatus.Badge(i.Status)">@WaitlistStatus.Label(i.Status)</span>
+                                @if (i.Offer is not null)
+                                {
+                                    <div class="small">
+                                        <a asp-controller="Appointment" asp-action="Details" asp-route-id="@i.Offer.AppointmentId">@i.Offer.ScheduleSlot.SlotDate.ToString("dd MMM") @AppointmentHelper.Time(i.Offer.ScheduleSlot.StartTime)</a>
+                                        until @i.Offer.ExpiresAt?.ToString("hh:mm tt")
+                                    </div>
+                                }
+                            </td>
+                            <td>
+                                @if (WaitlistStatus.Open.Contains(i.Status))
+                                {
+                                    <form method="post" asp-action="Remove" asp-route-id="@i.Entry.AppointmentWaitlistId" onsubmit="return confirm('Remove this patient from the waitlist?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

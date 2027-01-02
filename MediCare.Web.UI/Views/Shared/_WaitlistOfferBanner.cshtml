@@ -1,0 +1,34 @@
+@using System.Security.Claims
+@using MediCare.Framework
+@using MediCare.Web.UI.Infrastructure
+@inject MediCare.Facade.Interface.IAppointmentWaitlistFacade WaitlistFacade
+
+@* Task 26: shown to a patient while a freed slot is held for them. *@
+@{
+    var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var offer = userId is null || !User.IsInRole(AppRoles.Patient) ? null : await WaitlistFacade.GetOpenOfferAsync(userId);
+}
+
+@if (offer?.Offer is not null)
+{
+    var slot = offer.Offer.ScheduleSlot;
+    <div class="alert alert-success shadow-sm d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <strong><i class="bi bi-bell-fill"></i> A slot is free for you!</strong>
+            <div>
+                @offer.Entry.DoctorBranchDepartment?.Doctor?.FullName,
+                @slot.SlotDate.ToString("ddd, dd MMM yyyy") at @AppointmentHelper.Time(slot.StartTime).
+                Held for you until <strong>@offer.Offer.ExpiresAt?.ToString("hh:mm tt")</strong>.
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <form method="post" asp-controller="PatientWaitlist" asp-action="Accept" asp-route-id="@offer.Entry.AppointmentWaitlistId">
+                <button type="submit" class="btn btn-success">Take this slot</button>
+            </form>
+            <form method="post" asp-controller="PatientWaitlist" asp-action="Leave" asp-route-id="@offer.Entry.AppointmentWaitlistId"
+                  onsubmit="return confirm('Decline this slot? It goes to the next patient.');">
+                <button type="submit" class="btn btn-outline-danger">No, thanks</button>
+            </form>
+        </div>
+    </div>
+}

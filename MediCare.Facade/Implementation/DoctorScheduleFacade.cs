@@ -231,7 +231,8 @@ public class DoctorScheduleFacade : IDoctorScheduleFacade
         return result;
     }
 
-    private static bool LeaveCoversSlot(ScheduleException leave, DateTime date, TimeSpan start, TimeSpan end)
+    // Also used to find booked appointments before a leave is approved (Task 27).
+    public static bool LeaveCoversSlot(ScheduleException leave, DateTime date, TimeSpan start, TimeSpan end)
     {
         if (date < leave.StartDate.Date || date > leave.EndDate.Date)
         {
